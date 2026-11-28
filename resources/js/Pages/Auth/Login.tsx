@@ -20,10 +20,9 @@
  * divider because it is a different account space, not another way to use
  * this one.
  */
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useZodForm } from '@/lib/forms';
-import * as z from 'zod';
 import { ArrowLeft, ChevronDown, ChevronRight, KeyRound, Mail, ShieldCheck } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -36,6 +35,12 @@ import FormErrorSummary from '@/Components/Forms/FormErrorSummary';
 import AuthLayout from '@/Layouts/AuthLayout';
 import { useEmailCodeLogin } from '@/Modules/Auth/hooks/useEmailCodeLogin';
 import { usePasskeyLogin } from '@/Modules/Auth/hooks/usePasskeyLogin';
+import {
+    authenticatorSchema,
+    emailCodeSchema,
+    loginSchema,
+    signInCodeSchema,
+} from '@/Modules/Auth/schemas/login';
 
 type AuthStep = 'password' | 'email-code' | 'authenticator';
 
@@ -52,28 +57,6 @@ interface LoginPageProps {
     status?: string | null;
     demoCredentials?: DemoCredentials | null;
 }
-
-const loginSchema = z.object({
-    email: z.email('Enter a valid email address'),
-    // The 6–10 policy applies to NEW passwords, never to sign-in. A user whose
-    // password predates the policy must still be able to authenticate; the
-    // server is the authority on the credential anyway.
-    password: z.string().min(1, 'Enter your password'),
-    remember: z.boolean(),
-});
-
-const emailCodeSchema = z.object({
-    email: z.email('Enter a valid email address'),
-});
-
-const codeSchema = z.object({
-    code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code'),
-});
-
-const authenticatorSchema = z.object({
-    email: z.email('Enter a valid email address'),
-    code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code from your authenticator app'),
-});
 
 const fieldLabels = {
     email: 'Email',
@@ -185,6 +168,7 @@ export default function Login() {
         form: loginForm,
         errors: loginErrors,
         submit: submitLogin,
+        submitAttempts: loginSubmitAttempts,
         touch: touchLogin,
         clearError: clearLoginError,
     } = useZodForm({
@@ -215,6 +199,7 @@ export default function Login() {
         form: emailCodeForm,
         errors: emailCodeErrors,
         submit: submitEmailCode,
+        submitAttempts: emailCodeSubmitAttempts,
         touch: touchEmailCode,
         clearError: clearEmailCodeError,
     } = useZodForm({
@@ -226,11 +211,12 @@ export default function Login() {
         form: codeForm,
         errors: codeErrors,
         submit: submitCode,
+        submitAttempts: codeSubmitAttempts,
         touch: touchCode,
         clearError: clearCodeError,
     } = useZodForm({
         initial: { code: '' },
-        schema: codeSchema,
+        schema: signInCodeSchema,
     });
 
     /* Authenticator transport — passwordless TOTP from an enrolled secret. */
@@ -238,6 +224,7 @@ export default function Login() {
         form: authenticatorForm,
         errors: authenticatorErrors,
         submit: submitAuthenticator,
+        submitAttempts: authenticatorSubmitAttempts,
         touch: touchAuthenticator,
         clearError: clearAuthenticatorError,
     } = useZodForm({
@@ -247,6 +234,21 @@ export default function Login() {
 
     /* Passkey transport — the WebAuthn ceremony lives in the module hook. */
     const passkey = usePasskeyLogin();
+
+    /*
+     * A ceremony can resolve after the visitor has left the card (browser
+     * back, a code step, another tab). Only the still-mounted card may follow
+     * the server's redirect; the conditional-UI effect has its own `active`
+     * guard for the same reason.
+     */
+    const mounted = useRef(true);
+
+    useEffect(
+        () => () => {
+            mounted.current = false;
+        },
+        [],
+    );
 
     /*
      * Conditional UI: the passkeys registered for this device show up in the
@@ -284,7 +286,7 @@ export default function Login() {
 
     const onPasskeySignIn = (): void => {
         void passkey.signIn().then((result) => {
-            if (result !== null) {
+            if (mounted.current && result !== null) {
                 router.visit(result.redirect);
             }
         });
@@ -331,7 +333,7 @@ export default function Login() {
     const onVerifyEmailCode = (): void => {
         submitCode(() => {
             void verifyEmailCode(codeForm.data.code).then((result) => {
-                if (result !== null) {
+                if (mounted.current && result !== null) {
                     router.visit(result.redirect);
                 }
             });
@@ -448,7 +450,11 @@ export default function Login() {
                         className="flex flex-col gap-4"
                         noValidate
                     >
-                        <FormErrorSummary errors={loginErrors} labels={fieldLabels} />
+                        <FormErrorSummary
+                            errors={loginErrors}
+                            labels={fieldLabels}
+                            submitAttempts={loginSubmitAttempts}
+                        />
 
                         <TextField
                             label="Email"
@@ -591,7 +597,11 @@ export default function Login() {
                         className="flex flex-col gap-4"
                         noValidate
                     >
-                        <FormErrorSummary errors={emailCodeErrors} labels={fieldLabels} />
+                        <FormErrorSummary
+                            errors={emailCodeErrors}
+                            labels={fieldLabels}
+                            submitAttempts={emailCodeSubmitAttempts}
+                        />
 
                         {emailCodeError ? (
                             <p role="alert" className="text-sm font-medium text-aq-danger-strong">
@@ -642,7 +652,11 @@ export default function Login() {
                             </p>
                         ) : null}
 
-                        <FormErrorSummary errors={codeErrors} labels={fieldLabels} />
+                        <FormErrorSummary
+                            errors={codeErrors}
+                            labels={fieldLabels}
+                            submitAttempts={codeSubmitAttempts}
+                        />
 
                         <OtpField
                             label="Sign-in code"
@@ -681,7 +695,11 @@ export default function Login() {
                         className="flex flex-col gap-4"
                         noValidate
                     >
-                        <FormErrorSummary errors={authenticatorErrors} labels={fieldLabels} />
+                        <FormErrorSummary
+                            errors={authenticatorErrors}
+                            labels={fieldLabels}
+                            submitAttempts={authenticatorSubmitAttempts}
+                        />
 
                         <TextField
                             label="Email"

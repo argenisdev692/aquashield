@@ -40,8 +40,9 @@ export const passwordSchema = z
 
 /**
  * Status keys Fortify flashes after its redirect responses. The server owns
- * the keys; this map is presentation only, so a new Fortify status degrades to
- * a neutral "Saved." instead of rendering a raw slug.
+ * the keys; this map is presentation only. Any other status is already
+ * app-authored copy (the module controllers flash full sentences), so it is
+ * shown unchanged instead of being replaced by a generic fallback.
  */
 const FORTIFY_STATUS_MESSAGES: Readonly<Record<string, string>> = {
     'profile-information-updated': 'Profile updated.',
@@ -60,5 +61,5 @@ export const statusMessage = (status: string | null): string | null => {
         return null;
     }
 
-    return FORTIFY_STATUS_MESSAGES[status] ?? 'Saved.';
+    return FORTIFY_STATUS_MESSAGES[status] ?? status;
 };

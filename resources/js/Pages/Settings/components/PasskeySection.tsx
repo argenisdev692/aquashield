@@ -7,9 +7,9 @@
  * convenience rather than a lockout risk.
  */
 import { useRef, useState } from 'react';
-import * as z from 'zod';
 import { useZodForm } from '@/lib/forms';
 import { PasskeyError, toPasskeyError } from '@/Modules/Auth/hooks/usePasskeys';
+import { passkeyNameSchema } from '@/Modules/Auth/schemas/passkey';
 import SettingsCard from './SettingsCard';
 import ConfirmPasswordDialog from './ConfirmPasswordDialog';
 import TextField from '@/Components/Forms/TextField';
@@ -39,14 +39,6 @@ interface PasskeySectionProps {
 }
 
 type PendingAction = () => Promise<void>;
-
-const passkeyNameSchema = z.object({
-    name: z
-        .string()
-        .trim()
-        .min(2, 'Give this passkey a name')
-        .max(255, 'Keep the name under 255 characters'),
-});
 
 const formatDate = (value: string | null): string | null => {
     if (value === null) {
@@ -285,6 +277,7 @@ export default function PasskeySection({
                         <FormErrorSummary
                             errors={nameForm.errors}
                             labels={{ name: 'Passkey name' }}
+                            submitAttempts={nameForm.submitAttempts}
                         />
 
                         <TextField

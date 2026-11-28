@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { xsrfToken } from '@/lib/http';
 
 export type EmailCodeStep = 'email' | 'code';
@@ -10,6 +10,9 @@ export interface EmailCodeLoginResult {
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
     typeof value === 'object' && value !== null;
+
+const isTimeout = (value: unknown): boolean =>
+    value instanceof DOMException && value.name === 'TimeoutError';
 
 const errorMessage = (payload: unknown, status: number): string => {
     if (isRecord(payload)) {
@@ -36,7 +39,11 @@ const errorMessage = (payload: unknown, status: number): string => {
 const isLoginResult = (value: unknown): value is EmailCodeLoginResult =>
     isRecord(value) && typeof value.redirect === 'string' && typeof value.two_factor === 'boolean';
 
-async function post(url: string, body: Record<string, string>): Promise<Response> {
+async function post(
+    url: string,
+    body: Record<string, string>,
+    signal: AbortSignal,
+): Promise<Response> {
     return fetch(url, {
         method: 'POST',
         credentials: 'same-origin',
@@ -47,6 +54,9 @@ async function post(url: string, body: Record<string, string>): Promise<Response
             'X-XSRF-TOKEN': xsrfToken(),
         },
         body: JSON.stringify(body),
+        // The send/verify pair is a small JSON request; a hung socket must not
+        // leave the "Send/Verify" button spinning forever.
+        signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
     });
 }
 
@@ -55,6 +65,10 @@ async function post(url: string, body: Record<string, string>): Promise<Response
  *
  * The server keeps the address in the session between send and verify; this
  * hook only mirrors the step for the UI and never stores the code.
+ *
+ * Each call owns an `AbortController`: starting a second attempt or unmounting
+ * the card cancels the previous request, so a late response cannot change the
+ * step or overwrite a newer error.
  */
 export function useEmailCodeLogin() {
     const [step, setStep] = useState<EmailCodeStep>('email');
@@ -63,12 +77,36 @@ export function useEmailCodeLogin() {
     const [sending, setSending] = useState(false);
     const [verifying, setVerifying] = useState(false);
 
+    const request = useRef<AbortController | null>(null);
+
+    useEffect(
+        () => () => {
+            request.current?.abort();
+            request.current = null;
+        },
+        [],
+    );
+
+    const begin = (): AbortController => {
+        request.current?.abort();
+
+        const controller = new AbortController();
+        request.current = controller;
+
+        return controller;
+    };
+
     const send = async (address: string): Promise<boolean> => {
+        const controller = begin();
         setSending(true);
         setError(null);
 
         try {
-            const response = await post('/login/otp', { email: address });
+            const response = await post('/login/otp', { email: address }, controller.signal);
+
+            if (controller.signal.aborted) {
+                return false;
+            }
 
             if (!response.ok) {
                 const payload: unknown = await response.json().catch(() => null);
@@ -81,21 +119,38 @@ export function useEmailCodeLogin() {
             setStep('code');
 
             return true;
-        } catch {
-            setError('The network request failed. Check your connection and try again.');
+        } catch (caught) {
+            if (controller.signal.aborted) {
+                return false;
+            }
+
+            setError(
+                isTimeout(caught)
+                    ? 'The request timed out. Check your connection and try again.'
+                    : 'The network request failed. Check your connection and try again.',
+            );
 
             return false;
         } finally {
-            setSending(false);
+            if (request.current === controller) {
+                request.current = null;
+                setSending(false);
+            }
         }
     };
 
     const verify = async (code: string): Promise<EmailCodeLoginResult | null> => {
+        const controller = begin();
         setVerifying(true);
         setError(null);
 
         try {
-            const response = await post('/login/otp/verify', { code });
+            const response = await post('/login/otp/verify', { code }, controller.signal);
+
+            if (controller.signal.aborted) {
+                return null;
+            }
+
             const payload: unknown = await response.json().catch(() => null);
 
             if (!response.ok) {
@@ -111,19 +166,34 @@ export function useEmailCodeLogin() {
             }
 
             return payload;
-        } catch {
-            setError('The network request failed. Check your connection and try again.');
+        } catch (caught) {
+            if (controller.signal.aborted) {
+                return null;
+            }
+
+            setError(
+                isTimeout(caught)
+                    ? 'The request timed out. Check your connection and try again.'
+                    : 'The network request failed. Check your connection and try again.',
+            );
 
             return null;
         } finally {
-            setVerifying(false);
+            if (request.current === controller) {
+                request.current = null;
+                setVerifying(false);
+            }
         }
     };
 
     const reset = (): void => {
+        request.current?.abort();
+        request.current = null;
         setStep('email');
         setEmail('');
         setError(null);
+        setSending(false);
+        setVerifying(false);
     };
 
     return { step, email, error, sending, verifying, send, verify, reset };

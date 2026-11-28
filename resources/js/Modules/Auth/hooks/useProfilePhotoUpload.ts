@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { router } from '@inertiajs/react';
 import { xsrfToken } from '@/lib/http';
 
@@ -16,8 +16,13 @@ export class ProfilePhotoUploadError extends Error {
     }
 }
 
+const UPLOAD_TIMEOUT_MS = 60_000;
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
     typeof value === 'object' && value !== null;
+
+const isTimeout = (value: unknown): boolean =>
+    value instanceof DOMException && value.name === 'TimeoutError';
 
 function messageFrom(payload: unknown, status: number): string {
     // A 5xx body may carry an exception message; never surface it (same rule
@@ -43,7 +48,11 @@ function messageFrom(payload: unknown, status: number): string {
         : 'The profile photo could not be saved. Try again.';
 }
 
-async function send(method: 'POST' | 'DELETE', body?: FormData): Promise<void> {
+async function send(
+    method: 'POST' | 'DELETE',
+    signal: AbortSignal,
+    body?: FormData,
+): Promise<void> {
     const response = await fetch('/settings/profile/photo', {
         method,
         body,
@@ -53,6 +62,8 @@ async function send(method: 'POST' | 'DELETE', body?: FormData): Promise<void> {
             'X-Requested-With': 'XMLHttpRequest',
             'X-XSRF-TOKEN': xsrfToken(),
         },
+        // An 8 MP phone photo can be slow, but it must not hang forever.
+        signal: AbortSignal.any([signal, AbortSignal.timeout(UPLOAD_TIMEOUT_MS)]),
     });
 
     if (!response.ok) {
@@ -65,7 +76,27 @@ export function useProfilePhotoUpload() {
     const [uploading, setUploading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
+    const request = useRef<AbortController | null>(null);
+
+    useEffect(
+        () => () => {
+            request.current?.abort();
+            request.current = null;
+        },
+        [],
+    );
+
+    const begin = (): AbortController => {
+        request.current?.abort();
+
+        const controller = new AbortController();
+        request.current = controller;
+
+        return controller;
+    };
+
     const upload = async (file: File): Promise<void> => {
+        const controller = begin();
         setUploading(true);
         setError(null);
 
@@ -73,34 +104,63 @@ export function useProfilePhotoUpload() {
             const body = new FormData();
             body.append('photo', file);
 
-            await send('POST', body);
+            await send('POST', controller.signal, body);
+
+            if (controller.signal.aborted) {
+                return;
+            }
+
             router.reload({ only: ['user'] });
         } catch (exception) {
+            if (controller.signal.aborted) {
+                return;
+            }
+
             setError(
-                exception instanceof Error
-                    ? exception.message
-                    : 'The profile photo could not be saved. Try again.',
+                isTimeout(exception)
+                    ? 'The upload timed out. Try again.'
+                    : exception instanceof Error
+                      ? exception.message
+                      : 'The profile photo could not be saved. Try again.',
             );
         } finally {
-            setUploading(false);
+            if (request.current === controller) {
+                request.current = null;
+                setUploading(false);
+            }
         }
     };
 
     const remove = async (): Promise<void> => {
+        const controller = begin();
         setUploading(true);
         setError(null);
 
         try {
-            await send('DELETE');
+            await send('DELETE', controller.signal);
+
+            if (controller.signal.aborted) {
+                return;
+            }
+
             router.reload({ only: ['user'] });
         } catch (exception) {
+            if (controller.signal.aborted) {
+                return;
+            }
+
             setError(
-                exception instanceof Error
-                    ? exception.message
-                    : 'The profile photo could not be removed. Try again.',
+                isTimeout(exception)
+                    ? 'The request timed out. Try again.'
+                    : exception instanceof Error
+                      ? exception.message
+                      : 'The profile photo could not be removed. Try again.',
             );
         } finally {
-            setUploading(false);
+            if (request.current === controller) {
+                request.current = null;
+                setUploading(false);
+            }
         }
     };
 

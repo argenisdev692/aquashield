@@ -70,7 +70,6 @@ export default function WelcomeHeader({ company }: WelcomeHeaderProps) {
             : []),
         { href: '#paths-heading', label: 'Workspace', inApp: false },
         { href: '/login', label: 'Sign in', inApp: true },
-        { href: '/register', label: 'Create account', inApp: true },
     ];
 
     return (

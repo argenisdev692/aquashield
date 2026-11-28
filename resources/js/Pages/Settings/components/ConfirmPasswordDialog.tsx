@@ -7,9 +7,9 @@
  * as the session records `auth.password_confirmed_at`.
  */
 import { useState } from 'react';
-import * as z from 'zod';
 import { useZodForm } from '@/lib/forms';
 import { isWebAuthnSupported } from '@/lib/webauthn';
+import { passwordGateSchema } from '@/Modules/Auth/schemas/password';
 import PasswordField from '@/Components/Forms/PasswordField';
 import AppButton from '@/Components/Forms/AppButton';
 import { Button } from '@/Components/ui/button';
@@ -22,10 +22,6 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/Components/ui/dialog';
-
-const passwordGateSchema = z.object({
-    password: z.string().min(1, 'Enter your current password'),
-});
 
 interface ConfirmPasswordDialogProps {
     open: boolean;

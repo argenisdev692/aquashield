@@ -11,7 +11,6 @@ import { useEffect, useState } from 'react';
 import { Head, usePage } from '@inertiajs/react';
 import {
     BadgeCheck,
-    CheckCircle2,
     KeyRound,
     MailWarning,
     MapPin,
@@ -30,8 +29,9 @@ import FormErrorSummary from '@/Components/Forms/FormErrorSummary';
 import PhoneField from '@/Components/Forms/PhoneField';
 import SelectField from '@/Components/Forms/SelectField';
 import TextField from '@/Components/Forms/TextField';
-import { useZodForm } from '@/lib/forms';
-import { statusMessage } from '@/lib/auth';
+import UnsavedChangesDialog from '@/Components/Forms/UnsavedChangesDialog';
+import { useUnsavedChangesWarning, useZodForm } from '@/lib/forms';
+import { useNavigationGuard } from '@/lib/leave-guard';
 import { useProfilePhotoUpload } from '@/Modules/Auth/hooks/useProfilePhotoUpload';
 import { usePasskeys } from '@/Modules/Auth/hooks/usePasskeys';
 import {
@@ -54,7 +54,6 @@ interface SettingsProfileProps extends Record<string, unknown> {
     twoFactorConfirmed: boolean;
     passkeys: App.Data.Auth.PasskeyData[];
     passkeysCount: number;
-    status: string | null;
 }
 
 type TabValue = 'profile' | 'address' | 'password' | 'security';
@@ -120,6 +119,16 @@ export default function Profile() {
     const { uploading, error: photoError, upload, remove } = useProfilePhotoUpload();
     const passkeys = usePasskeys();
 
+    /*
+     * The tab switch keeps every panel mounted, so a draft only dies on a real
+     * page visit. Cover both paths the admin forms already cover: the SPA
+     * guard for the rail/back link and `beforeunload` for a reload.
+     */
+    const isDirty =
+        detailsForm.form.isDirty || addressForm.form.isDirty || passwordForm.form.isDirty;
+    const navigationGuard = useNavigationGuard(isDirty);
+    useUnsavedChangesWarning(isDirty);
+
     useEffect(() => {
         const syncFromHash = (): void => setTab(tabFromHash());
         window.addEventListener('hashchange', syncFromHash);
@@ -156,6 +165,12 @@ export default function Profile() {
         detailsForm.submit(() => {
             detailsForm.form.put('/user/profile-information', {
                 preserveScroll: true,
+                // The current password is a credential, not profile data. It
+                // must not stay in the form for the next email edit.
+                onSuccess: () => {
+                    detailsForm.form.reset('current_password');
+                    detailsForm.form.setDefaults();
+                },
             });
         });
     };
@@ -183,6 +198,7 @@ export default function Profile() {
 
             addressForm.form.put('/user/profile-information', {
                 preserveScroll: true,
+                onSuccess: () => addressForm.form.setDefaults(),
             });
         });
     };
@@ -193,17 +209,18 @@ export default function Profile() {
         passwordForm.submit(() => {
             passwordForm.form.put('/user/password', {
                 preserveScroll: true,
-                onSuccess: () =>
+                onSuccess: () => {
                     passwordForm.form.reset(
                         'current_password',
                         'password',
                         'password_confirmation',
-                    ),
+                    );
+                    passwordForm.form.setDefaults();
+                },
             });
         });
     };
 
-    const flash = statusMessage(page.props.status);
     const emailChanged =
         detailsForm.form.data.email.trim().toLowerCase() !== user.email.trim().toLowerCase();
     const hasAddressCoordinates =
@@ -270,9 +287,21 @@ export default function Profile() {
                                         : 'No passkey'}
                                 </Tag>
 
-                                <Tag variant={user.two_factor_enabled ? 'success' : 'outline'}>
+                                <Tag
+                                    variant={
+                                        !page.props.twoFactorEnabled
+                                            ? 'outline'
+                                            : page.props.twoFactorConfirmed
+                                              ? 'success'
+                                              : 'warning'
+                                    }
+                                >
                                     <ShieldCheck className="mr-1 size-3" aria-hidden="true" />
-                                    {user.two_factor_enabled ? 'TOTP on' : 'TOTP off'}
+                                    {!page.props.twoFactorEnabled
+                                        ? 'TOTP off'
+                                        : page.props.twoFactorConfirmed
+                                          ? 'TOTP on'
+                                          : 'TOTP setup incomplete'}
                                 </Tag>
                             </div>
 
@@ -316,19 +345,6 @@ export default function Profile() {
                         </div>
                     </div>
                 </section>
-
-                {flash !== null && (
-                    <p
-                        role="status"
-                        className="flex items-start gap-2 rounded-lg border border-aq-success/30 bg-aq-success/10 px-3 py-2 text-sm text-surface-800 dark:text-surface-100"
-                    >
-                        <CheckCircle2
-                            className="mt-0.5 size-4 shrink-0 text-aq-success"
-                            aria-hidden="true"
-                        />
-                        {flash}
-                    </p>
-                )}
 
                 {!user.email_verified && (
                     <p
@@ -413,6 +429,7 @@ export default function Profile() {
                                             date_of_birth: 'Date of birth',
                                             gender: 'Gender',
                                         }}
+                                        submitAttempts={detailsForm.submitAttempts}
                                     />
 
                                     <div className="grid gap-4 sm:grid-cols-2">
@@ -577,6 +594,7 @@ export default function Profile() {
                                         state: 'State',
                                         country: 'Country',
                                     }}
+                                    submitAttempts={addressForm.submitAttempts}
                                 />
 
                                 <AddressSection
@@ -609,6 +627,7 @@ export default function Profile() {
                                 <PasswordSection
                                     form={passwordForm.form}
                                     errors={passwordForm.errors}
+                                    submitAttempts={passwordForm.submitAttempts}
                                     onBlur={(field) => passwordForm.touch(field)}
                                     onClearError={(field) => passwordForm.clearError(field)}
                                 />
@@ -649,6 +668,8 @@ export default function Profile() {
                     </TabsPanel>
                 </Tabs>
             </div>
+
+            <UnsavedChangesDialog guard={navigationGuard} />
         </AppLayout>
     );
 }

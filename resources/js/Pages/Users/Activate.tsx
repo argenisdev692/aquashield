@@ -8,19 +8,14 @@
  */
 import { Head, Link } from '@inertiajs/react';
 import { CheckCircle2, Circle, ShieldCheck } from 'lucide-react';
-import * as z from 'zod';
 import AppButton from '@/Components/Forms/AppButton';
 import FormErrorSummary from '@/Components/Forms/FormErrorSummary';
 import PasswordField from '@/Components/Forms/PasswordField';
 import AuthLayout from '@/Layouts/AuthLayout';
-import {
-    PASSWORD_HINT,
-    PASSWORD_MAX_LENGTH,
-    PASSWORD_MIN_LENGTH,
-    passwordSchema,
-} from '@/lib/auth';
+import { PASSWORD_HINT, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@/lib/auth';
 import { useZodForm } from '@/lib/forms';
 import { cn } from '@/lib/utils';
+import { activateAccountSchema } from '@/Modules/Users/schemas/activation';
 
 /** Generated from `Modules\Users\Data\ActivationUserData` — never hand-written. */
 type ActivationUser = Modules.Users.Data.ActivationUserData;
@@ -33,16 +28,6 @@ interface ActivatePageProps {
     actionUrl: string | null;
     expiresInHours: number;
 }
-
-const activateSchema = z
-    .object({
-        password: passwordSchema,
-        password_confirmation: z.string(),
-    })
-    .refine((values) => values.password === values.password_confirmation, {
-        path: ['password_confirmation'],
-        message: 'Passwords do not match.',
-    });
 
 const strengthOf = (value: string): { score: number; label: string } => {
     if (value === '') {
@@ -88,9 +73,9 @@ export default function Activate({
     actionUrl,
     expiresInHours,
 }: ActivatePageProps) {
-    const { form, errors, submit, touch, clearError } = useZodForm({
+    const { form, errors, submit, submitAttempts, touch, clearError } = useZodForm({
         initial: { password: '', password_confirmation: '' },
-        schema: activateSchema,
+        schema: activateAccountSchema,
     });
 
     const strength = strengthOf(form.data.password);
@@ -163,6 +148,7 @@ export default function Activate({
                         password_confirmation: 'Confirm password',
                         invitation: 'Invitation',
                     }}
+                    submitAttempts={submitAttempts}
                 />
 
                 <PasswordField

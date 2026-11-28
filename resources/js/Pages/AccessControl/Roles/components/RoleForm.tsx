@@ -31,7 +31,7 @@ const initialValues = (role: RoleFormProps['role'], returnTo: string): RoleFormV
 });
 
 export default function RoleForm({ role, catalog, returnTo = null }: RoleFormProps) {
-    const { form, errors, submit, touch, clearError } = useZodForm({
+    const { form, errors, submit, submitAttempts, touch, clearError } = useZodForm({
         initial: initialValues(role, returnTo ?? ''),
         schema: roleSchema,
     });
@@ -64,6 +64,7 @@ export default function RoleForm({ role, catalog, returnTo = null }: RoleFormPro
                 <FormErrorSummary
                     errors={errors}
                     labels={{ name: 'Role name', permissions: 'Permissions' }}
+                    submitAttempts={submitAttempts}
                 />
 
                 <Card>

@@ -32,8 +32,6 @@ final class ProfileController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        $status = $request->session()->get('status');
-
         $passkeys = $user->passkeys()->latest()->get();
 
         return inertia('Settings/Profile', [
@@ -47,7 +45,6 @@ final class ProfileController extends Controller
             // props instead of keeping a second copy in a client cache.
             'passkeys' => PasskeyData::collect($passkeys)->toArray(),
             'passkeysCount' => $passkeys->count(),
-            'status' => is_string($status) ? $status : null,
         ]);
     }
 }

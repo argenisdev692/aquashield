@@ -8,6 +8,7 @@
 import { useState } from 'react';
 import { usePage } from '@inertiajs/react';
 import { CheckCircle2, X, XCircle } from 'lucide-react';
+import { statusMessage } from '@/lib/auth';
 import { cn } from '@/lib/utils';
 
 interface FlashBannerProps {
@@ -24,7 +25,9 @@ interface FlashPageProps {
 
 export default function FlashBanner({ className }: FlashBannerProps) {
     const { flash } = usePage<FlashPageProps>().props;
-    const status = flash?.status ?? null;
+    // Fortify flashes slug keys (`profile-information-updated`); the banner is
+    // the single surface for them, so it owns the slug → copy mapping.
+    const status = statusMessage(flash?.status ?? null);
     const error = flash?.error ?? null;
     const [dismissed, setDismissed] = useState<string | null>(null);
 

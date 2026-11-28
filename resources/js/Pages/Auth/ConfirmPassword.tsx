@@ -13,26 +13,22 @@
  * authenticated visitor cannot reach the forgot-password screen).
  */
 import { Head } from '@inertiajs/react';
-import * as z from 'zod';
 import { useLogout } from '@/lib/auth';
 import { useZodForm } from '@/lib/forms';
 import AuthLayout from '@/Layouts/AuthLayout';
 import PasswordField from '@/Components/Forms/PasswordField';
 import AppButton from '@/Components/Forms/AppButton';
 import FormErrorSummary from '@/Components/Forms/FormErrorSummary';
-
-const schema = z.object({
-    password: z.string().min(1, 'Enter your password'),
-});
+import { confirmPasswordSchema } from '@/Modules/Auth/schemas/password';
 
 const fieldLabels = {
     password: 'Password',
 };
 
 export default function ConfirmPassword() {
-    const { form, errors, submit, touch, clearError } = useZodForm({
+    const { form, errors, submit, submitAttempts, touch, clearError } = useZodForm({
         initial: { password: '' },
-        schema,
+        schema: confirmPasswordSchema,
     });
     const logout = useLogout();
 
@@ -62,7 +58,11 @@ export default function ConfirmPassword() {
                 className="flex flex-col gap-4"
                 noValidate
             >
-                <FormErrorSummary errors={errors} labels={fieldLabels} />
+                <FormErrorSummary
+                    errors={errors}
+                    labels={fieldLabels}
+                    submitAttempts={submitAttempts}
+                />
 
                 <PasswordField
                     label="Password"

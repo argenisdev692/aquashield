@@ -12,7 +12,6 @@
  * not submit anything.
  */
 import { Head, Link, usePage } from '@inertiajs/react';
-import * as z from 'zod';
 import { useZodForm } from '@/lib/forms';
 import { ArrowLeft } from 'lucide-react';
 import AuthLayout from '@/Layouts/AuthLayout';
@@ -20,6 +19,7 @@ import TextField from '@/Components/Forms/TextField';
 import OtpField from '@/Components/Forms/OtpField';
 import AppButton from '@/Components/Forms/AppButton';
 import FormErrorSummary from '@/Components/Forms/FormErrorSummary';
+import { otpCodeSchema, otpEmailSchema } from '@/Modules/Auth/schemas/otp';
 
 interface OtpLoginPageProps {
     /** Inertia's PageProps requires an index signature. */
@@ -28,14 +28,6 @@ interface OtpLoginPageProps {
     email: string | null;
     status: string | null;
 }
-
-const emailSchema = z.object({
-    email: z.email('Enter a valid email address'),
-});
-
-const codeSchema = z.object({
-    code: z.string().regex(/^\d{6}$/, 'Enter the six-digit code from the email'),
-});
 
 const fieldLabels = {
     email: 'Email',
@@ -60,12 +52,12 @@ export default function OtpLogin() {
 
     const emailForm = useZodForm({
         initial: { email: '' },
-        schema: emailSchema,
+        schema: otpEmailSchema,
     });
 
     const codeForm = useZodForm({
         initial: { code: '' },
-        schema: codeSchema,
+        schema: otpCodeSchema,
     });
 
     const onSend = (): void => {
@@ -117,7 +109,11 @@ export default function OtpLogin() {
                     className="flex flex-col gap-4"
                     noValidate
                 >
-                    <FormErrorSummary errors={codeForm.errors} labels={fieldLabels} />
+                    <FormErrorSummary
+                        errors={codeForm.errors}
+                        labels={fieldLabels}
+                        submitAttempts={codeForm.submitAttempts}
+                    />
 
                     <OtpField
                         label="Sign-in code"
@@ -161,7 +157,11 @@ export default function OtpLogin() {
                     className="flex flex-col gap-4"
                     noValidate
                 >
-                    <FormErrorSummary errors={emailForm.errors} labels={fieldLabels} />
+                    <FormErrorSummary
+                        errors={emailForm.errors}
+                        labels={fieldLabels}
+                        submitAttempts={emailForm.submitAttempts}
+                    />
 
                     <TextField
                         label="Email"

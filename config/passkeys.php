@@ -2,6 +2,14 @@
 
 declare(strict_types=1);
 
+/*
+ | NOTE: Fortify's passkeys integration owns the routes and overwrites these
+ | keys during boot (`Laravel\Fortify\FortifyServiceProvider::configurePasskeys()`),
+ | including `throttle`. The effective values live in `config/fortify.php`
+ | under `passkeys` and `limiters.passkeys`; this published package file is
+ | kept as a reference and for the keys Fortify does not override.
+ */
+
 return [
 
     /*

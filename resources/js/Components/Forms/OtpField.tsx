@@ -3,8 +3,13 @@
  *
  * A group of single-digit inputs is the visual contract operators expect, but
  * paste, Backspace and arrow keys are handled explicitly so it stays usable
- * without a mouse. The submitted value is one hidden `name` input; individual
- * slots never leak extra form keys.
+ * without a mouse. Multi-character input (browser/OS one-time-code autofill)
+ * is distributed across the remaining slots instead of being truncated, and
+ * focusing a filled slot selects its digit so typing replaces it.
+ *
+ * The submitted value is the hidden `name` input; the visible slots never
+ * leak partial form keys, and a native serialisation still carries the whole
+ * code.
  */
 import { useRef } from 'react';
 import { Input } from '@/Components/ui/input';
@@ -60,18 +65,46 @@ export default function OtpField({
         }
     };
 
-    const setDigit = (index: number, raw: string) => {
-        const digit = raw.replace(/\D/g, '').slice(-1);
-        const next = [...digits];
-        next[index] = digit;
-        commit(next);
-
-        if (digit !== '' && index < length - 1) {
-            inputs.current[index + 1]?.focus();
-        }
+    const focusAt = (index: number): void => {
+        inputs.current[Math.max(0, Math.min(index, length - 1))]?.focus();
     };
 
-    const handlePaste = (index: number, text: string) => {
+    /**
+     * Apply an input event to the slots.
+     *
+     * `raw` can be one digit (typing), a full code (autofill), or two digits
+     * when the user types over a filled slot that was not selected. The last
+     * case arrives as `old + new`; the new digit wins so correcting a typo
+     * does not shift the code.
+     */
+    const distribute = (index: number, raw: string): void => {
+        const typed = raw.replace(/\D/g, '');
+
+        if (typed === '') {
+            const next = [...digits];
+            next[index] = '';
+            commit(next);
+
+            return;
+        }
+
+        const previous = digits[index] ?? '';
+        const characters =
+            typed.length === 2 && previous !== '' && typed.startsWith(previous)
+                ? typed.slice(1)
+                : typed;
+
+        const next = [...digits];
+
+        for (let offset = 0; offset < characters.length && index + offset < length; offset += 1) {
+            next[index + offset] = characters[offset] ?? '';
+        }
+
+        commit(next);
+        focusAt(index + characters.length);
+    };
+
+    const handlePaste = (index: number, text: string): void => {
         const pasted = text.replace(/\D/g, '').slice(0, length - index);
 
         if (pasted === '') {
@@ -79,11 +112,13 @@ export default function OtpField({
         }
 
         const next = [...digits];
+
         for (let offset = 0; offset < pasted.length; offset += 1) {
             next[index + offset] = pasted[offset] ?? '';
         }
+
         commit(next);
-        inputs.current[Math.min(index + pasted.length, length - 1)]?.focus();
+        focusAt(index + pasted.length);
     };
 
     return (
@@ -106,12 +141,9 @@ export default function OtpField({
                         }
                     }}
                 >
-                    {/* One row, always. `flex-wrap` used to break the sixth slot
-                        onto a second line on a 360px phone — five boxes above,
-                        one orphan below — and because the group was flush left
-                        the row also sat off-centre inside the card. The slots
-                        now share the row and may shrink (min-w-0) instead of
-                        wrapping. */}
+                    {/* One row, always. The slots share the row and may shrink
+                        (min-w-0) instead of wrapping the sixth box onto a
+                        second line on a 360px phone. */}
                     <div className="flex justify-center gap-1.5 sm:gap-2">
                         {digits.map((digit, index) => (
                             <Input
@@ -120,12 +152,10 @@ export default function OtpField({
                                     inputs.current[index] = element;
                                 }}
                                 id={index === 0 ? id : `${id}-${index}`}
-                                name={index === 0 ? name : undefined}
                                 type="text"
                                 inputMode="numeric"
                                 autoComplete={index === 0 ? 'one-time-code' : 'off'}
                                 pattern="[0-9]*"
-                                maxLength={1}
                                 value={digit}
                                 disabled={disabled}
                                 autoFocus={autoFocus && index === 0}
@@ -133,7 +163,8 @@ export default function OtpField({
                                 aria-invalid={invalid || undefined}
                                 aria-describedby={describedBy}
                                 className="h-11 w-9 min-w-0 shrink px-0 text-center font-mono text-lg sm:w-10"
-                                onChange={(event) => setDigit(index, event.target.value)}
+                                onChange={(event) => distribute(index, event.target.value)}
+                                onFocus={(event) => event.currentTarget.select()}
                                 onPaste={(event) => {
                                     event.preventDefault();
                                     handlePaste(index, event.clipboardData.getData('text'));
@@ -144,22 +175,27 @@ export default function OtpField({
                                         const next = [...digits];
                                         next[index - 1] = '';
                                         commit(next);
-                                        inputs.current[index - 1]?.focus();
+                                        focusAt(index - 1);
                                     }
 
                                     if (event.key === 'ArrowLeft' && index > 0) {
                                         event.preventDefault();
-                                        inputs.current[index - 1]?.focus();
+                                        focusAt(index - 1);
                                     }
 
                                     if (event.key === 'ArrowRight' && index < length - 1) {
                                         event.preventDefault();
-                                        inputs.current[index + 1]?.focus();
+                                        focusAt(index + 1);
                                     }
                                 }}
                             />
                         ))}
                     </div>
+
+                    {/* The whole code is the form value; the visible slots are
+                        presentation. A native submit or FormData snapshot uses
+                        this input, never a single digit. */}
+                    <input type="hidden" name={name} value={value} />
                 </div>
             )}
         </FieldShell>

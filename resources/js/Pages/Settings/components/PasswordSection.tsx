@@ -16,6 +16,7 @@ import type { UpdatePasswordForm } from '@/Modules/Users/schemas/profileSettings
 interface PasswordSectionProps {
     form: InertiaForm<UpdatePasswordForm>;
     errors: Partial<Record<string, string>>;
+    submitAttempts: number;
     onBlur: (field: keyof UpdatePasswordForm) => void;
     onClearError: (field: keyof UpdatePasswordForm) => void;
 }
@@ -47,6 +48,7 @@ const STRENGTH_LABELS = ['Too short', 'Weak', 'Fair', 'Good', 'Strong'] as const
 export default function PasswordSection({
     form,
     errors,
+    submitAttempts,
     onBlur,
     onClearError,
 }: PasswordSectionProps) {
@@ -63,6 +65,7 @@ export default function PasswordSection({
                     password: 'New password',
                     password_confirmation: 'Confirm new password',
                 }}
+                submitAttempts={submitAttempts}
             />
 
             <PasswordField

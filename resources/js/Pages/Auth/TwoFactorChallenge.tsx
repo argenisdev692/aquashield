@@ -11,13 +11,13 @@
  */
 import { useState } from 'react';
 import { Head, Link } from '@inertiajs/react';
-import * as z from 'zod';
 import { useZodForm } from '@/lib/forms';
 import AuthLayout from '@/Layouts/AuthLayout';
 import OtpField from '@/Components/Forms/OtpField';
 import TextField from '@/Components/Forms/TextField';
 import AppButton from '@/Components/Forms/AppButton';
 import FormErrorSummary from '@/Components/Forms/FormErrorSummary';
+import { recoveryCodeSchema, twoFactorCodeSchema } from '@/Modules/Auth/schemas/twoFactor';
 
 type ChallengeMode = 'code' | 'recovery';
 
@@ -40,18 +40,12 @@ export default function TwoFactorChallenge() {
      */
     const codeForm = useZodForm({
         initial: { code: '' },
-        schema: z.object({
-            code: z
-                .string()
-                .regex(/^\d{6}$/, 'Enter the six-digit code from your authenticator app'),
-        }),
+        schema: twoFactorCodeSchema,
     });
 
     const recoveryForm = useZodForm({
         initial: { recovery_code: '' },
-        schema: z.object({
-            recovery_code: z.string().trim().min(1, 'Enter one of your recovery codes'),
-        }),
+        schema: recoveryCodeSchema,
     });
 
     const onCodeSubmit = (): void => {
@@ -99,7 +93,11 @@ export default function TwoFactorChallenge() {
                     className="flex flex-col gap-4"
                     noValidate
                 >
-                    <FormErrorSummary errors={codeForm.errors} labels={fieldLabels} />
+                    <FormErrorSummary
+                        errors={codeForm.errors}
+                        labels={fieldLabels}
+                        submitAttempts={codeForm.submitAttempts}
+                    />
 
                     <OtpField
                         label="Authentication code"
@@ -133,7 +131,11 @@ export default function TwoFactorChallenge() {
                     className="flex flex-col gap-4"
                     noValidate
                 >
-                    <FormErrorSummary errors={recoveryForm.errors} labels={fieldLabels} />
+                    <FormErrorSummary
+                        errors={recoveryForm.errors}
+                        labels={fieldLabels}
+                        submitAttempts={recoveryForm.submitAttempts}
+                    />
 
                     <TextField
                         label="Recovery code"

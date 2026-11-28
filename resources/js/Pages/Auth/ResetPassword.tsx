@@ -3,13 +3,13 @@
  */
 import { Head, usePage } from '@inertiajs/react';
 import { useZodForm } from '@/lib/forms';
-import * as z from 'zod';
 import TextField from '@/Components/Forms/TextField';
 import PasswordField from '@/Components/Forms/PasswordField';
 import AppButton from '@/Components/Forms/AppButton';
 import FormErrorSummary from '@/Components/Forms/FormErrorSummary';
 import AuthLayout from '@/Layouts/AuthLayout';
-import { PASSWORD_HINT, PASSWORD_MAX_LENGTH, passwordSchema } from '@/lib/auth';
+import { PASSWORD_HINT, PASSWORD_MAX_LENGTH } from '@/lib/auth';
+import { resetPasswordSchema } from '@/Modules/Auth/schemas/password';
 
 interface ResetPasswordPageProps {
     /** Inertia's PageProps requires an index signature. */
@@ -18,29 +18,17 @@ interface ResetPasswordPageProps {
     token: string;
 }
 
-const resetSchema = z
-    .object({
-        token: z.string().min(1),
-        email: z.email('Enter a valid email address'),
-        password: passwordSchema,
-        password_confirmation: z.string(),
-    })
-    .refine((values) => values.password === values.password_confirmation, {
-        path: ['password_confirmation'],
-        message: 'Passwords do not match',
-    });
-
 export default function ResetPassword() {
     const { email, token } = usePage<ResetPasswordPageProps>().props;
 
-    const { form, errors, submit, touch, clearError } = useZodForm({
+    const { form, errors, submit, submitAttempts, touch, clearError } = useZodForm({
         initial: {
             token: token ?? '',
             email: email ?? '',
             password: '',
             password_confirmation: '',
         },
-        schema: resetSchema,
+        schema: resetPasswordSchema,
     });
 
     const fieldLabels = {
@@ -66,7 +54,11 @@ export default function ResetPassword() {
                 className="flex flex-col gap-4"
                 noValidate
             >
-                <FormErrorSummary errors={errors} labels={fieldLabels} />
+                <FormErrorSummary
+                    errors={errors}
+                    labels={fieldLabels}
+                    submitAttempts={submitAttempts}
+                />
 
                 <TextField
                     label="Email"

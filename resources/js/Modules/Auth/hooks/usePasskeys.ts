@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { router } from '@inertiajs/react';
 import { HttpRequestError, PasswordConfirmationRequiredError, requestJson } from '@/lib/http';
 import {
@@ -90,7 +90,7 @@ export const toPasskeyError = (caught: unknown): PasskeyError => {
 };
 
 const reloadSecurityProps = (): void => {
-    router.reload({ only: ['passkeys', 'passkeysCount', 'passkeyPrompt'] });
+    router.reload({ only: ['passkeys', 'passkeysCount', 'passkeyPrompt', 'flash'] });
 };
 
 export function usePasskeys() {
@@ -99,15 +99,41 @@ export function usePasskeys() {
     const [removingId, setRemovingId] = useState<number | null>(null);
     const [confirming, setConfirming] = useState(false);
 
+    /**
+     * The in-flight ceremony / write. A second action or an unmount aborts it,
+     * so a late response cannot reload props for a page the visitor has left.
+     */
+    const request = useRef<AbortController | null>(null);
+
+    useEffect(
+        () => () => {
+            request.current?.abort();
+            request.current = null;
+        },
+        [],
+    );
+
+    const begin = (): AbortController => {
+        request.current?.abort();
+
+        const controller = new AbortController();
+        request.current = controller;
+
+        return controller;
+    };
+
     const add = async (name: string): Promise<void> => {
         if (!supported) {
             throw new PasskeyError(UNSUPPORTED, 'unsupported');
         }
 
+        const controller = begin();
         setAdding(true);
 
         try {
-            const options = parseRegistrationOptions(await requestJson('/user/passkeys/options'));
+            const options = parseRegistrationOptions(
+                await requestJson('/user/passkeys/options', { signal: controller.signal }),
+            );
 
             if (options === null) {
                 throw new PasskeyError('The server returned an unexpected passkey challenge.');
@@ -116,7 +142,10 @@ export function usePasskeys() {
             let credential: Credential | null;
 
             try {
-                credential = await navigator.credentials.create({ publicKey: options });
+                credential = await navigator.credentials.create({
+                    publicKey: options,
+                    signal: controller.signal,
+                });
             } catch (caught) {
                 throw describe(caught);
             }
@@ -136,26 +165,42 @@ export function usePasskeys() {
             await requestJson('/user/passkeys', {
                 method: 'POST',
                 body: { name, credential: serialised },
+                signal: controller.signal,
             });
 
-            reloadSecurityProps();
+            if (!controller.signal.aborted) {
+                reloadSecurityProps();
+            }
         } catch (caught) {
             throw toPasskeyError(caught);
         } finally {
-            setAdding(false);
+            if (request.current === controller) {
+                request.current = null;
+                setAdding(false);
+            }
         }
     };
 
     const remove = async (id: number): Promise<void> => {
+        const controller = begin();
         setRemovingId(id);
 
         try {
-            await requestJson(`/user/passkeys/${id}`, { method: 'DELETE' });
-            reloadSecurityProps();
+            await requestJson(`/user/passkeys/${id}`, {
+                method: 'DELETE',
+                signal: controller.signal,
+            });
+
+            if (!controller.signal.aborted) {
+                reloadSecurityProps();
+            }
         } catch (caught) {
             throw toPasskeyError(caught);
         } finally {
-            setRemovingId(null);
+            if (request.current === controller) {
+                request.current = null;
+                setRemovingId(null);
+            }
         }
     };
 
@@ -177,11 +222,12 @@ export function usePasskeys() {
             throw new PasskeyError(UNSUPPORTED, 'unsupported');
         }
 
+        const controller = begin();
         setConfirming(true);
 
         try {
             const options = parseVerificationOptions(
-                await requestJson('/passkeys/confirm/options'),
+                await requestJson('/passkeys/confirm/options', { signal: controller.signal }),
             );
 
             if (options === null) {
@@ -191,7 +237,10 @@ export function usePasskeys() {
             let credential: Credential | null;
 
             try {
-                credential = await navigator.credentials.get({ publicKey: options });
+                credential = await navigator.credentials.get({
+                    publicKey: options,
+                    signal: controller.signal,
+                });
             } catch (caught) {
                 throw describe(caught);
             }
@@ -215,11 +264,15 @@ export function usePasskeys() {
             await requestJson('/passkeys/confirm', {
                 method: 'POST',
                 body: { credential: serialised },
+                signal: controller.signal,
             });
         } catch (caught) {
             throw toPasskeyError(caught);
         } finally {
-            setConfirming(false);
+            if (request.current === controller) {
+                request.current = null;
+                setConfirming(false);
+            }
         }
     };
 

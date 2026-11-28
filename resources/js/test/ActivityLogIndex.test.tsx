@@ -46,7 +46,10 @@ vi.mock('@inertiajs/react', () => ({
 }));
 
 vi.mock('@/lib/visits', () => ({ useVisitPending: () => false }));
-vi.mock('@/lib/auth', () => ({ useLogout: () => vi.fn<() => void>() }));
+vi.mock('@/lib/auth', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@/lib/auth')>()),
+    useLogout: () => vi.fn<() => void>(),
+}));
 vi.mock('@/Modules/SavedViews/components/SavedViewsMenu', () => ({ default: () => null }));
 
 import ActivityLogIndex from '@/Pages/ActivityLog/Index';

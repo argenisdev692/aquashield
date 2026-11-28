@@ -3,11 +3,19 @@
  * React port of the Vue AuthLayout.
  * Always dark, with its own .dark scope.
  */
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { cn } from '@/lib/utils';
 import AppFooter from '@/Components/AppFooter';
 import CookieConsentBanner from '@/Components/CookieConsentBanner';
 import CursorOrb from '@/Components/CursorOrb';
+import SessionIdleWarning from '@/Components/SessionIdleWarning';
+
+interface AuthLayoutPageProps {
+    /** Inertia's PageProps requires an index signature. */
+    [key: string]: unknown;
+    /** Null for guests; set on authenticated AuthLayout screens. */
+    authIdle?: App.Data.Auth.IdleSessionData | null;
+}
 
 interface AuthLayoutProps {
     title: string;
@@ -33,6 +41,13 @@ export default function AuthLayout({
     align = 'center',
     children,
 }: AuthLayoutProps) {
+    /*
+     * ConfirmPassword and VerifyEmail are authenticated but do not render
+     * AppLayout. The server still enforces the idle window; this mounts the
+     * same warning their shell siblings get instead of leaving them silent.
+     */
+    const { authIdle } = usePage<AuthLayoutPageProps>().props;
+
     const panelWidths = { sm: 'max-w-sm', md: 'max-w-md' } as const;
     const panelWidth = panelWidths[width];
 
@@ -97,6 +112,15 @@ export default function AuthLayout({
 
             <CookieConsentBanner />
             <CursorOrb />
+
+            {authIdle ? (
+                <SessionIdleWarning
+                    warnAfterSeconds={authIdle.warnAfterSeconds}
+                    graceSeconds={authIdle.graceSeconds}
+                    keepAliveEndpoint={authIdle.keepAliveEndpoint}
+                    logoutEndpoint={authIdle.logoutEndpoint}
+                />
+            ) : null}
         </main>
     );
 }

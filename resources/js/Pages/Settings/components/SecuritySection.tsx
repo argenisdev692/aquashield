@@ -8,9 +8,9 @@
  * confirmation dialog succeeds.
  */
 import { useRef, useState } from 'react';
-import * as z from 'zod';
 import { useZodForm } from '@/lib/forms';
 import { toTwoFactorError, useTwoFactorSettings } from '@/Modules/Auth/hooks/useTwoFactorSettings';
+import { twoFactorSetupCodeSchema } from '@/Modules/Auth/schemas/twoFactor';
 import SettingsCard from './SettingsCard';
 import ConfirmPasswordDialog from './ConfirmPasswordDialog';
 import OtpField from '@/Components/Forms/OtpField';
@@ -50,10 +50,6 @@ interface SecuritySectionProps {
 
 type PendingAction = () => Promise<void>;
 
-const setupCodeSchema = z.object({
-    code: z.string().regex(/^\d{6}$/, 'Enter the six-digit code from your authenticator app'),
-});
-
 const downloadCodes = (codes: readonly string[]): void => {
     const blob = new Blob([`${codes.join('\n')}\n`], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -64,7 +60,9 @@ const downloadCodes = (codes: readonly string[]): void => {
     document.body.append(anchor);
     anchor.click();
     anchor.remove();
-    URL.revokeObjectURL(url);
+    // Some browsers read the blob after the click task; revoking synchronously
+    // can cancel the download.
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
 };
 
 export default function SecuritySection({
@@ -85,7 +83,7 @@ export default function SecuritySection({
 
     const confirmForm = useZodForm({
         initial: { code: '' },
-        schema: setupCodeSchema,
+        schema: twoFactorSetupCodeSchema,
     });
 
     const run = async (action: PendingAction): Promise<void> => {
@@ -129,7 +127,11 @@ export default function SecuritySection({
                     const error = toTwoFactorError(caught);
 
                     if (error.fieldErrors.code !== undefined) {
+                        // The field owns this message; rethrowing would also
+                        // render it in `actionError` as a second, identical box.
                         confirmForm.form.setError('code', error.fieldErrors.code);
+
+                        return;
                     }
 
                     throw caught;
@@ -329,6 +331,7 @@ export default function SecuritySection({
                                 <FormErrorSummary
                                     errors={confirmForm.errors}
                                     labels={{ code: 'Authentication code' }}
+                                    submitAttempts={confirmForm.submitAttempts}
                                 />
 
                                 <OtpField

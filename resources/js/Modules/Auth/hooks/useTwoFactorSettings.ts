@@ -174,7 +174,9 @@ interface UseTwoFactorSettingsOptions {
 const reloadSecurityProps = (): void => {
     // Inertia v3's reload always preserves scroll and component state; the
     // options type deliberately omits both flags.
-    router.reload({ only: ['user', 'twoFactorEnabled', 'twoFactorConfirmed', 'status'] });
+    router.reload({
+        only: ['user', 'twoFactorEnabled', 'twoFactorConfirmed', 'status', 'flash'],
+    });
 };
 
 export function useTwoFactorSettings({
@@ -226,8 +228,18 @@ export function useTwoFactorSettings({
             requestJson('/user/two-factor-recovery-codes', {
                 method: 'POST',
             }),
-        onSuccess: () => {
-            void recovery.refetch();
+        onSuccess: async () => {
+            /*
+             * The POST returns no body; the refetch is the only source of the
+             * new codes. Await it (and fail the mutation if it fails) so the
+             * screen never announces success while the revoked codes remain
+             * on screen.
+             */
+            const result = await recovery.refetch();
+
+            if (result.error !== null) {
+                throw result.error;
+            }
         },
     });
 

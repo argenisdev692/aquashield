@@ -3,11 +3,11 @@
  */
 import { Head, Link, usePage } from '@inertiajs/react';
 import { useZodForm } from '@/lib/forms';
-import * as z from 'zod';
 import TextField from '@/Components/Forms/TextField';
 import AppButton from '@/Components/Forms/AppButton';
 import FormErrorSummary from '@/Components/Forms/FormErrorSummary';
 import AuthLayout from '@/Layouts/AuthLayout';
+import { forgotPasswordSchema } from '@/Modules/Auth/schemas/password';
 
 interface ForgotPasswordPageProps {
     /** Inertia's PageProps requires an index signature. */
@@ -15,16 +15,12 @@ interface ForgotPasswordPageProps {
     status?: string | null;
 }
 
-const forgotSchema = z.object({
-    email: z.email('Enter a valid email address'),
-});
-
 export default function ForgotPassword() {
     const { status } = usePage<ForgotPasswordPageProps>().props;
 
-    const { form, errors, submit, touch, clearError } = useZodForm({
+    const { form, errors, submit, submitAttempts, touch, clearError } = useZodForm({
         initial: { email: '' },
-        schema: forgotSchema,
+        schema: forgotPasswordSchema,
     });
 
     const fieldLabels = {
@@ -52,7 +48,11 @@ export default function ForgotPassword() {
                 className="flex flex-col gap-4"
                 noValidate
             >
-                <FormErrorSummary errors={errors} labels={fieldLabels} />
+                <FormErrorSummary
+                    errors={errors}
+                    labels={fieldLabels}
+                    submitAttempts={submitAttempts}
+                />
 
                 <TextField
                     label="Email"

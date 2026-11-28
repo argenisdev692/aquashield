@@ -44,6 +44,13 @@ export interface JsonRequestOptions {
     signal?: AbortSignal;
 }
 
+/**
+ * A hung JSON request must not leave a security control pending forever.
+ * Every caller can still narrow this with its own signal; the timeout is the
+ * outer bound, not a replacement for cancellation.
+ */
+export const DEFAULT_REQUEST_TIMEOUT_MS = 30_000;
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
     typeof value === 'object' && value !== null;
 
@@ -98,13 +105,27 @@ export async function requestJson(
         headers['Content-Type'] = 'application/json';
     }
 
-    const response = await fetch(path, {
-        method,
-        credentials: 'same-origin',
-        headers,
-        body: options.body === undefined ? undefined : JSON.stringify(options.body),
-        signal: options.signal,
-    });
+    const timeout = AbortSignal.timeout(DEFAULT_REQUEST_TIMEOUT_MS);
+    const signal =
+        options.signal === undefined ? timeout : AbortSignal.any([options.signal, timeout]);
+
+    let response: Response;
+
+    try {
+        response = await fetch(path, {
+            method,
+            credentials: 'same-origin',
+            headers,
+            body: options.body === undefined ? undefined : JSON.stringify(options.body),
+            signal,
+        });
+    } catch (caught) {
+        if (caught instanceof DOMException && caught.name === 'TimeoutError') {
+            throw new HttpRequestError('The request timed out. Try again.', 0);
+        }
+
+        throw caught;
+    }
 
     // A JSON request hits `RequirePassword`'s 423 branch. An HTML request is
     // redirected to the confirmation screen and `fetch` follows it, so `ok` can

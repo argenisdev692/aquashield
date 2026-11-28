@@ -64,6 +64,18 @@ export function useNavigationGuard(isDirty: boolean): NavigationGuard {
                 return;
             }
 
+            /*
+             * A partial reload (`router.reload({ only: ... })`) targets the
+             * current page and never discards the form. It must not open the
+             * discard dialog after a 2FA/passkey mutation.
+             */
+            const target = new URL(String(visit.url), window.location.origin);
+            const current = new URL(window.location.href);
+
+            if (target.pathname === current.pathname && target.search === current.search) {
+                return;
+            }
+
             event.preventDefault();
             setPendingUrl(String(visit.url));
         });

@@ -107,6 +107,17 @@ describe('useNavigationGuard', () => {
         expect(visit).not.toHaveBeenCalled();
     });
 
+    it('does not block a partial reload of the current page', () => {
+        renderHook(() => useNavigationGuard(true));
+        const { event, preventDefault } = beforeEvent(window.location.href);
+
+        act(() => {
+            beforeHandler()(event);
+        });
+
+        expect(preventDefault).not.toHaveBeenCalled();
+    });
+
     it('does not block a clean form', () => {
         renderHook(() => useNavigationGuard(false));
         const { event, preventDefault } = beforeEvent('http://localhost/roles');

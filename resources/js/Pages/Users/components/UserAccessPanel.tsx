@@ -64,7 +64,10 @@ export default function UserAccessPanel({
                             className="flex flex-col gap-4"
                             noValidate
                         >
-                            <FormErrorSummary errors={rolesForm.errors} />
+                            <FormErrorSummary
+                                errors={rolesForm.errors}
+                                submitAttempts={rolesForm.submitAttempts}
+                            />
 
                             <MultiSelectField
                                 label="Assigned roles"
@@ -120,7 +123,10 @@ export default function UserAccessPanel({
                             className="flex flex-col gap-4"
                             noValidate
                         >
-                            <FormErrorSummary errors={permissionsForm.errors} />
+                            <FormErrorSummary
+                                errors={permissionsForm.errors}
+                                submitAttempts={permissionsForm.submitAttempts}
+                            />
 
                             <MultiSelectField
                                 label="Overrides"

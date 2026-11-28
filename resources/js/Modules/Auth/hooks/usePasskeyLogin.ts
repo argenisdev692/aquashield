@@ -145,6 +145,11 @@ export function usePasskeyLogin() {
     const loadOptions = async (signal?: AbortSignal): Promise<OptionsResult> => {
         let response: Response;
 
+        // The challenge is small; a hung request must not disable the button
+        // forever. Cancellation (unmount / explicit button) still wins.
+        const timeout = AbortSignal.timeout(15_000);
+        const requestSignal = signal === undefined ? timeout : AbortSignal.any([signal, timeout]);
+
         try {
             response = await fetch('/passkeys/login/options', {
                 credentials: 'same-origin',
@@ -152,7 +157,7 @@ export function usePasskeyLogin() {
                     Accept: 'application/json',
                     'X-Requested-With': 'XMLHttpRequest',
                 },
-                signal,
+                signal: requestSignal,
             });
         } catch {
             // The caller decides whether a failed challenge is worth showing:
@@ -201,6 +206,11 @@ export function usePasskeyLogin() {
 
         let response: Response;
 
+        // Same outer bound as the challenge request; the explicit signal
+        // cancels the POST when the card moves on.
+        const timeout = AbortSignal.timeout(30_000);
+        const requestSignal = signal === undefined ? timeout : AbortSignal.any([signal, timeout]);
+
         try {
             response = await fetch('/passkeys/login', {
                 method: 'POST',
@@ -220,7 +230,7 @@ export function usePasskeyLogin() {
                  * back from the card must not leave an authentication request
                  * in flight that the page will ignore.
                  */
-                signal,
+                signal: requestSignal,
             });
         } catch {
             if (signal?.aborted) {
