@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 
-const { pageProps, runState } = vi.hoisted(() => ({
+const { pageProps, runState, tableMock, kitProps } = vi.hoisted(() => ({
     pageProps: {
         rows: [],
         total: 0,
@@ -32,6 +32,14 @@ const { pageProps, runState } = vi.hoisted(() => ({
         error: null as string | null,
         reset: vi.fn<() => void>(),
     },
+    tableMock: {
+        setFilter: vi.fn<(key: string, value: unknown) => void>(),
+        reset: vi.fn<() => void>(),
+        exportUrl: vi.fn<(format: string) => string>(),
+    },
+    kitProps: {
+        page: 0,
+    },
 }));
 
 vi.mock('@inertiajs/react', () => ({
@@ -52,8 +60,10 @@ vi.mock('@/lib/crud-table', () => ({
         state: { page: 1, perPage: 15, search: '', sort: null, filters: {} },
         activeFilterCount: 0,
         hasActiveFilters: false,
-        reset: vi.fn<() => void>(),
-        exportUrl: vi.fn<(format: string) => string>(),
+        error: null,
+        setFilter: tableMock.setFilter,
+        reset: tableMock.reset,
+        exportUrl: tableMock.exportUrl,
     }),
     useBulkActions: () => ({
         processing: false,
@@ -70,7 +80,11 @@ vi.mock('@/Modules/Backups/hooks/useRunBackup', () => ({
 vi.mock('@/Modules/SavedViews/components/SavedViewsMenu', () => ({ default: () => null }));
 
 vi.mock('@/Components/DataTable', () => ({
-    DataTableKit: ({ actions }: { actions?: ReactNode }) => <div>{actions}</div>,
+    DataTableKit: ({ actions, page }: { actions?: ReactNode; page?: number }) => {
+        kitProps.page = page ?? 0;
+
+        return <div>{actions}</div>;
+    },
     CrudFilters: () => null,
     DataTableRowActions: () => null,
     CrudDialog: ({
@@ -113,6 +127,9 @@ beforeEach(() => {
     runState.error = null;
     runState.run.mockReset();
     runState.reset.mockReset();
+    tableMock.setFilter.mockReset();
+    kitProps.page = 0;
+    pageProps.currentPage = 1;
 });
 
 afterEach(() => {
@@ -156,5 +173,35 @@ describe('Backups/Index run dialog', () => {
 
         expect(screen.getByRole('heading', { name: 'Backup complete' })).toBeTruthy();
         expect(screen.getByRole('status').textContent).toContain('newest archive');
+    });
+});
+
+describe('Backups/Index table defaults', () => {
+    it('passes the server-clamped current page to the table', () => {
+        pageProps.currentPage = 7;
+
+        render(<BackupsIndex />);
+
+        expect(kitProps.page).toBe(7);
+    });
+
+    it('surfaces a failed background run while the dialog is closed', () => {
+        runState.status = 'failed';
+        runState.error = 'The backup failed. Check the audit trail and queue worker.';
+
+        render(<BackupsIndex />);
+
+        expect(screen.getByRole('alert').textContent).toContain('The backup failed.');
+        expect(screen.getByRole('button', { name: 'Run again' })).toBeTruthy();
+    });
+
+    it('shows the active-only default and can request all archives', () => {
+        render(<BackupsIndex />);
+
+        expect(screen.getByText('Active archives only.')).toBeTruthy();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Show all archives' }));
+
+        expect(tableMock.setFilter).toHaveBeenCalledWith('status', 'all');
     });
 });

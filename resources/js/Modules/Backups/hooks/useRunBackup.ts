@@ -61,6 +61,10 @@ const messageFor = (cause: unknown): string => {
     }
 
     if (cause instanceof HttpRequestError) {
+        if (cause.status === 0) {
+            return 'The backup request timed out. Check your connection and try again.';
+        }
+
         switch (cause.status) {
             case 403:
                 return 'You do not have permission to run backups.';
@@ -122,6 +126,9 @@ export function useRunBackup(): RunBackup {
         setStatus(next);
 
         if (!TERMINAL_STATUSES.has(next)) {
+            // A failed poll can recover; the retry notice must not outlive it.
+            setError(null);
+
             return;
         }
 

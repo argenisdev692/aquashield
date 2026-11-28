@@ -210,3 +210,39 @@ export function countActiveFilters(filters: TableFilters): number {
     return Object.entries(filters).filter(([key, value]) => key !== 'timezone' && !isBlank(value))
         .length;
 }
+
+/**
+ * The first table-shaped validation message from an Inertia 422 bag.
+ *
+ * A malformed filter/sort/page makes the server redirect back with errors; the
+ * table used to swallow that redirect and show the previous rows as if the
+ * request had succeeded. The errors keys are the ones the filter DTOs validate
+ * (`filter`, `sort`, `page`, `per_page`, `search`, plus the date range and its
+ * timezone), never a form field.
+ */
+const TABLE_ERROR_KEYS = [
+    'filter',
+    'sort',
+    'page',
+    'per_page',
+    'search',
+    'date_from',
+    'date_to',
+    'timezone',
+] as const;
+
+export function tableErrorFrom(errors: Record<string, string> | undefined): string | null {
+    if (errors === undefined) {
+        return null;
+    }
+
+    for (const key of TABLE_ERROR_KEYS) {
+        const message = errors[key];
+
+        if (typeof message === 'string' && message.trim() !== '') {
+            return message;
+        }
+    }
+
+    return null;
+}

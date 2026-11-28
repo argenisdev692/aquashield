@@ -24,7 +24,13 @@ import {
     type TableSort,
 } from '@/lib/table';
 import { tablePreferencesKey } from '@/lib/table-preferences';
-import { cancelPendingReload, reloadCurrentPage } from '@/lib/visits';
+import {
+    beginTableVisit,
+    cancelPendingReload,
+    endTableVisit,
+    reloadCurrentPage,
+    VISIT_TIMEOUT_MS,
+} from '@/lib/visits';
 
 export interface CrudTableOptions {
     /** The list endpoint, e.g. `/users`. Also the prefix of its exports. */
@@ -46,6 +52,8 @@ export interface CrudTable {
     state: TableState;
     /** True while a visit this hook started is in flight. */
     pending: boolean;
+    /** A failed/timed-out table visit the page can surface next to the rows. */
+    error: string | null;
     activeFilterCount: number;
     hasActiveFilters: boolean;
     /** Merge one filter; a blank value removes the key. Resets to page 1. */
@@ -110,6 +118,7 @@ export function useCrudTable({ endpoint, defaults }: CrudTableOptions): CrudTabl
     const pendingCount = useRef(0);
     const [desired, setDesired] = useState<TableState | null>(null);
     const [pending, setPending] = useState(false);
+    const [error, setError] = useState<string | null>(null);
 
     const urlState = parseTableParams(url, { perPage: defaultPerPage, sort: defaultSort });
     const state = desired ?? urlState;
@@ -145,16 +154,52 @@ export function useCrudTable({ endpoint, defaults }: CrudTableOptions): CrudTabl
 
     const visitUrl = (target: string, next: TableState, replace = false): void => {
         cancelPendingReload(endpoint);
+        setError(null);
         desiredRef.current = next;
         setDesired(next);
         begin();
+        beginTableVisit();
 
-        router.visit(target, {
-            preserveScroll: true,
-            preserveState: true,
-            replace,
-            onFinish: end,
-        });
+        let watchdog: number | null = null;
+        let timedOut = false;
+
+        const clearWatchdog = (): void => {
+            if (watchdog !== null) {
+                window.clearTimeout(watchdog);
+                watchdog = null;
+            }
+        };
+
+        const finish = (): void => {
+            clearWatchdog();
+            endTableVisit();
+            end();
+        };
+
+        try {
+            router.visit(target, {
+                preserveScroll: true,
+                preserveState: true,
+                replace,
+                onCancelToken: (token) => {
+                    watchdog = window.setTimeout(() => {
+                        timedOut = true;
+                        token.cancel();
+                    }, VISIT_TIMEOUT_MS);
+                },
+                onCancel: () => {
+                    if (timedOut) {
+                        setError(
+                            'The request is taking too long. Check your connection and try again.',
+                        );
+                    }
+                },
+                onFinish: finish,
+            });
+        } catch (cause) {
+            finish();
+            throw cause;
+        }
     };
 
     const visit = (next: TableState, replace = false): void => {
@@ -235,6 +280,7 @@ export function useCrudTable({ endpoint, defaults }: CrudTableOptions): CrudTabl
     return {
         state,
         pending,
+        error,
         activeFilterCount,
         hasActiveFilters: activeFilterCount > 0 || state.search.trim() !== '',
         setFilter,

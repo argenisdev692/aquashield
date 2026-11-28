@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, renderHook } from '@testing-library/react';
+import { HttpRequestError } from '@/lib/http';
 
 const { pageProps, reloadCurrentPage, requestJson } = vi.hoisted(() => ({
     pageProps: {
@@ -95,7 +96,11 @@ describe('useRunBackup', () => {
     });
 
     it('clears pending and shows actionable copy when the request times out', async () => {
-        requestJson.mockRejectedValueOnce(new DOMException('Timed out', 'TimeoutError'));
+        // `requestJson` wraps a fetch timeout in an HttpRequestError with
+        // status 0; a raw DOMException is never what the production path sees.
+        requestJson.mockRejectedValueOnce(
+            new HttpRequestError('The request timed out. Try again.', 0),
+        );
         const { result } = renderHook(() => useRunBackup());
 
         await act(async () => {
@@ -132,6 +137,25 @@ describe('useRunBackup', () => {
         expect(result.current.polling).toBe(false);
         expect(result.current.error).toBeNull();
         expect(reloadCurrentPage).toHaveBeenLastCalledWith({ only: tableProps });
+    });
+
+    it('clears a transient polling error when the next poll succeeds', async () => {
+        const { result } = renderHook(() => useRunBackup());
+
+        await act(async () => {
+            await result.current.run();
+        });
+
+        requestJson.mockRejectedValueOnce(new Error('network down'));
+        await advancePoll();
+
+        expect(result.current.error).toContain('could not be refreshed');
+
+        requestJson.mockResolvedValueOnce({ status: 'running', updated_at: null });
+        await advancePoll();
+
+        expect(result.current.status).toBe('running');
+        expect(result.current.error).toBeNull();
     });
 
     it('stops polling and surfaces a failed terminal status', async () => {

@@ -33,19 +33,24 @@ export default function ActivityLogShow() {
             <Head title={activity.event} />
 
             <nav aria-label="Breadcrumb" className="mb-4">
-                <ol className="flex flex-wrap items-center gap-1.5 text-sm text-aq-ink-soft">
+                <ol className="flex flex-wrap items-center gap-1.5 text-sm text-surface-600 dark:text-surface-300">
                     <li>
                         <Link
                             href="/activity"
-                            className="rounded-sm underline-offset-2 transition-colors duration-150 hover:text-aq-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-accent"
+                            className="rounded-sm underline-offset-2 transition-colors duration-150 hover:text-aq-accent-text hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus"
                         >
                             Activity log
                         </Link>
                     </li>
                     <li aria-hidden="true">
-                        <span className="text-[10px] text-aq-ink-muted">›</span>
+                        <span className="text-[10px] text-surface-400 dark:text-surface-300">
+                            ›
+                        </span>
                     </li>
-                    <li className="truncate font-medium text-aq-ink" aria-current="page">
+                    <li
+                        className="truncate font-medium text-surface-900 dark:text-surface-0"
+                        aria-current="page"
+                    >
                         {activity.event}
                     </li>
                 </ol>
@@ -69,34 +74,34 @@ export default function ActivityLogShow() {
 
                 <dl className="mt-5 grid gap-x-6 gap-y-4 sm:grid-cols-2">
                     <div>
-                        <dt className="text-[11px] font-semibold tracking-wide text-surface-600 uppercase dark:text-surface-300">
+                        <dt className="text-[11px] font-semibold tracking-wide text-aq-ink-soft uppercase">
                             Recorded
                         </dt>
-                        <dd className="mt-0.5 text-sm text-surface-900 tabular-nums dark:text-surface-0">
+                        <dd className="mt-0.5 text-sm text-aq-ink tabular-nums">
                             {formatDateTime(activity.created_at)}
                         </dd>
                     </div>
                     <div>
-                        <dt className="text-[11px] font-semibold tracking-wide text-surface-600 uppercase dark:text-surface-300">
+                        <dt className="text-[11px] font-semibold tracking-wide text-aq-ink-soft uppercase">
                             Causer
                         </dt>
-                        <dd className="mt-0.5 text-sm text-surface-900 dark:text-surface-0">
+                        <dd className="mt-0.5 text-sm text-aq-ink">
                             {activity.causer_name ?? 'System'}
                         </dd>
                     </div>
                     <div>
-                        <dt className="text-[11px] font-semibold tracking-wide text-surface-600 uppercase dark:text-surface-300">
+                        <dt className="text-[11px] font-semibold tracking-wide text-aq-ink-soft uppercase">
                             Subject
                         </dt>
-                        <dd className="mt-0.5 text-sm text-surface-900 dark:text-surface-0">
+                        <dd className="mt-0.5 text-sm text-aq-ink">
                             {activity.subject_type ?? '—'}
                         </dd>
                     </div>
                     <div>
-                        <dt className="text-[11px] font-semibold tracking-wide text-surface-600 uppercase dark:text-surface-300">
+                        <dt className="text-[11px] font-semibold tracking-wide text-aq-ink-soft uppercase">
                             Entry ID
                         </dt>
-                        <dd className="mt-0.5 truncate font-mono text-xs text-surface-700 dark:text-surface-200">
+                        <dd className="mt-0.5 truncate font-mono text-xs text-aq-ink">
                             {activity.uuid}
                         </dd>
                     </div>

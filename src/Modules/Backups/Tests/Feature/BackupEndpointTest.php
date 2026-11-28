@@ -308,6 +308,36 @@ it('restores a single quarantined archive', function (): void {
         ->and($this->store->trashed())->toHaveCount(0);
 });
 
+it('redirects the panel back after restoring a single archive', function (): void {
+    $this->store->seedActive('2026-10-02-00-00-00.zip', '2026-10-02 00:00:00');
+    $quarantined = $this->store->seedTrashed('2026-10-01-00-00-00.zip', '2026-10-01 00:00:00');
+
+    // The detail page is an Inertia visit, not a JSON client: a 204 there is a
+    // non-Inertia response and Inertia shows its invalid-response dialog. The
+    // redirect is the contract the client can follow.
+    $this->actingAs($this->admin)
+        ->from("/backups/{$quarantined->uuid}")
+        ->patch("/backups/{$quarantined->uuid}/restore")
+        ->assertRedirect("/backups/{$quarantined->uuid}")
+        ->assertSessionHas('status');
+
+    expect($this->store->active())->toHaveCount(2)
+        ->and($this->store->trashed())->toHaveCount(0);
+});
+
+it('redirects the panel back after quarantining a single archive', function (): void {
+    $archive = $this->store->seedActive('2026-10-01-00-00-00.zip', '2026-10-01 00:00:00');
+    $this->store->seedActive('2026-10-02-00-00-00.zip', '2026-10-02 00:00:00');
+
+    $this->actingAs($this->admin)
+        ->from("/backups/{$archive->uuid}")
+        ->delete("/backups/{$archive->uuid}")
+        ->assertRedirect("/backups/{$archive->uuid}")
+        ->assertSessionHas('status');
+
+    expect($this->store->trashed())->toHaveCount(1);
+});
+
 it('answers 405 when a restore is not sent as PATCH', function (): void {
     $this->store->seedActive('2026-10-02-00-00-00.zip', '2026-10-02 00:00:00');
     $quarantined = $this->store->seedTrashed('2026-10-01-00-00-00.zip', '2026-10-01 00:00:00');

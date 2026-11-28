@@ -197,6 +197,20 @@ const tintPairs: TintPair[] = [
         base: '--p-surface-900',
         mode: 'dark',
     },
+    {
+        label: 'danger warning text on its 10% tint over the light canvas',
+        foreground: '--color-aq-danger-strong',
+        tint: '--color-aq-danger',
+        base: '--p-surface-50',
+        mode: 'light',
+    },
+    {
+        label: 'danger warning text on its 10% tint over the dark canvas',
+        foreground: '--color-aq-danger-strong',
+        tint: '--color-aq-danger',
+        base: '--p-surface-950',
+        mode: 'dark',
+    },
 ];
 
 const pairs: Pair[] = [
@@ -215,6 +229,18 @@ const pairs: Pair[] = [
     {
         label: 'muted text on the light canvas',
         foreground: '--p-surface-500',
+        background: '--p-surface-50',
+        mode: 'light',
+    },
+    {
+        label: 'secondary text on the light canvas',
+        foreground: '--p-surface-600',
+        background: '--p-surface-50',
+        mode: 'light',
+    },
+    {
+        label: 'accent text on the light canvas',
+        foreground: '--color-aq-accent-text',
         background: '--p-surface-50',
         mode: 'light',
     },
@@ -246,6 +272,24 @@ const pairs: Pair[] = [
         label: 'soft ink on the auth shell',
         foreground: '--color-aq-ink-soft',
         background: '--color-aq-void',
+        mode: 'brand',
+    },
+    {
+        label: 'brand ink on the navy detail card',
+        foreground: '--color-aq-ink',
+        background: '--color-aq-base',
+        mode: 'brand',
+    },
+    {
+        label: 'soft ink on the navy detail card',
+        foreground: '--color-aq-ink-soft',
+        background: '--color-aq-base',
+        mode: 'brand',
+    },
+    {
+        label: 'accent icon on the navy detail card',
+        foreground: '--color-aq-accent',
+        background: '--color-aq-base',
         mode: 'brand',
     },
     {
@@ -321,12 +365,17 @@ describe('design token contrast (WCAG AA, normal text)', () => {
     });
 
     it('keeps the focus indicator above the non-text 3:1 floor', () => {
-        const backgrounds = { light: '--p-surface-0', dark: '--p-surface-900' } as const;
+        const backgrounds = {
+            light: ['--p-surface-0', '--p-surface-50'],
+            dark: ['--p-surface-900', '--p-surface-950'],
+        } as const;
 
         for (const mode of ['light', 'dark'] as const) {
-            const ratio = contrast(token('--color-aq-focus', mode), token(backgrounds[mode], mode));
+            for (const background of backgrounds[mode]) {
+                const ratio = contrast(token('--color-aq-focus', mode), token(background, mode));
 
-            expect(Number(ratio.toFixed(2))).toBeGreaterThanOrEqual(NON_TEXT);
+                expect(Number(ratio.toFixed(2))).toBeGreaterThanOrEqual(NON_TEXT);
+            }
         }
     });
 

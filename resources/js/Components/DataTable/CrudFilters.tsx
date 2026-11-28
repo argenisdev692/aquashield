@@ -38,7 +38,12 @@ import {
 } from '@/Components/ui/select';
 import { formatIsoDate, todayIso, toIsoDate } from '@/lib/date';
 import { OPTION_PREVIEW_LIMIT, previewOptions } from '@/lib/options';
-import type { TableFilters, TableFilterValue, TableState } from '@/lib/table';
+import {
+    isBlankFilter,
+    type TableFilters,
+    type TableFilterValue,
+    type TableState,
+} from '@/lib/table';
 import { cn } from '@/lib/utils';
 
 const MIN_TEXT_LENGTH = 2;
@@ -120,6 +125,38 @@ const dateKeys = (
     toKey: def.toKey ?? 'date_to',
 });
 
+/** Every filter key the panel exposes, including both ends of a date range. */
+const declaredFilterKeys = (defs: readonly CrudFilterDef[]): Set<string> => {
+    const keys = new Set<string>();
+
+    for (const def of defs) {
+        if (def.type === 'date-range') {
+            const { fromKey, toKey } = dateKeys(def);
+            keys.add(fromKey);
+            keys.add(toKey);
+
+            continue;
+        }
+
+        keys.add(def.key);
+    }
+
+    return keys;
+};
+
+/**
+ * Filters in the URL that the panel does not declare. They still narrow the
+ * server query (a legacy link or a newer key on the same screen), so they must
+ * be visible and removable instead of becoming invisible state.
+ */
+const countUnknownFilters = (defs: readonly CrudFilterDef[], filters: TableFilters): number => {
+    const declared = declaredFilterKeys(defs);
+
+    return Object.entries(filters).filter(
+        ([key, value]) => key !== 'timezone' && !declared.has(key) && !isBlankFilter(value),
+    ).length;
+};
+
 const countActiveDefs = (defs: readonly CrudFilterDef[], filters: TableFilters): number =>
     defs.filter((def) => {
         if (def.type === 'date-range') {
@@ -174,7 +211,10 @@ const buildPatch = (defs: readonly CrudFilterDef[], source: TableFilters): Table
     return patch;
 };
 
-const blankPatch = (defs: readonly CrudFilterDef[]): TableFilters => {
+export const blankFilterPatch = (
+    defs: readonly CrudFilterDef[],
+    filters: TableFilters,
+): TableFilters => {
     const patch: TableFilters = {};
 
     for (const def of defs) {
@@ -187,6 +227,17 @@ const blankPatch = (defs: readonly CrudFilterDef[]): TableFilters => {
         }
 
         patch[def.key] = null;
+    }
+
+    // "Clear all" must clear the filters the panel does not render too;
+    // otherwise an undeclared key survives and silently keeps narrowing the
+    // next query after the user believes everything was reset.
+    const declared = declaredFilterKeys(defs);
+
+    for (const [key, value] of Object.entries(filters)) {
+        if (!declared.has(key) && !isBlankFilter(value)) {
+            patch[key] = null;
+        }
     }
 
     return patch;
@@ -208,7 +259,7 @@ interface ActiveFilterChip {
     onRemove: () => void;
 }
 
-const buildChips = (
+export const buildFilterChips = (
     defs: readonly CrudFilterDef[],
     filters: TableFilters,
     onChange: (patch: TableFilters) => void,
@@ -276,6 +327,22 @@ const buildChips = (
             id: def.key,
             label: `${def.label}: ${label}`,
             onRemove: () => onChange({ [def.key]: null }),
+        });
+    }
+
+    const declared = declaredFilterKeys(defs);
+
+    for (const [key, value] of Object.entries(filters)) {
+        if (key === 'timezone' || declared.has(key) || isBlankFilter(value)) {
+            continue;
+        }
+
+        const display = Array.isArray(value) ? value.map(String).join(', ') : String(value);
+
+        chips.push({
+            id: `extra-${key}`,
+            label: `${key}: ${display}`,
+            onRemove: () => onChange({ [key]: null }),
         });
     }
 
@@ -761,15 +828,16 @@ export default function CrudFilters({
     const [open, setOpen] = useState(false);
     const [draft, setDraft] = useState<TableFilters>(state.filters);
 
-    const activeCount = countActiveDefs(defs, state.filters);
-    const draftCount = countActiveDefs(defs, draft);
+    const activeCount =
+        countActiveDefs(defs, state.filters) + countUnknownFilters(defs, state.filters);
+    const draftCount = countActiveDefs(defs, draft) + countUnknownFilters(defs, draft);
     // A chip lives outside the panel. Committing one closes the panel so its
     // draft cannot go stale while the table reloads.
     const commitOutsidePanel = (patch: TableFilters): void => {
         setOpen(false);
         onChange(patch);
     };
-    const chips = buildChips(defs, state.filters, commitOutsidePanel);
+    const chips = buildFilterChips(defs, state.filters, commitOutsidePanel);
     const draftPatch = buildPatch(defs, draft);
     const dirty = JSON.stringify(draftPatch) !== JSON.stringify(buildPatch(defs, state.filters));
 
@@ -798,7 +866,7 @@ export default function CrudFilters({
 
     const handleReset = (): void => {
         setDraft({});
-        onChange(blankPatch(defs));
+        onChange(blankFilterPatch(defs, state.filters));
     };
 
     const handleCancel = (): void => {
@@ -973,7 +1041,7 @@ export default function CrudFilters({
                     variant="ghost"
                     size="sm"
                     className="h-7 px-2 text-xs text-surface-600 dark:text-surface-300"
-                    onClick={() => commitOutsidePanel(blankPatch(defs))}
+                    onClick={() => commitOutsidePanel(blankFilterPatch(defs, state.filters))}
                     disabled={disabled}
                 >
                     Clear all

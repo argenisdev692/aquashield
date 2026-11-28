@@ -18,6 +18,45 @@ let bound = false;
 const listeners = new Set<() => void>();
 const pendingReloads = new Map<string, () => void>();
 
+/** A list visit or background reload must not lock the table forever. */
+export const VISIT_TIMEOUT_MS = 30_000;
+
+/**
+ * URL-owned table visits and background prop refreshes do not share a queue:
+ * a refresh requested while a table visit is in flight must wait for it, so it
+ * reloads the URL the visit is about to commit instead of the previous one.
+ */
+let tableVisits = 0;
+const tableIdleCallbacks: (() => void)[] = [];
+
+export const beginTableVisit = (): void => {
+    tableVisits += 1;
+};
+
+export const endTableVisit = (): void => {
+    tableVisits = Math.max(0, tableVisits - 1);
+
+    if (tableVisits > 0) {
+        return;
+    }
+
+    const callbacks = tableIdleCallbacks.splice(0);
+
+    for (const callback of callbacks) {
+        callback();
+    }
+};
+
+export const whenTableIdle = (callback: () => void): void => {
+    if (tableVisits === 0) {
+        callback();
+
+        return;
+    }
+
+    tableIdleCallbacks.push(callback);
+};
+
 type TableReloadOptions = {
     only?: string[];
     onFinish?: () => void;
@@ -52,45 +91,67 @@ export const cancelPendingReload = (path: string = currentReloadKey()): void => 
 
 /**
  * Reload table props without letting an older response overwrite a newer URL.
- * Inertia 3 reloads are async; ordinary table visits remain synchronous.
+ * A refresh requested during a URL-owned table visit waits for that visit; the
+ * reload then targets the committed URL, not the one the user just left.
  */
 export const reloadCurrentPage = (options: TableReloadOptions = {}): void => {
     const key = currentReloadKey();
-    cancelPendingReload(key);
 
-    let active = true;
-    let cancelToken: (() => void) | null = null;
-    const cancel = (): void => {
-        if (!active) {
+    whenTableIdle(() => {
+        // A queued refresh belongs to the list that requested it. If the user
+        // has moved on, do not load table props into the new page.
+        if (currentReloadKey() !== key) {
             return;
         }
 
-        active = false;
-        cancelToken?.();
-    };
+        cancelPendingReload(key);
 
-    pendingReloads.set(key, cancel);
+        let active = true;
+        let cancelToken: (() => void) | null = null;
+        let watchdog: number | null = null;
 
-    router.reload({
-        ...(options.only === undefined ? {} : { only: options.only }),
-        onCancelToken: (token) => {
+        const clearWatchdog = (): void => {
+            if (watchdog !== null) {
+                window.clearTimeout(watchdog);
+                watchdog = null;
+            }
+        };
+
+        const cancel = (): void => {
             if (!active) {
-                token.cancel();
-
                 return;
             }
 
-            cancelToken = token.cancel;
-        },
-        onFinish: () => {
             active = false;
+            clearWatchdog();
+            cancelToken?.();
+        };
 
-            if (pendingReloads.get(key) === cancel) {
-                pendingReloads.delete(key);
-            }
+        pendingReloads.set(key, cancel);
 
-            options.onFinish?.();
-        },
+        router.reload({
+            ...(options.only === undefined ? {} : { only: options.only }),
+            onCancelToken: (token) => {
+                if (!active) {
+                    token.cancel();
+
+                    return;
+                }
+
+                cancelToken = token.cancel;
+                watchdog = window.setTimeout(cancel, VISIT_TIMEOUT_MS);
+            },
+            onFinish: () => {
+                active = false;
+                clearWatchdog();
+
+                if (pendingReloads.get(key) === cancel) {
+                    pendingReloads.delete(key);
+                }
+
+                options.onFinish?.();
+            },
+        });
     });
 };
 

@@ -88,9 +88,6 @@ export default function BackupsShow() {
                     cancelAction.current = token.cancel;
                 },
                 onCancel: () => setActionError(TIMEOUT_MESSAGE),
-                onSuccess: () => {
-                    router.visit('/backups');
-                },
                 onError: (errors) => {
                     setActionError(
                         errors.uuids ??
@@ -118,8 +115,9 @@ export default function BackupsShow() {
             },
             onCancel: () => setActionError(TIMEOUT_MESSAGE),
             onSuccess: () => {
+                // The controller redirects the Inertia request; this callback
+                // only closes the confirmation that the redirect re-renders.
                 setConfirmQuarantineOpen(false);
-                router.visit('/backups');
             },
             onError: (errors) => {
                 setActionError(
@@ -141,7 +139,7 @@ export default function BackupsShow() {
                     <li>
                         <Link
                             href="/backups"
-                            className="rounded-sm underline-offset-2 transition-colors duration-150 hover:text-primary-600 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
+                            className="rounded-sm underline-offset-2 transition-colors duration-150 hover:text-aq-accent-text hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus"
                         >
                             Database backups
                         </Link>
@@ -163,8 +161,8 @@ export default function BackupsShow() {
                     role="status"
                     className="mb-4 flex flex-col gap-3 rounded-xl border border-aq-danger/40 bg-aq-danger/10 p-4 sm:flex-row sm:items-center"
                 >
-                    <TriangleAlert className="h-5 w-5 text-aq-danger" aria-hidden="true" />
-                    <p className="min-w-0 flex-1 text-sm text-aq-danger">
+                    <TriangleAlert className="h-5 w-5 text-aq-danger-strong" aria-hidden="true" />
+                    <p className="min-w-0 flex-1 text-sm text-aq-danger-strong">
                         This archive is quarantined. It is not offered for download and is deleted
                         permanently after {quarantineDays} days.
                     </p>
@@ -176,7 +174,7 @@ export default function BackupsShow() {
                 </div>
             )}
 
-            {actionError !== null && (
+            {actionError !== null && !confirmQuarantineOpen && (
                 <div
                     role="alert"
                     className="mt-4 rounded-lg border border-aq-danger/40 bg-aq-danger/5 px-3 py-2 text-sm font-medium text-aq-danger-strong"
@@ -400,6 +398,7 @@ export default function BackupsShow() {
                 title="Move this archive to quarantine?"
                 description={`${backup.filename} (${backup.disk}) stays restorable for ${quarantineDays} days, then the retention command deletes it.`}
                 confirmLabel="Quarantine"
+                confirmVariant="destructive"
                 onConfirm={confirmQuarantine}
                 loading={quarantining}
             >

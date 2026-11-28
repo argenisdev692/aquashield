@@ -8,8 +8,8 @@
  * so the current view is never lost to a redirect.
  */
 import { useState } from 'react';
-import { Head, router, usePage } from '@inertiajs/react';
-import { Database, Eye, Package } from 'lucide-react';
+import { Head, usePage } from '@inertiajs/react';
+import { Database, Eye, Package, TriangleAlert } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Tag } from '@/Components/ui/tag';
 import {
@@ -24,6 +24,7 @@ import {
 import AppLayout from '@/Layouts/AppLayout';
 import { useBulkActions, useCrudTable } from '@/lib/crud-table';
 import { formatUtcDateTime } from '@/lib/date';
+import { tableErrorFrom } from '@/lib/table';
 import { useVisitPending } from '@/lib/visits';
 import { useRunBackup } from '@/Modules/Backups/hooks/useRunBackup';
 import SavedViewsMenu from '@/Modules/SavedViews/components/SavedViewsMenu';
@@ -51,6 +52,8 @@ type BackupPageProps = {
         export: boolean;
         view: boolean;
     };
+    /** Inertia's shared 422 bag for a malformed table URL. */
+    errors?: Record<string, string>;
 };
 
 /* Stable model input for TanStack Table v9 — see Users/Index.tsx. */
@@ -112,12 +115,25 @@ const backupColumns: SimpleColumn<BackupArchive>[] = [
 
 export default function BackupsIndex() {
     const page = usePage<BackupPageProps>();
-    const { rows, total, disks, can } = page.props;
+    const { rows, total, disks, currentPage, can } = page.props;
     const visitsPending = useVisitPending();
     const table = useCrudTable({
         endpoint: '/backups',
         defaults: { sort: { field: 'taken_at', order: -1 } },
     });
+    const tableValidationError = tableErrorFrom(page.props.errors);
+    /*
+     * The server defaults `status` to active when the URL carries no filter.
+     * That default is not a user choice, but it must still be visible: without
+     * this notice an empty active inventory reads as "no backups at all" while
+     * quarantined archives exist behind the default.
+     */
+    const currentStatus = table.state.filters.status;
+    const statusFiltered =
+        currentStatus === undefined ||
+        currentStatus === null ||
+        currentStatus === '' ||
+        currentStatus === 'active';
     const bulk = useBulkActions({
         deleteUrl: can.bulk_delete ? '/backups/bulk-delete' : undefined,
         restoreUrl: can.bulk_restore ? '/backups/bulk-restore' : undefined,
@@ -204,6 +220,10 @@ export default function BackupsIndex() {
         <Button variant="outline" onClick={table.reset}>
             Clear filters
         </Button>
+    ) : statusFiltered ? (
+        <Button variant="outline" onClick={() => table.setFilter('status', 'all')}>
+            Show all archives
+        </Button>
     ) : can.create ? (
         <Button onClick={openRunDialog} variant="outline" disabled={visitsPending || runPending}>
             Run the first backup
@@ -214,8 +234,46 @@ export default function BackupsIndex() {
         <AppLayout title="Database backups">
             <Head title="Database backups" />
 
+            {runFailed && !confirmRunOpen ? (
+                <div
+                    role="alert"
+                    className="mb-4 flex flex-col gap-3 rounded-xl border border-aq-danger/40 bg-aq-danger/10 p-4 sm:flex-row sm:items-center"
+                >
+                    <TriangleAlert
+                        className="h-5 w-5 shrink-0 text-aq-danger-strong"
+                        aria-hidden="true"
+                    />
+                    <p className="min-w-0 flex-1 text-sm font-medium text-aq-danger-strong">
+                        {runError ?? 'The last backup run did not complete.'}
+                    </p>
+                    <Button type="button" size="sm" variant="outline" onClick={openRunDialog}>
+                        Run again
+                    </Button>
+                </div>
+            ) : null}
+
+            {statusFiltered ? (
+                <div className="mb-4 flex flex-col gap-2 rounded-xl border border-aq-shell-line bg-surface-0 px-4 py-3 text-sm text-surface-600 shadow-sm sm:flex-row sm:items-center sm:justify-between dark:bg-surface-900 dark:text-surface-300">
+                    <p>
+                        <span className="font-medium text-surface-900 dark:text-surface-0">
+                            Active archives only.
+                        </span>{' '}
+                        Quarantined archives are hidden by default.
+                    </p>
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => table.setFilter('status', 'all')}
+                    >
+                        Show all archives
+                    </Button>
+                </div>
+            ) : null}
+
             <DataTableKit
                 {...table.kitProps}
+                page={currentPage}
                 columns={backupColumns}
                 data={rows}
                 total={total}
@@ -232,7 +290,7 @@ export default function BackupsIndex() {
                                       {
                                           label: 'View',
                                           icon: <Eye className="size-4" aria-hidden="true" />,
-                                          onClick: () => router.visit(`/backups/${row.uuid}`),
+                                          href: `/backups/${row.uuid}`,
                                       },
                                   ]}
                               />
@@ -258,10 +316,25 @@ export default function BackupsIndex() {
                 selectionLabel={selectionLabel}
                 onBulkDelete={can.bulk_delete ? deleteSelected : undefined}
                 onBulkRestore={can.bulk_restore ? restoreSelected : undefined}
+                onSelectionChange={
+                    can.bulk_delete || can.bulk_restore
+                        ? () => setBulkSelectionError(null)
+                        : undefined
+                }
                 deleteDescription="Quarantined archives can be restored until their retention window expires. This action is applied to every selected row."
-                actionError={bulkSelectionError ?? bulk.error}
+                actionError={
+                    bulkSelectionError ?? bulk.error ?? table.error ?? tableValidationError
+                }
                 actions={runBackupAction}
                 emptyAction={emptyActionContent}
+                emptyTitle={
+                    statusFiltered && !table.hasActiveFilters ? 'No active archives' : undefined
+                }
+                emptyDescription={
+                    statusFiltered && !table.hasActiveFilters
+                        ? 'Quarantined archives are hidden by the active-only default. Use “Show all archives” to include them.'
+                        : undefined
+                }
             />
 
             <CrudDialog

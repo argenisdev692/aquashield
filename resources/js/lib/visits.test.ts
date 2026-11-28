@@ -38,6 +38,7 @@ beforeEach(() => {
 
 afterEach(() => {
     cleanup();
+    vi.useRealTimers();
 });
 
 const emit = (type: string): void => {
@@ -90,5 +91,33 @@ describe('Inertia visit coordination', () => {
 
         act(() => first?.onFinish?.());
         expect(cancelSecond).not.toHaveBeenCalled();
+    });
+
+    it('holds a background reload until the current table visit finishes', async () => {
+        const { beginTableVisit, endTableVisit, reloadCurrentPage } = await import('./visits');
+
+        beginTableVisit();
+        reloadCurrentPage({ only: ['rows'] });
+
+        expect(reload).not.toHaveBeenCalled();
+
+        endTableVisit();
+
+        expect(reload).toHaveBeenCalledTimes(1);
+    });
+
+    it('cancels a background reload that never finishes after the timeout', async () => {
+        vi.useFakeTimers();
+
+        const { reloadCurrentPage, VISIT_TIMEOUT_MS } = await import('./visits');
+
+        reloadCurrentPage({ only: ['rows'] });
+        const options = reload.mock.calls[0]?.[0];
+        const cancel = vi.fn<() => void>();
+        options?.onCancelToken?.({ cancel });
+
+        vi.advanceTimersByTime(VISIT_TIMEOUT_MS);
+
+        expect(cancel).toHaveBeenCalledTimes(1);
     });
 });

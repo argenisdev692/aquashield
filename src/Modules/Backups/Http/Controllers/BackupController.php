@@ -6,6 +6,7 @@ namespace Modules\Backups\Http\Controllers;
 
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Validation\ValidationException;
@@ -126,22 +127,30 @@ final readonly class BackupController
         return response()->json($this->runStatus->current() ?? BackupRunStatusData::idle());
     }
 
-    public function destroy(Request $request, string $backup): Response
+    public function destroy(Request $request, string $backup): Response|RedirectResponse
     {
         $this->assertDomainOutcome(
             $request,
             fn () => $this->deleteBackups->execute([$backup], $request->user()),
         );
 
+        if (! $this->wantsJson($request)) {
+            return back()->with('status', 'Backup moved to quarantine.');
+        }
+
         return response()->noContent();
     }
 
-    public function restore(Request $request, string $backup): Response
+    public function restore(Request $request, string $backup): Response|RedirectResponse
     {
         $this->assertDomainOutcome(
             $request,
             fn () => $this->restoreBackups->execute([$backup], $request->user()),
         );
+
+        if (! $this->wantsJson($request)) {
+            return back()->with('status', 'Backup restored.');
+        }
 
         return response()->noContent();
     }

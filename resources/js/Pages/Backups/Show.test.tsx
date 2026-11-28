@@ -139,4 +139,36 @@ describe('Backups/Show actions', () => {
             'The newest archive is protected.',
         );
     });
+
+    it('lets the server redirect own the restore transition', () => {
+        render(<BackupsShow />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Restore archive' }));
+        const options = patch.mock.calls[0]?.[2];
+
+        act(() => {
+            options?.onSuccess?.();
+        });
+
+        expect(visit).not.toHaveBeenCalled();
+    });
+
+    it('closes the quarantine dialog on success without visiting the list', () => {
+        pageProps.backup.is_trashed = false;
+        pageProps.can = { download: false, delete: true, restore: false };
+        render(<BackupsShow />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Quarantine' }));
+        fireEvent.click(
+            within(screen.getByRole('dialog')).getByRole('button', { name: 'Quarantine' }),
+        );
+        const options = deleteRequest.mock.calls[0]?.[1];
+
+        act(() => {
+            options?.onSuccess?.();
+        });
+
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(visit).not.toHaveBeenCalled();
+    });
 });

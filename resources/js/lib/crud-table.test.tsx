@@ -8,16 +8,31 @@ import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
  * which records the screen *and* the export describe, so every setter is
  * asserted on the URL it produces, not on local state.
  */
-const { visit, cancelPendingReload, reloadCurrentPage, requestJson } = vi.hoisted(() => ({
+const {
+    visit,
+    cancelPendingReload,
+    reloadCurrentPage,
+    requestJson,
+    beginTableVisit,
+    endTableVisit,
+} = vi.hoisted(() => ({
     visit: vi.fn<
         (
             url: string,
-            options?: { replace?: boolean; preserveState?: boolean; onFinish?: () => void },
+            options?: {
+                replace?: boolean;
+                preserveState?: boolean;
+                onCancelToken?: (token: { cancel: () => void }) => void;
+                onCancel?: () => void;
+                onFinish?: () => void;
+            },
         ) => void
     >(),
     cancelPendingReload: vi.fn<(path?: string) => void>(),
     reloadCurrentPage: vi.fn<(options?: unknown) => void>(),
     requestJson: vi.fn<(path: string, options?: unknown) => Promise<unknown>>(),
+    beginTableVisit: vi.fn<() => void>(),
+    endTableVisit: vi.fn<() => void>(),
 }));
 
 const page: { url: string; props: { perPage?: number } } = { url: '/users', props: {} };
@@ -27,7 +42,14 @@ vi.mock('@inertiajs/react', () => ({
     router: { visit },
 }));
 
-vi.mock('@/lib/visits', () => ({ cancelPendingReload, reloadCurrentPage }));
+vi.mock('@/lib/visits', () => ({
+    beginTableVisit,
+    cancelPendingReload,
+    endTableVisit,
+    reloadCurrentPage,
+    VISIT_TIMEOUT_MS: 30_000,
+    whenTableIdle: (callback: () => void) => callback(),
+}));
 
 vi.mock('@/lib/http', async (importOriginal) => {
     const actual = await importOriginal<typeof import('@/lib/http')>();
@@ -41,11 +63,15 @@ const lastUrl = (): URL => new URL(String(visit.mock.calls.at(-1)?.[0]), 'http:/
 const lastOptions = (): {
     replace?: boolean;
     preserveState?: boolean;
+    onCancelToken?: (token: { cancel: () => void }) => void;
+    onCancel?: () => void;
     onFinish?: () => void;
 } =>
     (visit.mock.calls.at(-1)?.[1] ?? {}) as {
         replace?: boolean;
         preserveState?: boolean;
+        onCancelToken?: (token: { cancel: () => void }) => void;
+        onCancel?: () => void;
         onFinish?: () => void;
     };
 
@@ -54,6 +80,8 @@ beforeEach(() => {
     cancelPendingReload.mockReset();
     reloadCurrentPage.mockReset();
     requestJson.mockReset();
+    beginTableVisit.mockReset();
+    endTableVisit.mockReset();
     requestJson.mockResolvedValue(null);
     page.url = '/users';
     page.props = {};
@@ -61,6 +89,7 @@ beforeEach(() => {
 
 afterEach(() => {
     cleanup();
+    vi.useRealTimers();
 });
 
 describe('useCrudTable', () => {
@@ -146,6 +175,33 @@ describe('useCrudTable', () => {
 
         act(() => {
             lastOptions().onFinish?.();
+        });
+
+        expect(result.current.pending).toBe(false);
+    });
+
+    it('times out a stalled table visit and surfaces an actionable error', () => {
+        vi.useFakeTimers();
+
+        const { result } = renderHook(() => useCrudTable({ endpoint: '/users' }));
+
+        act(() => {
+            result.current.setFilters({ status: 'active' });
+        });
+
+        const options = lastOptions();
+        const cancel = vi.fn<() => void>(() => options.onCancel?.());
+
+        act(() => {
+            options.onCancelToken?.({ cancel });
+            vi.advanceTimersByTime(30_000);
+        });
+
+        expect(cancel).toHaveBeenCalledTimes(1);
+        expect(result.current.error).toContain('taking too long');
+
+        act(() => {
+            options.onFinish?.();
         });
 
         expect(result.current.pending).toBe(false);

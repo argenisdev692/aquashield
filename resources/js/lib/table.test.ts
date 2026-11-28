@@ -5,6 +5,7 @@ import {
     countActiveFilters,
     isBlankFilter,
     parseTableParams,
+    tableErrorFrom,
     type TableState,
 } from './table';
 
@@ -188,5 +189,23 @@ describe('filter helpers', () => {
         expect(
             countActiveFilters({ status: 'active', role: ['admin', 'dispatcher'], empty: '' }),
         ).toBe(2);
+    });
+});
+
+describe('tableErrorFrom', () => {
+    it('returns the first table-shaped validation message', () => {
+        expect(tableErrorFrom({ filter: 'Unknown filter [foo].' })).toBe('Unknown filter [foo].');
+        expect(tableErrorFrom({ sort: 'The selected sort is invalid.' })).toBe(
+            'The selected sort is invalid.',
+        );
+        expect(tableErrorFrom({ date_from: 'The start date is invalid.' })).toBe(
+            'The start date is invalid.',
+        );
+    });
+
+    it('ignores form fields and an absent bag', () => {
+        expect(tableErrorFrom({ email: 'Required' })).toBeNull();
+        expect(tableErrorFrom(undefined)).toBeNull();
+        expect(tableErrorFrom({ filter: '' })).toBeNull();
     });
 });

@@ -4,7 +4,7 @@
  * The URL owns search, filters, sort and page through `useCrudTable`. The log
  * has no bulk actions, so the kit renders no checkbox column at all.
  */
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import { Eye } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Tag } from '@/Components/ui/tag';
@@ -19,9 +19,10 @@ import {
 import AppLayout from '@/Layouts/AppLayout';
 import { useCrudTable } from '@/lib/crud-table';
 import { formatDateTime } from '@/lib/date';
-import type { TableFilters } from '@/lib/table';
+import { tableErrorFrom, type TableFilters } from '@/lib/table';
 import { useVisitPending } from '@/lib/visits';
 import SavedViewsMenu from '@/Modules/SavedViews/components/SavedViewsMenu';
+import { eventSeverity } from './event-severity';
 
 type ActivityEntry = Modules.ActivityLog.Data.ActivityEntryData;
 
@@ -32,13 +33,8 @@ type ActivityPageProps = {
     perPage: number;
     canView: boolean;
     canExport: boolean;
-};
-
-const eventSeverity = (event: string): 'default' | 'destructive' | 'success' | 'warning' => {
-    if (/error|failed|exception/i.test(event)) return 'destructive';
-    if (/created|restored|backup/i.test(event)) return 'success';
-    if (/deleted|removed|quarantine/i.test(event)) return 'warning';
-    return 'default';
+    /** Inertia's shared 422 bag for a malformed table URL. */
+    errors?: Record<string, string>;
 };
 
 /* Stable model input for TanStack Table v9 — see Users/Index.tsx. */
@@ -94,6 +90,7 @@ export default function ActivityLogIndex() {
         endpoint: '/activity',
         defaults: { sort: { field: 'created_at', order: -1 } },
     });
+    const tableValidationError = tableErrorFrom(page.props.errors);
 
     /*
      * The date inputs are calendar dates in the viewer's zone. Send the zone
@@ -153,7 +150,7 @@ export default function ActivityLogIndex() {
                                       {
                                           label: 'View',
                                           icon: <Eye className="size-4" aria-hidden="true" />,
-                                          onClick: () => router.visit(`/activity/${row.uuid}`),
+                                          href: `/activity/${row.uuid}`,
                                       },
                                   ]}
                               />
@@ -161,6 +158,7 @@ export default function ActivityLogIndex() {
                         : undefined
                 }
                 loading={visitsPending}
+                actionError={table.error ?? tableValidationError}
                 title="Recorded events"
                 description="Read-only audit trail. Entries are append-only and retained per the audit policy."
                 filterCount={table.activeFilterCount}
