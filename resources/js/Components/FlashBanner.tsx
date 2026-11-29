@@ -5,7 +5,7 @@
  * second notification system. A message is dismissible for the current page
  * and disappears on the next visit because the session flash is one-shot.
  */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { usePage } from '@inertiajs/react';
 import { CheckCircle2, X, XCircle } from 'lucide-react';
 import { statusMessage } from '@/lib/auth';
@@ -30,8 +30,19 @@ export default function FlashBanner({ className }: FlashBannerProps) {
     const status = statusMessage(flash?.status ?? null);
     const error = flash?.error ?? null;
     const [dismissed, setDismissed] = useState<string | null>(null);
+    const previousFlash = useRef(flash);
 
     const message = error ?? status;
+
+    useEffect(() => {
+        if (previousFlash.current === flash) {
+            return;
+        }
+
+        previousFlash.current = flash;
+        setDismissed(null);
+    }, [flash]);
+
     const visible = message !== null && message !== '' && dismissed !== message;
     const isError = error !== null;
 

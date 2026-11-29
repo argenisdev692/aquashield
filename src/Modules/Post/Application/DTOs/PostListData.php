@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Post\Application\DTOs;
 
+use Modules\Post\Domain\Enums\PostStatus;
 use Spatie\LaravelData\Attributes\MapOutputName;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
@@ -27,7 +28,7 @@ final class PostListData extends Data
         public PostCategoryData $category,
         public ?string $authorUuid,
         public ?string $authorName,
-        public string $status,
+        public PostStatus $status,
         public ?string $scheduledAt,
         public ?string $publishedAt,
         public bool $isAiGenerated,

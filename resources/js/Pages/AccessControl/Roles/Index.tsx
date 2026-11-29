@@ -101,7 +101,7 @@ export default function RolesIndex() {
         endpoint: accessControlUrls.roles,
         defaults: { sort: { field: 'name', order: 1 } },
     });
-    const visitsPending = table.pending;
+    const navigationPending = table.pending;
 
     const [deleteTarget, setDeleteTarget] = useState<Role | null>(null);
     const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -170,7 +170,8 @@ export default function RolesIndex() {
                 columns={roleColumns}
                 data={rows}
                 total={total}
-                loading={visitsPending}
+                loading={navigationPending}
+                busy={deleteForm.processing || resetting}
                 title="Roles"
                 description="The role catalogue and the permission set each role carries. System roles keep their names; their permissions remain editable."
                 filterCount={table.activeFilterCount}
@@ -180,7 +181,7 @@ export default function RolesIndex() {
                         defs={filters}
                         state={table.state}
                         onChange={table.setFilters}
-                        disabled={visitsPending}
+                        disabled={navigationPending}
                     />
                 }
                 onResetFilters={table.reset}

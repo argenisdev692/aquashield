@@ -15,7 +15,10 @@ final readonly class DomPostContentSanitizer implements PostHtmlSanitizerPort
     private const array ALLOWED_TAGS = ['p', 'h2', 'h3', 'ul', 'ol', 'li', 'strong', 'em', 'blockquote', 'a', 'br'];
 
     /** @var list<string> */
-    private const array DROP_CONTENT_TAGS = ['script', 'style', 'iframe', 'object', 'embed', 'svg', 'math'];
+    private const array DROP_CONTENT_TAGS = [
+        'script', 'style', 'iframe', 'object', 'embed', 'svg', 'math', 'template',
+        'xmp', 'plaintext', 'noembed', 'noframes', 'noscript', 'textarea', 'title',
+    ];
 
     public function sanitize(string $html): string
     {
@@ -48,7 +51,7 @@ final readonly class DomPostContentSanitizer implements PostHtmlSanitizerPort
                 $output .= $document->saveHTML($node);
             }
 
-            return $output;
+            return $this->hasReadableText($output) ? $output : '';
         } finally {
             libxml_clear_errors();
             libxml_use_internal_errors($previous);
@@ -101,6 +104,18 @@ final readonly class DomPostContentSanitizer implements PostHtmlSanitizerPort
         }
 
         $parent->removeChild($element);
+    }
+
+    private function hasReadableText(string $html): bool
+    {
+        $text = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5);
+        $normalized = preg_replace(
+            '/^[\s\p{Z}\p{Default_Ignorable_Code_Point}]+|[\s\p{Z}\p{Default_Ignorable_Code_Point}]+$/u',
+            '',
+            $text,
+        );
+
+        return $normalized !== null && $normalized !== '';
     }
 
     private function safeHref(string $href): bool

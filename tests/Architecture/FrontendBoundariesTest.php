@@ -372,6 +372,28 @@ it('every interactive state carries a transition', function () use ($appTsx, $pr
     expect($hits)->toBe([], "Interactive state with no transition — add a `transition-*` with a duration:\n  ".implode("\n  ", $hits));
 });
 
+/* ------------------------------------------------------- rich-text HTML sink */
+
+it('allows exactly one sanitized rich-text HTML sink', function () use ($projectPath) {
+    /*
+     * `dangerouslySetInnerHTML` is banned on user input. The post body is the
+     * one rich-text field in the app and it is rewritten by the server allowlist
+     * before it is stored (`Modules\Post\Infrastructure\Ai\DomPostContentSanitizer`),
+     * so its renderer is the single sanctioned sink. A second file using this
+     * prop is an XSS review item, not a convenience.
+     */
+    $files = tsxFilesIn("$projectPath/resources/js", $projectPath);
+
+    expect($files)->not->toBe([], 'No .tsx files under resources/js — the sink check is vacuous.');
+
+    $hits = tsxFilesMatching($files, $projectPath, '~dangerouslySetInnerHTML~');
+
+    expect($hits)->toBe(
+        ['resources/js/Pages/Posts/components/PostContent.tsx'],
+        "Unexpected `dangerouslySetInnerHTML` sink — use text, or route the value through the server sanitizer and document it here:\n  ".implode("\n  ", $hits),
+    );
+});
+
 /* ------------------------------------------------------- anchor integrity */
 
 // A nav written before its sections exist is exactly how a dead link ships: the

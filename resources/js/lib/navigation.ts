@@ -18,6 +18,7 @@ import {
     CalendarDays,
     ChartColumn,
     Database,
+    FileText,
     History,
     KanbanSquare,
     LayoutDashboard,
@@ -103,6 +104,14 @@ export const PRIMARY_NAV: readonly NavItem[] = [
         keywords: 'blog categories content taxonomy slugs articles news',
         section: 'workspace',
         permission: 'VIEW_ANY_BLOG_CATEGORY',
+    },
+    {
+        label: 'Posts',
+        href: '/posts',
+        icon: FileText,
+        keywords: 'blog posts articles content editorial news drafts publishing',
+        section: 'workspace',
+        permission: 'VIEW_ANY_POST',
     },
     {
         // The CompanyData module's one screen. Adding the module to the shell is

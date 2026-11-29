@@ -58,6 +58,7 @@ final class PostServiceProvider extends ServiceProvider
     {
         $this->configureRateLimiters();
         $this->loadMigrationsFrom(__DIR__.'/../Infrastructure/Persistence/Migrations');
+        $this->loadRoutesFrom(__DIR__.'/../Routes/web.php');
         Route::middleware('api')->prefix('api')->group(__DIR__.'/../Routes/api.php');
 
         if ($this->app->runningInConsole()) {

@@ -8,6 +8,7 @@ const allPermissions = [
     'VIEW_ANY_APPOINTMENT',
     'VIEW_ANY_AVAILABILITY_EXCEPTION',
     'VIEW_ANY_BLOG_CATEGORY',
+    'VIEW_ANY_POST',
     'VIEW_COMPANY_DATA',
     'VIEW_ANY_ROLE',
     'VIEW_ANY_PERMISSION',
@@ -23,6 +24,15 @@ const accessItems = (permissions: string[], manageAccess: boolean) =>
     );
 
 describe('visiblePrimaryNav access catalogue', () => {
+    it('shows Posts only with VIEW_ANY_POST', () => {
+        expect(visiblePrimaryNav(['VIEW_ANY_POST']).some((item) => item.href === '/posts')).toBe(
+            true,
+        );
+        expect(
+            visiblePrimaryNav(['VIEW_ANY_BLOG_CATEGORY']).some((item) => item.href === '/posts'),
+        ).toBe(false);
+    });
+
     it('requires the manage-access capability and the matching view permission', () => {
         expect(accessItems(['VIEW_ANY_ROLE'], true).map((item) => item.href)).toEqual(['/roles']);
         expect(accessItems(['VIEW_ANY_PERMISSION'], true).map((item) => item.href)).toEqual([
@@ -52,6 +62,7 @@ describe('groupedPrimaryNav', () => {
             '/appointments',
             '/availability',
             '/blog-categories',
+            '/posts',
         ]);
         expect(groups[2].items.map((item) => item.href)).toEqual(['/company-data/edit', '/users']);
         expect(groups[3].items.map((item) => item.href)).toEqual([

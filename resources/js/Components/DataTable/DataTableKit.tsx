@@ -168,7 +168,17 @@ interface DataTableKitProps<TData extends RowData> {
     setSort: (sort: { field: string; direction: 'asc' | 'desc' } | null) => void;
     /** Stable row key. Defaults to `uuid`, then `id`, then the page index. */
     getRowId?: (row: TData) => string;
+    /**
+     * A URL-owned visit (filter, search, page, sort) is in flight. Rows are
+     * replaced by skeletons because the incoming page is a different result set.
+     */
     loading?: boolean;
+    /**
+     * A row or bulk mutation is in flight. The rows on screen are still valid,
+     * so they stay visible: the table and its controls are marked busy and
+     * disabled instead of being replaced by skeletons.
+     */
+    busy?: boolean;
     title?: string;
     description?: string;
     searchPlaceholder?: string;
@@ -256,6 +266,7 @@ export default function DataTableKit<TData extends RowData>({
     setSort,
     getRowId,
     loading = false,
+    busy = false,
     title,
     description,
     searchPlaceholder = 'Search…',
@@ -332,6 +343,12 @@ export default function DataTableKit<TData extends RowData>({
     const exportAbort = useRef<AbortController | null>(null);
     const rowsPerPageId = useId();
     const searchId = useId();
+
+    /*
+     * A mutation is not a navigation. Controls lock while either runs, but only
+     * `loading` is allowed to replace the rows (see the `busy` contract).
+     */
+    const controlsDisabled = loading || busy;
 
     useEffect(() => {
         return () => {
@@ -602,11 +619,11 @@ export default function DataTableKit<TData extends RowData>({
 
     return (
         <section
-            aria-busy={loading || undefined}
+            aria-busy={loading || busy || undefined}
             className="min-w-0 max-w-full overflow-hidden rounded-xl border border-aq-content-line bg-aq-card shadow-sm"
         >
             <p className="sr-only" role="status" aria-live="polite">
-                {loading ? 'Loading table rows' : ''}
+                {loading ? 'Loading table rows' : busy ? 'Updating table rows' : ''}
             </p>
 
             <header className="border-b border-aq-shell-line px-4 py-4 sm:px-5">
@@ -683,13 +700,13 @@ export default function DataTableKit<TData extends RowData>({
                         {canExport ? (
                             <DropdownMenu>
                                 <DropdownMenuTrigger
-                                    disabled={loading || exporting !== null}
+                                    disabled={controlsDisabled || exporting !== null}
                                     render={
                                         <Button
                                             type="button"
                                             variant="outline"
                                             size="toolbar"
-                                            disabled={loading || exporting !== null}
+                                            disabled={controlsDisabled || exporting !== null}
                                         />
                                     }
                                 >
@@ -742,7 +759,7 @@ export default function DataTableKit<TData extends RowData>({
                                 variant="outline"
                                 className="h-9"
                                 onClick={handleClearFilters}
-                                disabled={loading}
+                                disabled={controlsDisabled}
                             >
                                 <Filter className="mr-1.5 size-3.5" aria-hidden="true" />
                                 Clear filters
@@ -777,7 +794,7 @@ export default function DataTableKit<TData extends RowData>({
                                 size="sm"
                                 variant="ghost"
                                 onClick={() => table.resetRowSelection()}
-                                disabled={loading}
+                                disabled={controlsDisabled}
                                 className="h-7 px-2 text-xs text-surface-600 dark:text-surface-300"
                             >
                                 Clear selection
@@ -790,7 +807,7 @@ export default function DataTableKit<TData extends RowData>({
                                     size="sm"
                                     variant="outline"
                                     onClick={handleBulkRestore}
-                                    disabled={loading}
+                                    disabled={controlsDisabled}
                                 >
                                     <RefreshCw className="mr-1.5 size-3.5" aria-hidden="true" />
                                     Restore
@@ -801,7 +818,7 @@ export default function DataTableKit<TData extends RowData>({
                                     size="sm"
                                     variant="destructive"
                                     onClick={() => setConfirmDeleteOpen(true)}
-                                    disabled={loading}
+                                    disabled={controlsDisabled}
                                 >
                                     <Trash2 className="mr-1.5 size-3.5" aria-hidden="true" />
                                     Delete
@@ -843,7 +860,7 @@ export default function DataTableKit<TData extends RowData>({
                                             onCheckedChange={(checked) =>
                                                 table.toggleAllPageRowsSelected(checked)
                                             }
-                                            disabled={loading || data.length === 0}
+                                            disabled={controlsDisabled || data.length === 0}
                                             aria-label="Select all rows on this page"
                                             className="cursor-pointer"
                                         />
@@ -881,7 +898,7 @@ export default function DataTableKit<TData extends RowData>({
                                                 <button
                                                     type="button"
                                                     onClick={header.column.getToggleSortingHandler()}
-                                                    disabled={loading}
+                                                    disabled={controlsDisabled}
                                                     className={cn(
                                                         /*
                                                          * `w-full` + flex: the label starts
@@ -1082,7 +1099,7 @@ export default function DataTableKit<TData extends RowData>({
                                                     onCheckedChange={(checked) =>
                                                         row.toggleSelected(checked)
                                                     }
-                                                    disabled={loading}
+                                                    disabled={controlsDisabled}
                                                     aria-label={
                                                         selectionLabel?.(row.original) ??
                                                         'Select row'
@@ -1172,7 +1189,7 @@ export default function DataTableKit<TData extends RowData>({
                                     table.resetRowSelection();
                                     table.setPageSize(Number(value));
                                 }}
-                                disabled={loading}
+                                disabled={controlsDisabled}
                             >
                                 <SelectTrigger className="h-8 w-18" aria-labelledby={rowsPerPageId}>
                                     <SelectValue placeholder={String(perPage)}>
@@ -1248,7 +1265,7 @@ export default function DataTableKit<TData extends RowData>({
                             type="button"
                             variant="destructive"
                             onClick={handleBulkDelete}
-                            disabled={loading}
+                            disabled={controlsDisabled}
                         >
                             Delete
                         </Button>

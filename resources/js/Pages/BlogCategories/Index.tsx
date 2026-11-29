@@ -18,7 +18,6 @@ import { useCrudTable } from '@/lib/crud-table';
 import { formatDateTime } from '@/lib/date';
 import { httpErrorCopy, NETWORK_ERROR_COPY } from '@/lib/inertia-errors';
 import { tableDefaultsFrom, tableErrorFrom } from '@/lib/table';
-import { useVisitPending } from '@/lib/visits';
 
 type BlogCategory = Modules.Blog.Data.BlogCategoryData;
 
@@ -168,10 +167,11 @@ export default function BlogCategoriesIndex() {
         canBulkRestore,
         canExport,
     } = page.props;
-    const visitsPending = useVisitPending();
     const [pendingDelete, setPendingDelete] = useState<BlogCategory | null>(null);
     const [deletePending, setDeletePending] = useState(false);
     const [deleteError, setDeleteError] = useState<string | null>(null);
+    const [restorePending, setRestorePending] = useState<string | null>(null);
+    const [bulkPending, setBulkPending] = useState(false);
     const [bulkError, setBulkError] = useState<string | null>(null);
 
     const table = useCrudTable({
@@ -185,6 +185,14 @@ export default function BlogCategoriesIndex() {
      * re-renders the previous rows as if the request had succeeded.
      */
     const tableValidationError = tableErrorFrom(page.props.errors);
+
+    /*
+     * `table.pending` is the URL-owned visit (filter/search/page/sort); only it
+     * may replace rows with skeletons. Row and bulk mutations mark the table
+     * busy so the rows the user acted on stay on screen.
+     */
+    const navigationPending = table.pending;
+    const mutationPending = deletePending || restorePending !== null || bulkPending;
 
     const exportFormats: ExportFormat[] = canExport ? ['csv', 'xlsx'] : [];
 
@@ -243,6 +251,7 @@ export default function BlogCategoriesIndex() {
 
     const bulkDelete = (rows: BlogCategory[]): void => {
         setBulkError(null);
+        setBulkPending(true);
         router.post(
             '/blog-categories/bulk-delete',
             { uuids: rows.map((row) => row.uuid) },
@@ -251,12 +260,14 @@ export default function BlogCategoriesIndex() {
                 onError: reportFailure,
                 onHttpException: reportHttpFailure,
                 onNetworkError: reportNetworkFailure,
+                onFinish: () => setBulkPending(false),
             },
         );
     };
 
     const bulkRestore = (rows: BlogCategory[]): void => {
         setBulkError(null);
+        setBulkPending(true);
         router.post(
             '/blog-categories/bulk-restore',
             { uuids: rows.map((row) => row.uuid) },
@@ -265,6 +276,27 @@ export default function BlogCategoriesIndex() {
                 onError: reportFailure,
                 onHttpException: reportHttpFailure,
                 onNetworkError: reportNetworkFailure,
+                onFinish: () => setBulkPending(false),
+            },
+        );
+    };
+
+    const restore = (row: BlogCategory): void => {
+        if (restorePending !== null) {
+            return;
+        }
+
+        setRestorePending(row.uuid);
+        setBulkError(null);
+        router.patch(
+            `/blog-categories/${row.uuid}/restore`,
+            {},
+            {
+                preserveScroll: true,
+                onError: reportFailure,
+                onHttpException: reportHttpFailure,
+                onNetworkError: reportNetworkFailure,
+                onFinish: () => setRestorePending(null),
             },
         );
     };
@@ -290,7 +322,8 @@ export default function BlogCategoriesIndex() {
                     columns={columns}
                     data={categories.data}
                     total={categories.total}
-                    loading={visitsPending}
+                    loading={navigationPending}
+                    busy={mutationPending}
                     title="All blog categories"
                     description="Organize public blog content and control which categories are visible."
                     searchPlaceholder="Search categories…"
@@ -318,17 +351,7 @@ export default function BlogCategoriesIndex() {
                             actions.push({
                                 label: 'Restore',
                                 icon: <RotateCcw className="size-4" aria-hidden="true" />,
-                                onClick: () =>
-                                    router.patch(
-                                        `/blog-categories/${row.uuid}/restore`,
-                                        {},
-                                        {
-                                            preserveScroll: true,
-                                            onError: reportFailure,
-                                            onHttpException: reportHttpFailure,
-                                            onNetworkError: reportNetworkFailure,
-                                        },
-                                    ),
+                                onClick: () => restore(row),
                             });
                         }
 
@@ -359,7 +382,7 @@ export default function BlogCategoriesIndex() {
                             defs={filterDefs}
                             state={table.state}
                             onChange={table.setFilters}
-                            disabled={visitsPending}
+                            disabled={navigationPending}
                         />
                     }
                     onResetFilters={table.reset}

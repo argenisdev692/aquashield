@@ -99,6 +99,23 @@ it('keeps the nonce strict csp and upgrades insecure subresources over https', f
         ->toContain('nonce="'.$matches[1].'"');
 });
 
+it('keeps the rich-text html sink non-executable under the production csp', function (): void {
+    /*
+     * The post body is the only raw-HTML sink in the React tree
+     * (`PostContent`, fed by the server-side DomPostContentSanitizer allowlist).
+     * Even if that allowlist regressed, the production policy must refuse an
+     * injected executable script: no `'unsafe-inline'`, no `'unsafe-eval'`,
+     * and `'strict-dynamic'` so only nonce-bearing scripts run.
+     */
+    $csp = (string) $this->get('/')->headers->get('Content-Security-Policy');
+
+    expect($csp)
+        ->toContain("script-src 'self' 'nonce-")
+        ->toContain("'strict-dynamic'")
+        ->not->toContain("script-src 'self' 'unsafe-inline'")
+        ->not->toContain("'unsafe-eval'");
+});
+
 it('does not add the upgrade directive to plain http requests', function () {
     $csp = (string) $this->get('/')->headers->get('Content-Security-Policy');
 

@@ -51,6 +51,34 @@ class DomPostContentSanitizerTest extends TestCase
         $this->assertStringContainsString('<p>Second</p>', $unwrapped);
     }
 
+    public function test_drops_raw_text_containers_before_their_payload_can_become_active_html(): void
+    {
+        $payloads = [
+            '<xmp><img src=x onerror=alert(1)></xmp>',
+            '<noembed><script>alert(1)</script></noembed>',
+            '<noframes><a href="javascript:alert(1)">unsafe</a></noframes>',
+            '<noscript><img src=x onerror=alert(1)></noscript>',
+            '<textarea><img src=x onerror=alert(1)></textarea>',
+            '<title><img src=x onerror=alert(1)></title>',
+        ];
+        $sanitizer = new DomPostContentSanitizer;
+
+        foreach ($payloads as $payload) {
+            $output = $sanitizer->sanitize($payload.'<p>Safe sibling</p>');
+
+            $this->assertStringNotContainsString('<img', $output);
+            $this->assertStringNotContainsString('<script', $output);
+            $this->assertStringNotContainsString('onerror', $output);
+            $this->assertStringNotContainsString('javascript:', strtolower($output));
+            $this->assertStringContainsString('<p>Safe sibling</p>', $output);
+        }
+
+        $this->assertSame('', $sanitizer->sanitize('<plaintext><img src=x onerror=alert(1)>'));
+        $this->assertSame('', $sanitizer->sanitize('<p>&nbsp;</p><p>&#x2003;</p><p>&#x200B;</p>'));
+        $this->assertSame('', $sanitizer->sanitize('<p>&#x200E;</p><p>&#x180E;</p>'));
+        $this->assertSame('', $sanitizer->sanitize('<p>&#x034F;</p><p>&#x3164;</p><p>&#xFFA0;</p><p>&#xFE0F;</p>'));
+    }
+
     public function test_rejects_protocol_relative_and_backslash_links(): void
     {
         $output = (new DomPostContentSanitizer)->sanitize(

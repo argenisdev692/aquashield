@@ -74,7 +74,7 @@ function TabsPanel({ className, keepMounted, padded = true, ...props }: TabsPane
                 // The panel owns the container padding, the form inside owns
                 // the field gap. No background: the bordered pipeline shell
                 // behind it owns the surface.
-                'flex flex-col bg-transparent outline-none',
+                'flex flex-col bg-transparent outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none',
                 padded ? 'px-[1.125rem] pt-[0.875rem] pb-[1.125rem]' : 'p-0',
                 className,
             )}

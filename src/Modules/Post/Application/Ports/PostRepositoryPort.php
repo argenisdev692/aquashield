@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Post\Application\Ports;
 
+use Modules\Post\Application\DTOs\PostCategoryData;
 use Modules\Post\Application\DTOs\PostCollectionData;
 use Modules\Post\Application\DTOs\PostData;
 use Modules\Post\Application\DTOs\PostFilterData;
@@ -30,6 +31,9 @@ interface PostRepositoryPort
     public function findPublicBySlug(string $slug): ?PostPublicData;
 
     public function categoryIsActive(string $uuid): bool;
+
+    /** @return list<PostCategoryData> */
+    public function activeCategories(): array;
 
     public function create(PostWriteData $data): PostData;
 

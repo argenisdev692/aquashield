@@ -38,6 +38,11 @@ final readonly class CreatePostHandler
     public function handle(PostInputData $data, int $userId, ?SplFileInfo $coverImage = null): PostData
     {
         $this->publicationRules->assertValid($data->status, $data->scheduledAt);
+        $content = $this->sanitizer->sanitize($data->content);
+
+        if ($content === '') {
+            throw InvalidPostStateException::contentEmpty();
+        }
 
         $generation = $this->resolveGeneration($data->generationUuid, $userId);
         $generated = $generation?->result;
@@ -55,7 +60,7 @@ final readonly class CreatePostHandler
         try {
             $post = $this->posts->create(new PostWriteData(
                 title: $data->title,
-                content: $this->sanitizer->sanitize($data->content),
+                content: $content,
                 categoryUuid: $data->categoryUuid,
                 userId: $userId,
                 status: $data->status,

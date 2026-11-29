@@ -39,6 +39,11 @@ final readonly class UpdatePostHandler
     {
         $existing = $this->posts->findLiveByUuid($uuid) ?? throw PostNotFoundException::forUuid($uuid);
         $this->publicationRules->assertValid($data->status, $data->scheduledAt);
+        $content = $this->sanitizer->sanitize($data->content);
+
+        if ($content === '') {
+            throw InvalidPostStateException::contentEmpty();
+        }
 
         $generation = $this->resolveGeneration($data->generationUuid, $userId);
         $generated = $generation?->result;
@@ -64,7 +69,7 @@ final readonly class UpdatePostHandler
         try {
             $post = $this->posts->update($uuid, new PostWriteData(
                 title: $data->title,
-                content: $this->sanitizer->sanitize($data->content),
+                content: $content,
                 categoryUuid: $data->categoryUuid,
                 userId: null,
                 status: $data->status,

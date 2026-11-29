@@ -20,7 +20,6 @@ import AppLayout from '@/Layouts/AppLayout';
 import { useCrudTable } from '@/lib/crud-table';
 import { formatDateTime } from '@/lib/date';
 import { tableErrorFrom, type TableFilters } from '@/lib/table';
-import { useVisitPending } from '@/lib/visits';
 import SavedViewsMenu from '@/Modules/SavedViews/components/SavedViewsMenu';
 import { eventSeverity } from './event-severity';
 
@@ -85,7 +84,6 @@ const activityColumns: SimpleColumn<ActivityEntry>[] = [
 export default function ActivityLogIndex() {
     const page = usePage<ActivityPageProps>();
     const { rows, total, canView, canExport } = page.props;
-    const visitsPending = useVisitPending();
     const table = useCrudTable({
         endpoint: '/activity',
         defaults: { sort: { field: 'created_at', order: -1 } },
@@ -157,7 +155,7 @@ export default function ActivityLogIndex() {
                           )
                         : undefined
                 }
-                loading={visitsPending}
+                loading={table.pending}
                 actionError={table.error ?? tableValidationError}
                 title="Recorded events"
                 description="Read-only audit trail. Entries are append-only and retained per the audit policy."
@@ -168,7 +166,7 @@ export default function ActivityLogIndex() {
                         defs={filters}
                         state={table.state}
                         onChange={setFilters}
-                        disabled={visitsPending}
+                        disabled={table.pending}
                     />
                 }
                 views={

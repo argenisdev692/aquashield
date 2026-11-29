@@ -128,7 +128,24 @@ final readonly class EloquentPostRepository implements PostRepositoryPort
 
     public function categoryIsActive(string $uuid): bool
     {
-        return BlogCategory::query()->where('uuid', $uuid)->where('status', 'active')->exists();
+        return BlogCategory::query()->where('uuid', $uuid)->where('status', BlogCategory::STATUS_ACTIVE)->exists();
+    }
+
+    /** @return list<PostCategoryData> */
+    public function activeCategories(): array
+    {
+        return BlogCategory::query()
+            ->where('status', BlogCategory::STATUS_ACTIVE)
+            ->orderBy('blog_category_name')
+            ->orderBy('uuid')
+            ->get(['uuid', 'blog_category_name', 'blog_category_slug'])
+            ->map(fn (BlogCategory $category): PostCategoryData => new PostCategoryData(
+                uuid: $category->uuid,
+                name: $category->blog_category_name,
+                slug: $category->blog_category_slug,
+            ))
+            ->values()
+            ->all();
     }
 
     public function create(PostWriteData $data): PostData
@@ -356,7 +373,7 @@ final readonly class EloquentPostRepository implements PostRepositoryPort
             category: new PostCategoryData($category->uuid, $category->blog_category_name, $category->blog_category_slug),
             authorUuid: $author?->uuid,
             authorName: $author === null ? null : trim($author->first_name.' '.$author->last_name),
-            status: $post->post_status->value,
+            status: $post->post_status,
             scheduledAt: $post->scheduled_at?->toIso8601String(),
             publishedAt: $post->published_at?->toIso8601String(),
             isAiGenerated: $post->is_ai_generated,
@@ -391,7 +408,7 @@ final readonly class EloquentPostRepository implements PostRepositoryPort
             category: new PostCategoryData($category->uuid, $category->blog_category_name, $category->blog_category_slug),
             authorUuid: $author?->uuid,
             authorName: $author === null ? null : trim($author->first_name.' '.$author->last_name),
-            status: $post->post_status->value,
+            status: $post->post_status,
             scheduledAt: $post->scheduled_at?->toIso8601String(),
             publishedAt: $post->published_at?->toIso8601String(),
             isAiGenerated: $post->is_ai_generated,

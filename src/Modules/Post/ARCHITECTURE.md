@@ -13,6 +13,7 @@ mode: PROGRESSIVE
 
 - Public REST: `GET /api/public/posts`, `GET /api/public/posts/{slug}`, `GET /api/public/blog-categories/{uuid}/posts`.
 - Authenticated REST: full post CRUD, restore, bulk delete/restore under `/api/posts`.
+- Staff Inertia: `/posts` list/create/edit/preview plus store/update/delete/restore/bulk actions. The web adapter reuses the same application handlers, FormRequests and DTOs; it does not duplicate business rules.
 - AI REST: topic ideas, queued content generation, and owner-scoped generation polling under `/api/posts/ai/*`. Topic research uses Tavily for discovery and Firecrawl for full-page enrichment over a rolling 30-day window.
 - Permissions: singular `*_POST` capabilities from `Shared\Domain\Enums\Permission`; fresh installs grant them only to `SUPER_ADMIN`.
 - Response shapes: Spatie Data in `Application/DTOs`; numeric IDs, raw models, AI prompts, and staff-only diagnostics never cross the public boundary.
@@ -43,7 +44,7 @@ mode: PROGRESSIVE
 
 ## Accepted debt and limitations
 
-- No admin frontend in this backend-only release.
+- The Inertia UI covers manual authoring and lifecycle management; AI topic/generation endpoints remain API-only until a separate async web workflow is justified.
 - No social/reel/voiceover or PDF export surface; these were stale speculative branches and are excluded.
 - Replaced cover objects are not deleted automatically; a retention cleanup job requires a demonstrated storage-growth need.
 - AI generation remains disabled in practice until provider credentials are configured; failures are explicit and manual authoring is unaffected.
@@ -53,8 +54,9 @@ mode: PROGRESSIVE
 
 - `Tests/Unit/PostPublicationRulesTest.php` — pure scheduling invariant.
 - `Tests/Unit/GeneratePostContentHandlerTest.php` — DB-free quality loop with mocked ports.
-- `Tests/Unit/DomPostContentSanitizerTest.php` — untrusted HTML allowlist.
+- `Tests/Unit/DomPostContentSanitizerTest.php` — untrusted HTML allowlist, unsafe URLs and raw-text container bypasses.
 - `Tests/Feature/PostManagementTest.php` — 401/403/422, CRUD, restore/bulk, publication, managed cover safety.
+- `Tests/Feature/PostWebTest.php` — session redirects, permissions, Inertia props, table-filter normalization, redirects/flash and web lifecycle actions.
 - `Tests/Feature/PublicPostFeedTest.php` — public visibility, category relation, pagination, no internal IDs.
 - `Tests/Feature/PostGenerationLifecycleTest.php` — queued lifecycle, ownership, failure, completion.
 - `Tests/Feature/PublishScheduledPostsCommandTest.php` — due-only publication.

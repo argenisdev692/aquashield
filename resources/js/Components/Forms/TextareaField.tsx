@@ -18,6 +18,8 @@ interface TextareaFieldProps {
     placeholder?: string;
     disabled?: boolean;
     rows?: number;
+    /** Hard cap on the value; mirrors the Zod `max()` (the browser enforces it). */
+    maxLength?: number;
 }
 
 export default function TextareaField({
@@ -32,6 +34,7 @@ export default function TextareaField({
     placeholder,
     disabled = false,
     rows = 4,
+    maxLength,
 }: TextareaFieldProps) {
     const uid = useId();
     const id = `${name.replace(/[^a-zA-Z0-9_-]/g, '-')}-${uid}`;
@@ -48,6 +51,7 @@ export default function TextareaField({
                     placeholder={placeholder}
                     disabled={disabled}
                     rows={rows}
+                    maxLength={maxLength}
                     aria-invalid={error ? true : undefined}
                     aria-describedby={describedBy}
                     className={error ? 'border-aq-danger' : undefined}

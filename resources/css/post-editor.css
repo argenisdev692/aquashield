@@ -1,0 +1,145 @@
+@layer components {
+    .post-editor__surface {
+        border-color: var(--color-aq-content-line);
+        background: var(--color-surface-0);
+        transition:
+            border-color 180ms ease,
+            box-shadow 180ms ease;
+    }
+
+    .dark .post-editor__surface {
+        background: var(--color-surface-900);
+    }
+
+    .post-editor__surface:focus-within {
+        border-color: color-mix(in oklab, var(--color-aq-focus) 70%, var(--color-aq-content-line));
+        box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-aq-focus) 14%, transparent);
+    }
+
+    .post-editor__surface[data-invalid='true'] {
+        border-color: var(--color-aq-danger);
+    }
+
+    /*
+     * One typography contract for the editing surface and the read-only body.
+     * `PostContent` renders the same server-sanitized HTML outside ProseMirror,
+     * so the two renderers must not drift: the shared selectors below are the
+     * article's actual styles, not a preview of them.
+     */
+    .post-editor__content .ProseMirror {
+        min-height: 30rem;
+        padding: clamp(1.25rem, 4vw, 2.5rem);
+        outline: none;
+    }
+
+    :is(.post-editor__content .ProseMirror, .post-content) {
+        color: var(--color-surface-700);
+        font-size: 1.0625rem;
+        line-height: 1.8;
+        overflow-wrap: anywhere;
+    }
+
+    .dark :is(.post-editor__content .ProseMirror, .post-content) {
+        color: var(--color-surface-200);
+    }
+
+    :is(.post-editor__content .ProseMirror, .post-content) > * + * {
+        margin-top: 1.15em;
+    }
+
+    :is(.post-editor__content .ProseMirror, .post-content) h2 {
+        margin-top: 1.8em;
+        color: var(--color-surface-900);
+        font-size: clamp(1.55rem, 3vw, 2rem);
+        font-weight: 650;
+        letter-spacing: -0.025em;
+        line-height: 1.25;
+    }
+
+    .dark :is(.post-editor__content .ProseMirror, .post-content) h2 {
+        color: var(--color-surface-0);
+    }
+
+    :is(.post-editor__content .ProseMirror, .post-content) h3 {
+        margin-top: 1.55em;
+        color: var(--color-surface-900);
+        font-size: clamp(1.2rem, 2.5vw, 1.5rem);
+        font-weight: 650;
+        letter-spacing: -0.015em;
+        line-height: 1.35;
+    }
+
+    .dark :is(.post-editor__content .ProseMirror, .post-content) h3 {
+        color: var(--color-surface-0);
+    }
+
+    :is(.post-editor__content .ProseMirror, .post-content) strong {
+        color: var(--color-surface-900);
+        font-weight: 650;
+    }
+
+    .dark :is(.post-editor__content .ProseMirror, .post-content) strong {
+        color: var(--color-surface-0);
+    }
+
+    :is(.post-editor__content .ProseMirror, .post-content) a {
+        color: var(--color-aq-accent-text);
+        text-decoration: underline;
+        text-decoration-color: color-mix(in oklab, var(--color-aq-accent-text) 45%, transparent);
+        text-underline-offset: 0.2em;
+        transition: text-decoration-color 160ms ease;
+    }
+
+    :is(.post-editor__content .ProseMirror, .post-content) a:hover {
+        text-decoration-color: var(--color-aq-accent-text);
+    }
+
+    :is(.post-editor__content .ProseMirror, .post-content) ul,
+    :is(.post-editor__content .ProseMirror, .post-content) ol {
+        padding-left: 1.5rem;
+    }
+
+    :is(.post-editor__content .ProseMirror, .post-content) ul {
+        list-style: disc;
+    }
+
+    :is(.post-editor__content .ProseMirror, .post-content) ol {
+        list-style: decimal;
+    }
+
+    :is(.post-editor__content .ProseMirror, .post-content) li + li {
+        margin-top: 0.45em;
+    }
+
+    :is(.post-editor__content .ProseMirror, .post-content) li > p {
+        margin: 0;
+    }
+
+    :is(.post-editor__content .ProseMirror, .post-content) blockquote {
+        border-left: 2px solid var(--color-aq-accent);
+        padding: 0.25rem 0 0.25rem 1.1rem;
+        color: var(--color-surface-600);
+        font-style: italic;
+    }
+
+    .dark :is(.post-editor__content .ProseMirror, .post-content) blockquote {
+        color: var(--color-surface-300);
+    }
+
+    :is(.post-editor__content .ProseMirror, .post-content) ::selection {
+        background: color-mix(in oklab, var(--color-aq-accent) 24%, transparent);
+    }
+
+    .post-editor__editor--preview .ProseMirror {
+        min-height: 0;
+        padding: 0;
+        cursor: default;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .post-editor__surface,
+    :is(.post-editor__content .ProseMirror, .post-content) a {
+        transition: none;
+    }
+}

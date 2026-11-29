@@ -9,7 +9,7 @@
  * bar: a successful action reloads the rows, the kit clears the selection and
  * this component unmounts — a message rendered here would disappear unseen.
  */
-import { useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { KeyRound, RotateCcw, ShieldCheck, ShieldOff, Trash2, UserCog } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import CrudDialog from '@/Components/DataTable/CrudDialog';
@@ -35,6 +35,11 @@ interface UserBulkActionsProps {
     canManageStatus?: boolean;
     /** Hides invite resends for a viewer who cannot send them. */
     canInvite?: boolean;
+    /**
+     * Mirrors the bar's in-flight state to the page, so the table can mark
+     * itself busy (rows stay, controls lock) instead of dropping to skeletons.
+     */
+    onProcessingChange?: (processing: boolean) => void;
 }
 
 export default function UserBulkActions({
@@ -48,12 +53,22 @@ export default function UserBulkActions({
     canRestore,
     canManageStatus = true,
     canInvite = true,
+    onProcessingChange,
 }: UserBulkActionsProps) {
     const bulk = useUserBulkActions({ onFeedback });
     const [confirmSuspend, setConfirmSuspend] = useState(false);
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [roleDialog, setRoleDialog] = useState(false);
     const [selectedRole, setSelectedRole] = useState<string | null>(null);
+
+    // `useEffectEvent` reads the latest callback without re-running the effect.
+    const notifyProcessing = useEffectEvent((processing: boolean) => {
+        onProcessingChange?.(processing);
+    });
+
+    useEffect(() => {
+        notifyProcessing(bulk.processing);
+    }, [bulk.processing]);
 
     const invitedRows = rows.filter((row) => row.status === 'invited');
     const deletedRows = rows.filter((row) => row.deleted_at !== null);

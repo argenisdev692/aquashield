@@ -36,7 +36,6 @@ import {
 import AppLayout from '@/Layouts/AppLayout';
 import { formatDateTime } from '@/lib/date';
 import { useCrudTable } from '@/lib/crud-table';
-import { useVisitPending } from '@/lib/visits';
 import SavedViewsMenu from '@/Modules/SavedViews/components/SavedViewsMenu';
 import type { BulkFeedback } from '@/Modules/Users/hooks/useUserBulkActions';
 import ActionFeedback from './components/ActionFeedback';
@@ -179,8 +178,10 @@ export default function UsersIndex() {
         canBulkRestore,
     } = page.props;
 
-    const visitsPending = useVisitPending();
     const [pending, setPending] = useState<PendingAction | null>(null);
+    const [mutationPending, setMutationPending] = useState(false);
+    const [bulkPending, setBulkPending] = useState(false);
+    const [dialogError, setDialogError] = useState<string | null>(null);
     const [feedback, setFeedback] = useState<BulkFeedback | null>(null);
 
     /*
@@ -269,28 +270,93 @@ export default function UsersIndex() {
         </Button>
     ) : null;
 
+    const openDialog = (action: PendingAction): void => {
+        setDialogError(null);
+        setPending(action);
+    };
+
     const confirmPending = (): void => {
-        if (pending === null) {
+        if (pending === null || mutationPending) {
             return;
         }
+
+        setMutationPending(true);
+        setDialogError(null);
 
         if (pending.type === 'delete') {
             router.delete(`/users/${pending.user.uuid}`, {
                 preserveScroll: true,
-                onError: reportFailure,
+                onError: (errors) =>
+                    setDialogError(
+                        Object.values(errors)[0] ?? 'The account could not be deleted. Try again.',
+                    ),
+                onSuccess: () => setPending(null),
+                onFinish: () => setMutationPending(false),
             });
-        } else {
-            router.post(
-                '/users/bulk-status',
-                {
-                    uuids: [pending.user.uuid],
-                    status: pending.type === 'suspend' ? 'suspended' : 'active',
-                },
-                { preserveScroll: true, onError: reportFailure },
-            );
+
+            return;
         }
 
-        setPending(null);
+        router.post(
+            '/users/bulk-status',
+            {
+                uuids: [pending.user.uuid],
+                status: pending.type === 'suspend' ? 'suspended' : 'active',
+            },
+            {
+                preserveScroll: true,
+                onError: (errors) =>
+                    setDialogError(
+                        Object.values(errors)[0] ??
+                            'The account status could not be changed. Try again.',
+                    ),
+                onSuccess: () => setPending(null),
+                onFinish: () => setMutationPending(false),
+            },
+        );
+    };
+
+    /*
+     * Row actions that write without a dialog. They share the mutation flag so
+     * the table stays visible but locked, instead of dropping to skeletons for
+     * a change to one row.
+     */
+    const runRowMutation = (visit: () => void): void => {
+        if (mutationPending) {
+            return;
+        }
+
+        setMutationPending(true);
+
+        visit();
+    };
+
+    const resendInvitation = (row: ManagedUser): void => {
+        runRowMutation(() =>
+            router.post(
+                `/users/${row.uuid}/invitation`,
+                {},
+                {
+                    preserveScroll: true,
+                    onError: reportFailure,
+                    onFinish: () => setMutationPending(false),
+                },
+            ),
+        );
+    };
+
+    const restore = (row: ManagedUser): void => {
+        runRowMutation(() =>
+            router.patch(
+                `/users/${row.uuid}/restore`,
+                {},
+                {
+                    preserveScroll: true,
+                    onError: reportFailure,
+                    onFinish: () => setMutationPending(false),
+                },
+            ),
+        );
     };
 
     return (
@@ -343,15 +409,7 @@ export default function UsersIndex() {
                                           {
                                               label: 'Resend invitation',
                                               icon: <Mail className="size-4" aria-hidden="true" />,
-                                              onClick: () =>
-                                                  router.post(
-                                                      `/users/${row.uuid}/invitation`,
-                                                      {},
-                                                      {
-                                                          preserveScroll: true,
-                                                          onError: reportFailure,
-                                                      },
-                                                  ),
+                                              onClick: () => resendInvitation(row),
                                           },
                                       ]
                                     : []),
@@ -369,7 +427,7 @@ export default function UsersIndex() {
                                                   />
                                               ),
                                               onClick: () =>
-                                                  setPending({ type: 'suspend', user: row }),
+                                                  openDialog({ type: 'suspend', user: row }),
                                           },
                                       ]
                                     : []),
@@ -386,7 +444,7 @@ export default function UsersIndex() {
                                                   />
                                               ),
                                               onClick: () =>
-                                                  setPending({ type: 'activate', user: row }),
+                                                  openDialog({ type: 'activate', user: row }),
                                           },
                                       ]
                                     : []),
@@ -400,15 +458,7 @@ export default function UsersIndex() {
                                                       aria-hidden="true"
                                                   />
                                               ),
-                                              onClick: () =>
-                                                  router.patch(
-                                                      `/users/${row.uuid}/restore`,
-                                                      {},
-                                                      {
-                                                          preserveScroll: true,
-                                                          onError: reportFailure,
-                                                      },
-                                                  ),
+                                              onClick: () => restore(row),
                                           },
                                       ]
                                     : []),
@@ -421,14 +471,15 @@ export default function UsersIndex() {
                                               ),
                                               destructive: true,
                                               onClick: () =>
-                                                  setPending({ type: 'delete', user: row }),
+                                                  openDialog({ type: 'delete', user: row }),
                                           },
                                       ]
                                     : []),
                             ]}
                         />
                     )}
-                    loading={visitsPending}
+                    loading={table.pending}
+                    busy={mutationPending || bulkPending}
                     title="All users"
                     description="Staff accounts, their roles and their lifecycle state."
                     rowState={(row) => (row.deleted_at !== null ? 'deleted' : 'default')}
@@ -439,7 +490,7 @@ export default function UsersIndex() {
                             defs={filters}
                             state={table.state}
                             onChange={table.setFilters}
-                            disabled={visitsPending}
+                            disabled={table.pending}
                         />
                     }
                     views={
@@ -457,6 +508,7 @@ export default function UsersIndex() {
                         <UserBulkActions
                             rows={selected}
                             onFeedback={setFeedback}
+                            onProcessingChange={setBulkPending}
                             roles={catalog.roles.map((role) => role.name)}
                             currentUserUuid={currentUserUuid}
                             activeSuperAdminCount={activeSuperAdminCount}
@@ -485,6 +537,7 @@ export default function UsersIndex() {
                 onOpenChange={(open) => {
                     if (!open) {
                         setPending(null);
+                        setDialogError(null);
                     }
                 }}
                 title={
@@ -509,6 +562,8 @@ export default function UsersIndex() {
                           : 'Activate'
                 }
                 confirmVariant={pending?.type === 'activate' ? 'default' : 'destructive'}
+                loading={mutationPending}
+                error={dialogError}
                 onConfirm={confirmPending}
             >
                 <p className="text-sm text-surface-600 dark:text-surface-300">

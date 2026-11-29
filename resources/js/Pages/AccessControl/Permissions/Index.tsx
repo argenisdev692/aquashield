@@ -115,7 +115,7 @@ export default function PermissionsIndex() {
         endpoint: accessControlUrls.permissions,
         defaults: { sort: { field: 'name', order: 1 } },
     });
-    const visitsPending = table.pending;
+    const navigationPending = table.pending;
 
     const [dialog, setDialog] = useState<DialogState>(null);
     const [deleteTarget, setDeleteTarget] = useState<Permission | null>(null);
@@ -184,7 +184,8 @@ export default function PermissionsIndex() {
                 columns={permissionColumns}
                 data={rows}
                 total={total}
-                loading={visitsPending}
+                loading={navigationPending}
+                busy={deleteForm.processing || resetting}
                 title="Permissions"
                 description="The capability catalogue. System rows are referenced by route middleware and cannot be renamed or deleted; custom rows can."
                 filterCount={table.activeFilterCount}
@@ -194,7 +195,7 @@ export default function PermissionsIndex() {
                         defs={filters}
                         state={table.state}
                         onChange={table.setFilters}
-                        disabled={visitsPending}
+                        disabled={navigationPending}
                     />
                 }
                 onResetFilters={table.reset}

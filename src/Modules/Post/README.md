@@ -1,28 +1,27 @@
 # Post — module guide
 
 > Staff-managed blog posts, public landing-page feeds, scheduled publishing and
-> optional AI-assisted drafting. This module is backend-only; it does not render
-> admin screens.
+> optional AI-assisted drafting. The module includes a session-based Inertia
+> admin studio for manual authoring, preview and lifecycle management.
 
-**Status:** production backend complete.  
-**Last verified:** 2026-11-29 · full backend suite 1099 tests / 5183 assertions;
-`doctor`, PHPStan, Pint, dependency audit, frontend checks and Scramble generation
-pass.
+**Status:** production backend and staff admin UI complete.
+**Last verified:** 2026-11-29 · `doctor`, PHPStan, Pint, dependency audits,
+frontend checks, Pest, the production build and Scramble generation pass.
 
 ## 1. What this module owns
 
-| Capability            | Implementation                                                |
-| --------------------- | ------------------------------------------------------------- |
-| Post CRUD             | Authenticated REST API under `/api/posts`                     |
-| Publication lifecycle | `draft`, `scheduled`, `published`                             |
-| Scheduled publishing  | `posts:publish-scheduled`, every minute                       |
-| Public blog feed      | Published and due-scheduled posts in active categories        |
-| Public article detail | Full post by slug, without staff-only metadata                |
-| Category relationship | `posts.category_id` → `blog_categories.id`                    |
-| Topic research        | Tavily discovery + Firecrawl full-page enrichment             |
-| AI drafting           | Queued write/review loop with an independent evaluator        |
-| Cover generation      | Optional GPT Image render, validated and re-encoded to WebP   |
-| Audit                 | Safe, explicit activity-log fields; no prompts or image bytes |
+| Capability            | Implementation                                                 |
+| --------------------- | -------------------------------------------------------------- |
+| Post CRUD             | Authenticated REST API under `/api/posts` and Inertia `/posts` |
+| Publication lifecycle | `draft`, `scheduled`, `published`                              |
+| Scheduled publishing  | `posts:publish-scheduled`, every minute                        |
+| Public blog feed      | Published and due-scheduled posts in active categories         |
+| Public article detail | Full post by slug, without staff-only metadata                 |
+| Category relationship | `posts.category_id` → `blog_categories.id`                     |
+| Topic research        | Tavily discovery + Firecrawl full-page enrichment              |
+| AI drafting           | Queued write/review loop with an independent evaluator         |
+| Cover generation      | Optional GPT Image render, validated and re-encoded to WebP    |
+| Audit                 | Safe, explicit activity-log fields; no prompts or image bytes  |
 
 The bounded-context rules and layer dependencies are documented in
 [`ARCHITECTURE.md`](ARCHITECTURE.md).
@@ -50,7 +49,7 @@ Public list parameters:
 The list omits full article content. Detail includes it. Numeric IDs, author PII,
 AI diagnostics and draft/scheduled-future posts never cross the public boundary.
 
-### Authenticated administration
+### Authenticated REST administration
 
 All routes require `auth:sanctum`, `account.active` and the listed permission.
 Fresh installations grant these capabilities only to `SUPER_ADMIN`.
@@ -89,6 +88,30 @@ reference an active, non-deleted category. Slugs are generated on the server.
 A cover can be uploaded as multipart `cover_image`. AI-generated cover paths are
 accepted only when they belong to a completed generation owned by the current
 user. Arbitrary storage keys are rejected.
+
+### Staff Inertia administration
+
+The web adapter uses Fortify sessions, `verified`, `account.active` and the same
+singular Post permissions. It reuses the REST module's handlers, FormRequests,
+Spatie DTOs and sanitizer.
+
+| Method | Path                    | Purpose                                          |
+| ------ | ----------------------- | ------------------------------------------------ |
+| GET    | `/posts`                | Filtered server-first list                       |
+| GET    | `/posts/create`         | Rich-text authoring form                         |
+| POST   | `/posts`                | Create and redirect to an authorized destination |
+| GET    | `/posts/{uuid}`         | Read-only article preview                        |
+| GET    | `/posts/{uuid}/edit`    | Edit form                                        |
+| PUT    | `/posts/{uuid}`         | Update and redirect to an authorized destination |
+| DELETE | `/posts/{uuid}`         | Soft delete                                      |
+| PATCH  | `/posts/{uuid}/restore` | Restore                                          |
+| POST   | `/posts/bulk-delete`    | Bulk soft delete                                 |
+| POST   | `/posts/bulk-restore`   | Bulk restore                                     |
+
+The list accepts the shared web-table URL shape (`filter[...]`, `sort=-field`,
+`page`, `per_page`) and normalizes it through `PostFilterData::forTableQuery()`.
+Active category options are read through `PostRepositoryPort::activeCategories()`;
+Post HTTP never imports Blog internals.
 
 ### AI assistance
 
@@ -342,7 +365,7 @@ php artisan schedule:list
 php artisan migrate:status --pending
 php artisan test src/Modules/Post/Tests
 php artisan scramble:export
-npm run module:done
+npm run module:codegen
 ```
 
 Scramble documents the real request and response contracts in `api.json`.

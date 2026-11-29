@@ -35,7 +35,11 @@ export interface UseZodFormOptions<T extends FormDataType<T>> {
  * per-field links and the overlay kit so there is one selector, not three.
  */
 export function focusFieldByName(field: string): void {
-    document.querySelector<HTMLElement>(`[name="${CSS.escape(field)}"]`)?.focus();
+    const escaped = CSS.escape(field);
+    const selectTrigger = document.querySelector<HTMLElement>(`[data-field="${escaped}"]`);
+    const control = selectTrigger ?? document.querySelector<HTMLElement>(`[name="${escaped}"]`);
+
+    control?.focus();
 }
 
 export function useZodForm<T extends FormDataType<T>>(options: UseZodFormOptions<T>) {

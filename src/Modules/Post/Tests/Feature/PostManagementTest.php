@@ -184,6 +184,31 @@ it('sanitizes manually supplied HTML', function (): void {
         ->and($response->json('data.content'))->toContain('<p>Safe</p>');
 });
 
+it('rejects content that sanitizes to an empty body', function (): void {
+    Sanctum::actingAs($this->admin);
+
+    $this->postJson('/api/posts', [
+        'title' => 'Empty after sanitization',
+        'content' => '<textarea></textarea>',
+        'category_uuid' => $this->category->uuid,
+        'status' => 'draft',
+    ])->assertUnprocessable()->assertJsonPath('message', 'Post content must contain readable text.');
+
+    $post = PostEloquentModel::factory()->create([
+        'category_id' => $this->category->id,
+        'post_content' => '<p>Original body</p>',
+    ]);
+
+    $this->putJson("/api/posts/{$post->uuid}", [
+        'title' => $post->post_title,
+        'content' => '<plaintext>not readable markup',
+        'category_uuid' => $this->category->uuid,
+        'status' => 'draft',
+    ])->assertUnprocessable()->assertJsonPath('message', 'Post content must contain readable text.');
+
+    expect($post->refresh()->post_content)->toBe('<p>Original body</p>');
+});
+
 it('rejects an arbitrary cover object key', function (): void {
     Sanctum::actingAs($this->admin);
 

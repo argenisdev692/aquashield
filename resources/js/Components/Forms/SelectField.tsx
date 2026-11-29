@@ -56,7 +56,6 @@ export default function SelectField({
         <FieldShell id={id} label={label} name={name} error={error} hint={hint} required={required}>
             {({ describedBy }) => (
                 <Select
-                    id={id}
                     name={name}
                     items={options}
                     value={value ?? null}
@@ -65,6 +64,8 @@ export default function SelectField({
                     required={required}
                 >
                     <SelectTrigger
+                        id={id}
+                        data-field={name}
                         aria-describedby={describedBy}
                         aria-invalid={error ? true : undefined}
                         /*

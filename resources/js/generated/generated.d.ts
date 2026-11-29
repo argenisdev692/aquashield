@@ -1015,7 +1015,7 @@ declare namespace Modules {
                     category: Modules.Post.Application.DTOs.PostCategoryData;
                     author_uuid: string | null;
                     author_name: string | null;
-                    status: string;
+                    status: Modules.Post.Domain.Enums.PostStatus;
                     scheduled_at: string | null;
                     published_at: string | null;
                     is_ai_generated: boolean;
@@ -1077,7 +1077,7 @@ declare namespace Modules {
                     category: Modules.Post.Application.DTOs.PostCategoryData;
                     author_uuid: string | null;
                     author_name: string | null;
-                    status: string;
+                    status: Modules.Post.Domain.Enums.PostStatus;
                     scheduled_at: string | null;
                     published_at: string | null;
                     is_ai_generated: boolean;
