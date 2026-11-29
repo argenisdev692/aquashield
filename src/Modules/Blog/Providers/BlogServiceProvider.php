@@ -19,6 +19,8 @@ final class BlogServiceProvider extends ServiceProvider
             static fn (Request $request): Limit => Limit::perMinute(30)->by((string) $request->ip()),
         );
 
+        $this->loadRoutesFrom(__DIR__.'/../Routes/web.php');
+
         Route::middleware('api')
             ->prefix('api')
             ->group(__DIR__.'/../Routes/api.php');

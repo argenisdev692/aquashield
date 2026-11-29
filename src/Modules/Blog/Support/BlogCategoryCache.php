@@ -59,25 +59,46 @@ final class BlogCategoryCache
         return $value;
     }
 
-    public static function flush(): void
+    public static function flush(): bool
     {
         $version = bin2hex(random_bytes(16));
 
-        self::writeVersion(self::VERSION_KEY, $version);
+        $categoryInvalidated = self::writeVersion(self::VERSION_KEY, $version);
         // Post public responses embed category data. A category mutation must
         // invalidate those versioned keys without importing the Post module.
-        self::writeVersion('content.public.cache_version', $version);
+        $contentInvalidated = self::writeVersion('content.public.cache_version', $version);
+
+        return $categoryInvalidated && $contentInvalidated;
     }
 
-    private static function writeVersion(string $key, string $version): void
+    private static function writeVersion(string $key, string $version): bool
     {
-        try {
-            Cache::forever($key, $version);
-        } catch (Throwable $exception) {
-            Log::warning('blog.category_cache.flush_failed', [
-                'key' => $key,
-                'exception' => $exception::class,
-            ]);
+        for ($attempt = 1; $attempt <= 3; $attempt++) {
+            try {
+                if (Cache::forever($key, $version)) {
+                    return true;
+                }
+
+                Log::warning('blog.category_cache.flush_failed', [
+                    'key' => $key,
+                    'attempt' => $attempt,
+                    'result' => false,
+                ]);
+            } catch (Throwable $exception) {
+                Log::warning('blog.category_cache.flush_failed', [
+                    'key' => $key,
+                    'attempt' => $attempt,
+                    'exception' => $exception::class,
+                ]);
+            }
+
+            if ($attempt < 3) {
+                usleep(100_000 * $attempt);
+            }
         }
+
+        Log::critical('blog.category_cache.flush_exhausted', ['key' => $key]);
+
+        return false;
     }
 }

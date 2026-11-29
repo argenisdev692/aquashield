@@ -204,9 +204,11 @@ interface DataTableKitProps<TData extends RowData> {
     emptyAction?: ReactNode;
     onExport?: (format: string) => void;
     /**
-     * Bulk handlers receive the selected loaded rows, not opaque indices.
-     * Selection is page-scoped under manual pagination. Omit a handler to hide
-     * its control (and the whole checkbox column when both are omitted).
+     * Bulk handlers receive the loaded rows the action applies to, not opaque
+     * indices: Delete gets the rows `rowState` classifies as active, Restore
+     * the soft-deleted ones. Selection is page-scoped under manual pagination.
+     * Omit a handler to hide its control (and the whole checkbox column when
+     * both are omitted).
      */
     onBulkDelete?: (rows: TData[]) => void;
     onBulkRestore?: (rows: TData[]) => void;
@@ -453,6 +455,22 @@ export default function DataTableKit<TData extends RowData>({
     const pageCount = Math.max(1, table.getPageCount());
     const selectedRows = table.getSelectedRowModel().rows.map((row) => row.original);
     const selectedCount = Object.keys(table.state.rowSelection).length;
+    /*
+     * Bulk actions follow the same `rowState` contract the rows are rendered
+     * with: a soft-deleted row cannot be deleted again, and an active row
+     * cannot be restored. Each handler therefore receives the subset it can
+     * actually act on, so "Delete 2 records?" matches what the server changes
+     * instead of promising the whole selection. Without `rowState` the kit
+     * cannot classify the rows, so both actions stay available.
+     */
+    const bulkDeleteRows =
+        rowState === undefined
+            ? selectedRows
+            : selectedRows.filter((row) => rowState(row) === 'default');
+    const bulkRestoreRows =
+        rowState === undefined
+            ? selectedRows
+            : selectedRows.filter((row) => rowState(row) === 'deleted');
     const selectedTitle =
         selectionLabel === undefined
             ? undefined
@@ -462,6 +480,8 @@ export default function DataTableKit<TData extends RowData>({
     const canBulkRestore = onBulkRestore !== undefined;
     const hasBulkActions = canBulkDelete || canBulkRestore || bulkActions !== undefined;
     const selectable = hasBulkActions || onSelectionChange !== undefined;
+    const showBulkDelete = canBulkDelete && bulkDeleteRows.length > 0;
+    const showBulkRestore = canBulkRestore && bulkRestoreRows.length > 0;
 
     const canExport =
         exportFormats.length > 0 && (exportHref !== undefined || onExport !== undefined);
@@ -573,11 +593,11 @@ export default function DataTableKit<TData extends RowData>({
 
     const handleBulkDelete = (): void => {
         setConfirmDeleteOpen(false);
-        onBulkDelete?.(selectedRows);
+        onBulkDelete?.(bulkDeleteRows);
     };
 
     const handleBulkRestore = (): void => {
-        onBulkRestore?.(selectedRows);
+        onBulkRestore?.(bulkRestoreRows);
     };
 
     return (
@@ -765,7 +785,7 @@ export default function DataTableKit<TData extends RowData>({
                         </div>
                         <div className="flex items-center gap-2">
                             {bulkActions?.(selectedRows, () => table.resetRowSelection())}
-                            {canBulkRestore ? (
+                            {showBulkRestore ? (
                                 <Button
                                     size="sm"
                                     variant="outline"
@@ -776,7 +796,7 @@ export default function DataTableKit<TData extends RowData>({
                                     Restore
                                 </Button>
                             ) : null}
-                            {canBulkDelete ? (
+                            {showBulkDelete ? (
                                 <Button
                                     size="sm"
                                     variant="destructive"
@@ -1208,7 +1228,8 @@ export default function DataTableKit<TData extends RowData>({
                 <DialogContent className="sm:max-w-md">
                     <DialogHeader>
                         <DialogTitle>
-                            Delete {selectedCount} {selectedCount === 1 ? 'record' : 'records'}?
+                            Delete {bulkDeleteRows.length}{' '}
+                            {bulkDeleteRows.length === 1 ? 'record' : 'records'}?
                         </DialogTitle>
                         <DialogDescription>
                             {deleteDescription ??

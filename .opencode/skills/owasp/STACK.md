@@ -82,6 +82,7 @@ $middleware->alias([
 ## §8 — Uploads, signed URLs, webhooks
 
 - Validate MIME + size + extension; re-encode images (`intervention/image`), MIME+`finfo` PDFs.
+- Public marketing imagery (for example blog-category covers) may use public visibility and permanent URLs only when the owning module explicitly classifies it as public content. Private user uploads remain on the private disk with signed delivery.
 - Signed TTL by sensitivity: PII 5 min · standard private 15 min · heavy exports 30 min. `Storage::disk('r2')->temporaryUrl(…)` only — never raw bucket URLs.
 - Webhooks: HMAC verify every callback.
 

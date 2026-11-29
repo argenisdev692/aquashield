@@ -37,6 +37,28 @@ final class BlogCategoryFilterData extends Data
         public int $perPage = 15,
     ) {}
 
+    /**
+     * Adapt the shared table query shape (`filter[status]`, `filter[trashed]`)
+     * to the canonical Blog filter contract. Direct API query keys remain
+     * accepted so the JSON and Inertia surfaces validate identically.
+     *
+     * @param array<string, mixed> $query
+     */
+    public static function forTableQuery(array $query): self
+    {
+        $filter = $query['filter'] ?? [];
+        $nested = is_array($filter) ? $filter : [];
+
+        return self::validateAndCreate([
+            'search' => $query['search'] ?? null,
+            'status' => $nested['status'] ?? $query['status'] ?? null,
+            'trashed' => $nested['trashed'] ?? $query['trashed'] ?? false,
+            'sort' => $query['sort'] ?? '-created_at',
+            'page' => $query['page'] ?? 1,
+            'per_page' => $query['per_page'] ?? 15,
+        ]);
+    }
+
     /** @return array<string, array<int, mixed>> */
     public static function rules(): array
     {

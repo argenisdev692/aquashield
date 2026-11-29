@@ -204,6 +204,20 @@ export function parseTableParams(
     };
 }
 
+/**
+ * Seed `useCrudTable` defaults from the server's echoed filter DTO.
+ *
+ * The server owns its defaults (`{Entity}FilterData`). Copying `15` and
+ * `-created_at` into the page is how a table ends up rendering a different
+ * page size or order than its header and footer claim.
+ */
+export function tableDefaultsFrom(filters: { perPage: number; sort: string }): {
+    perPage: number;
+    sort: TableSort | null;
+} {
+    return { perPage: filters.perPage, sort: parseSort(filters.sort) };
+}
+
 export function countActiveFilters(filters: TableFilters): number {
     // `timezone` rides with the date range but is transport metadata, not a
     // filter the user chose; counting it would inflate the filter badge.

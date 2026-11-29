@@ -36,11 +36,13 @@ final readonly class SimpleExcelExportAdapter implements ExportPort
             $writer = SimpleExcelWriter::create('php://output', $extension) // driver picked from the type
                 ->addHeader($headers);
 
-            foreach ($rows as $row) {
-                $writer->addRow($row);
+            try {
+                foreach ($rows as $row) {
+                    $writer->addRow($row);
+                }
+            } finally {
+                $writer->close();
             }
-
-            $writer->close();
         }, $filename, [
             'Content-Type' => $extension === 'csv'
                 ? 'text/csv'

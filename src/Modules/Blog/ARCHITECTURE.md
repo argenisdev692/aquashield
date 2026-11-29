@@ -17,7 +17,7 @@ Blog categories are one global CRUD aggregate with validation, soft deletion, im
 
 - `Models/BlogCategory.php` is the canonical Eloquent model. It owns the `users` relation, UUIDv7 identifiers, status constants and activity-log allowlist.
 - `Data/` contains the only HTTP response shapes and the validated list-filter contracts. Output is snake_case and never includes the numeric primary key or `user_id`.
-- `Http/Controllers/Api/` validates transport input, invokes one query/action and maps the result to Spatie Data. There are no web or Inertia routes.
+- `Http/Controllers/` validates transport input, invokes one query/action and maps the result to Spatie Data. The web controller serves the Inertia CRUD screens; `Http/Controllers/Api/` preserves the Sanctum JSON surface.
 - `Queries/` owns the shared admin/export filter query and the active-only public query.
 - `Actions/` exists for upload + persistence + cache work and for delete/restore operations that must invalidate the public cache after a committed write.
 - `Support/BlogCategoryPermissions.php` provides readable aliases backed by the single string source in `Shared\Domain\Enums\Permission`.
@@ -32,8 +32,8 @@ Blog categories are one global CRUD aggregate with validation, soft deletion, im
 
 - Management is permission-based. On a fresh install the permission matrix grants these capabilities to `SUPER_ADMIN` only; the category author is audit metadata, not a row-ownership/tenancy boundary.
 - `status` is only `active` or `suspended` and is independent of `deleted_at`. Public reads require both an active status and a non-deleted row. Admin `trashed=1` is the explicit soft-deleted filter used for restoration.
-- Uploads accept bounded JPEG/PNG/WebP rasters only and are decoded and re-encoded to WebP through `StoragePort`. Update deletes only the previous object key read from the database; request payloads cannot choose an object key to delete.
-- Slug uniqueness is database-enforced and mapped to a 422 validation error. Name uniqueness is request-validated; the canonical schema does not add a name unique index.
+- Uploads accept bounded JPEG/PNG/WebP rasters only and are decoded and re-encoded to WebP through `StoragePort`. Category covers are public marketing imagery: they use public visibility and permanent URLs. Update deletes only the previous object key read from the database; request payloads cannot choose an object key to delete.
+- Slug and name uniqueness are database-enforced and mapped to 422 validation errors. The name-unique migration refuses to run until existing duplicates are resolved.
 - List and export share `BlogCategoryQuery`; public pagination defaults to 15 and is capped at 100.
 
 ## Accepted debt

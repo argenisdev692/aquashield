@@ -24,6 +24,7 @@ import {
     LockKeyhole,
     Settings,
     ShieldCheck,
+    Tags,
     Users,
 } from 'lucide-react';
 
@@ -62,8 +63,8 @@ export interface NavGroup {
 export const PRIMARY_NAV: readonly NavItem[] = [
     {
         // Dashboard anchors the rail: it leads the list on its own and never
-        // folds. The three daily work destinations sit under the Workspace
-        // disclosure below it.
+        // folds. The daily work destinations sit under the Workspace disclosure
+        // below it.
         label: 'Dashboard',
         href: DASHBOARD_PATH,
         icon: LayoutDashboard,
@@ -94,6 +95,14 @@ export const PRIMARY_NAV: readonly NavItem[] = [
             'availability days off closures holidays crew schedule weekly hours exceptions blocks',
         section: 'workspace',
         permission: 'VIEW_ANY_AVAILABILITY_EXCEPTION',
+    },
+    {
+        label: 'Blog categories',
+        href: '/blog-categories',
+        icon: Tags,
+        keywords: 'blog categories content taxonomy slugs articles news',
+        section: 'workspace',
+        permission: 'VIEW_ANY_BLOG_CATEGORY',
     },
     {
         // The CompanyData module's one screen. Adding the module to the shell is
@@ -174,8 +183,8 @@ const ACCOUNT_NAV: NavGroup = { label: 'Account', items: [SETTINGS_NAV] };
  * so the source keeps normal sentence case.
  *
  * The primary group carries no label on purpose: Dashboard is a standalone row
- * at the top of the rail, and Workspace folds the three daily work destinations
- * (Leads, Appointments, Availability) beneath that row. A section with no label
+ * at the top of the rail, and Workspace folds the daily work destinations
+ * beneath that row. A section with no label
  * renders no heading and therefore no disclosure arrow.
  */
 const NAV_SECTIONS: readonly { key: Exclude<NavSection, 'account'>; label?: string }[] = [

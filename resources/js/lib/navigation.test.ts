@@ -7,6 +7,7 @@ const allPermissions = [
     'VIEW_ANY_LEAD',
     'VIEW_ANY_APPOINTMENT',
     'VIEW_ANY_AVAILABILITY_EXCEPTION',
+    'VIEW_ANY_BLOG_CATEGORY',
     'VIEW_COMPANY_DATA',
     'VIEW_ANY_ROLE',
     'VIEW_ANY_PERMISSION',
@@ -50,6 +51,7 @@ describe('groupedPrimaryNav', () => {
             '/leads',
             '/appointments',
             '/availability',
+            '/blog-categories',
         ]);
         expect(groups[2].items.map((item) => item.href)).toEqual(['/company-data/edit', '/users']);
         expect(groups[3].items.map((item) => item.href)).toEqual([

@@ -7,6 +7,9 @@ namespace App\Providers;
 use App\Listeners\AuthEventSubscriber;
 use App\Listeners\GuardDestructiveCommandsOnRemoteDatabase;
 use App\Models\User;
+use Dedoc\Scramble\Scramble;
+use Dedoc\Scramble\Support\Generator\OpenApi;
+use Dedoc\Scramble\Support\Generator\Response as ScrambleResponse;
 use GuzzleHttp\Client as GuzzleClient;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Database\Eloquent\Model;
@@ -108,6 +111,28 @@ class AppServiceProvider extends ServiceProvider
         // gate. Production docs are therefore closed unless a super admin is
         // signed in; define the gate so the operator retains a controlled path.
         Gate::define('viewApiDocs', static fn (User $user): bool => $user->hasRole(Role::SuperAdmin->value));
+
+        Scramble::afterOpenApiGenerated(static function (OpenApi $openApi): void {
+            foreach ($openApi->paths as $path) {
+                if (! str_ends_with($path->path, 'blog-categories/export/{format}')) {
+                    continue;
+                }
+
+                $operation = $path->operations['get'] ?? null;
+
+                if ($operation === null) {
+                    continue;
+                }
+
+                $operation->responses = array_map(static function (mixed $response): mixed {
+                    if ($response instanceof ScrambleResponse && (int) $response->code === 200) {
+                        unset($response->content['application/json']);
+                    }
+
+                    return $response;
+                }, $operation->responses ?? []);
+            }
+        });
 
         // queue:monitor dispatches this event when a queue exceeds --max.
         Event::listen(QueueBusy::class, static function (QueueBusy $event): void {

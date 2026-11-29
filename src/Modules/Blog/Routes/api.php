@@ -41,7 +41,11 @@ Route::middleware(['auth:sanctum', 'account.active', 'throttle:60,1'])
             ->name('bulk-restore');
 
         Route::get('/export/{format}', BlogCategoryExportController::class)
-            ->middleware(['permission:'.BlogCategoryPermissions::Export, 'throttle:10,1'])
+            ->middleware([
+                'permission:'.BlogCategoryPermissions::ViewAny,
+                'permission:'.BlogCategoryPermissions::Export,
+                'throttle:10,1',
+            ])
             ->whereIn('format', ['csv', 'xlsx'])
             ->name('export');
 
@@ -50,10 +54,15 @@ Route::middleware(['auth:sanctum', 'account.active', 'throttle:60,1'])
             ->whereUuid('uuid')
             ->name('show');
 
-        Route::match(['put', 'patch'], '/{uuid}', [BlogCategoryController::class, 'update'])
+        Route::put('/{uuid}', [BlogCategoryController::class, 'update'])
             ->middleware('permission:'.BlogCategoryPermissions::Update)
             ->whereUuid('uuid')
             ->name('update');
+
+        Route::patch('/{uuid}', [BlogCategoryController::class, 'update'])
+            ->middleware('permission:'.BlogCategoryPermissions::Update)
+            ->whereUuid('uuid')
+            ->name('patch');
 
         Route::delete('/{uuid}', [BlogCategoryController::class, 'destroy'])
             ->middleware('permission:'.BlogCategoryPermissions::Delete)

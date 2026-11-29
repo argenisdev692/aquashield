@@ -85,6 +85,21 @@ it('restores canonical values and the SUPER_ADMIN owner without changing UUIDs',
         ->and($category->user_id)->toBe($admin->id);
 });
 
+it('restores a soft-deleted canonical category instead of colliding on its slug', function (): void {
+    blogCategorySuperAdmin();
+    $this->seed(BlogCategorySeeder::class);
+    $category = BlogCategory::query()->where('blog_category_slug', 'roofing')->sole();
+    $uuid = $category->uuid;
+    $category->delete();
+
+    $this->seed(BlogCategorySeeder::class);
+    $category->refresh();
+
+    expect($category->uuid)->toBe($uuid)
+        ->and($category->deleted_at)->toBeNull()
+        ->and($category->status)->toBe(BlogCategory::STATUS_ACTIVE);
+});
+
 it('fails loudly when no SUPER_ADMIN exists even if other users do', function (): void {
     User::factory()->create();
 

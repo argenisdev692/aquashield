@@ -475,8 +475,9 @@ Consequences you must respect:
 - **Bulk delete + bulk restore ship together** whenever the UI exposes row selection. Never one without
   the other, never one without a test.
 - **N+1 prevention is mandatory** — `with('rel:id,fk,col')` with explicit columns, never a bare `with()`.
-- Dates in `Y-m-d` over the wire; timezone-aware Carbon in the domain; `float` never for money — use
-  integer minor units or a `Money` value object.
+- Date-only values use `Y-m-d` over the wire; timestamps use ISO-8601 with an explicit offset;
+  timezone-aware Carbon in the domain; `float` never for money — use integer minor units or a `Money`
+  value object.
 - Routes: `->whereUuid('uuid')` on UUID params, `permission:*` middleware on every mutating verb.
 
 ---

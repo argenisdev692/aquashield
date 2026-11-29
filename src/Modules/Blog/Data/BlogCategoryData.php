@@ -21,6 +21,12 @@ final class BlogCategoryData extends Data
         public ?string $blogCategoryImage,
         public ?string $imageUrl,
         public string $status,
+        /*
+         * Eager-loaded (`withCount`) by the list and detail queries; the
+         * fallback keeps a freshly written model (API store/update/restore)
+         * from reporting a false zero.
+         */
+        public int $postsCount,
         public ?string $createdBy,
         public ?string $createdAt,
         public ?string $updatedAt,
@@ -40,10 +46,20 @@ final class BlogCategoryData extends Data
             blogCategoryImage: $image,
             imageUrl: $image === null ? null : $storage->publicUrl($image),
             status: $category->status,
+            postsCount: isset($category->posts_count)
+                ? (int) $category->posts_count
+                : $category->posts()->count(),
             createdBy: $author === null ? null : trim($author->first_name.' '.$author->last_name),
-            createdAt: $category->created_at?->toDateTimeString(),
-            updatedAt: $category->updated_at?->toDateTimeString(),
-            deletedAt: $category->deleted_at?->toDateTimeString(),
+            /*
+             * ISO-8601 with the offset, not `toDateTimeString()`. The app
+             * timezone is UTC and the browser renders these in the viewer's
+             * zone: a zone-less "Y-m-d H:i:s" is parsed as LOCAL time and
+             * every timestamp outside UTC is displayed shifted. Same contract
+             * as ActivityEntryData and ManagedUserData.
+             */
+            createdAt: $category->created_at?->toIso8601String(),
+            updatedAt: $category->updated_at?->toIso8601String(),
+            deletedAt: $category->deleted_at?->toIso8601String(),
         );
     }
 

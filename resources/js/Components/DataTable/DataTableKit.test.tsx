@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { a11yViolations } from '@/test/a11y';
 import type { SimpleColumn } from '@/lib/data-table';
 import DataTableKit from './DataTableKit';
@@ -15,6 +15,8 @@ import DataTableKit from './DataTableKit';
 interface Row {
     uuid: string;
     name: string;
+    /** Mirrors the soft-deleted state the page classifies via `rowState`. */
+    deleted?: boolean;
 }
 
 const columns: SimpleColumn<Row>[] = [{ accessorKey: 'name', header: 'Name', sortable: true }];
@@ -243,5 +245,66 @@ describe('DataTableKit selection', () => {
         );
 
         expect(onSelectionChange).toHaveBeenLastCalledWith([], []);
+    });
+
+    it('offers only the action the selected rows can take', () => {
+        render(
+            <DataTableKit
+                {...createProps()}
+                data={[{ uuid: '2', name: 'Grace', deleted: true }]}
+                total={1}
+                rowState={(row) => (row.deleted === true ? 'deleted' : 'default')}
+                onBulkDelete={vi.fn<(rows: Row[]) => void>()}
+                onBulkRestore={vi.fn<(rows: Row[]) => void>()}
+                selectionLabel={(row) => row.name}
+            />,
+        );
+
+        const [, rowCheckbox] = screen.getAllByRole('checkbox');
+
+        fireEvent.click(rowCheckbox);
+
+        expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
+        expect(screen.getByRole('button', { name: 'Restore' })).toBeTruthy();
+    });
+
+    it('sends only the rows the chosen bulk action applies to', () => {
+        const onBulkDelete = vi.fn<(rows: Row[]) => void>();
+        const onBulkRestore = vi.fn<(rows: Row[]) => void>();
+        const mixed: Row[] = [
+            { uuid: '1', name: 'Ada' },
+            { uuid: '2', name: 'Grace', deleted: true },
+        ];
+
+        render(
+            <DataTableKit
+                {...createProps()}
+                data={mixed}
+                total={mixed.length}
+                rowState={(row) => (row.deleted === true ? 'deleted' : 'default')}
+                onBulkDelete={onBulkDelete}
+                onBulkRestore={onBulkRestore}
+                selectionLabel={(row) => row.name}
+            />,
+        );
+
+        const [selectAll] = screen.getAllByRole('checkbox');
+
+        fireEvent.click(selectAll);
+        fireEvent.click(screen.getByRole('button', { name: 'Restore' }));
+
+        expect(onBulkRestore).toHaveBeenCalledWith([mixed[1]]);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+
+        // The confirmation describes the rows that will actually change.
+        expect(screen.getByText('Delete 1 record?')).toBeTruthy();
+
+        const dialog = screen.getByRole('dialog');
+        const confirm = within(dialog).getAllByRole('button', { name: 'Delete' }).at(-1);
+
+        fireEvent.click(confirm as HTMLElement);
+
+        expect(onBulkDelete).toHaveBeenCalledWith([mixed[0]]);
     });
 });

@@ -16,7 +16,14 @@ final class BlogCategoryQuery
     {
         return $this->filtered($filters)
             ->with('user:id,uuid,first_name,last_name')
+            /* One subquery for the page: the admin list shows how many posts use a category. */
+            ->withCount('posts')
             ->paginate($filters->perPage, ['*'], 'page', $filters->page);
+    }
+
+    public function count(BlogCategoryFilterData $filters): int
+    {
+        return $this->filtered($filters)->count();
     }
 
     /** @return LazyCollection<int, BlogCategory> */
@@ -31,6 +38,7 @@ final class BlogCategoryQuery
     {
         $query = BlogCategory::query()
             ->with('user:id,uuid,first_name,last_name')
+            ->withCount('posts')
             ->whereUuid($uuid);
 
         if ($withTrashed) {

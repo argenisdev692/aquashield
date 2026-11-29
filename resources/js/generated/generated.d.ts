@@ -301,6 +301,7 @@ declare namespace Modules {
                 blog_category_image: string | null;
                 image_url: string | null;
                 status: string;
+                posts_count: number;
                 created_by: string | null;
                 created_at: string | null;
                 updated_at: string | null;

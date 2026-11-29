@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Models\Permission;
 use App\Models\User;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
@@ -14,6 +16,8 @@ use Modules\Blog\Actions\SaveBlogCategoryAction;
 use Modules\Blog\Models\BlogCategory;
 use Modules\Blog\Providers\BlogServiceProvider;
 use Modules\Blog\Support\BlogCategoryPermissions;
+use Shared\Domain\Ports\StoragePort;
+use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
 
 uses(TestCase::class, RefreshDatabase::class);
@@ -160,6 +164,51 @@ it('soft-deletes and restores one category while invalidating public reads', fun
     $this->getJson("/api/public/blog-categories/{$category->uuid}")->assertOk();
 });
 
+it('audits single and bulk lifecycle mutations with actor and subject', function (): void {
+    $manager = blogCategoryManager();
+    $category = BlogCategory::factory()->create();
+
+    $this->deleteJson("/api/blog-categories/{$category->uuid}")->assertOk();
+    $this->postJson("/api/blog-categories/{$category->uuid}/restore")->assertOk();
+
+    $bulk = BlogCategory::factory()->count(2)->create();
+    $this->postJson('/api/blog-categories/bulk-delete', [
+        'uuids' => $bulk->pluck('uuid')->all(),
+    ])->assertOk()->assertJsonPath('affected', 2);
+
+    $events = Activity::query()
+        ->where('log_name', 'blog.category')
+        ->where('causer_id', $manager->id)
+        ->where('causer_type', $manager->getMorphClass())
+        ->get();
+
+    expect($events->where('event', 'blog.category.deleted')->count())->toBe(3)
+        ->and($events->where('event', 'blog.category.restored')->count())->toBe(1)
+        ->and($events->firstWhere('subject_id', $category->id)?->subject_type)
+        ->toBe($category->getMorphClass());
+});
+
+it('reports failed old-image cleanup without failing the committed update', function (): void {
+    $manager = blogCategoryManager();
+    $category = BlogCategory::factory()->create([
+        'blog_category_image' => 'blog-categories/old.webp',
+    ]);
+
+    $storage = $this->mock(StoragePort::class);
+    $storage->shouldReceive('put')->once()->andReturn('blog-categories/new.webp');
+    $storage->shouldReceive('delete')
+        ->once()
+        ->with('blog-categories/old.webp')
+        ->andReturnFalse();
+
+    app(SaveBlogCategoryAction::class)->execute($category, [
+        'status' => BlogCategory::STATUS_SUSPENDED,
+        'blog_category_image' => UploadedFile::fake()->image('new.png', 100, 100),
+    ], $manager->id);
+
+    expect($category->refresh()->status)->toBe(BlogCategory::STATUS_SUSPENDED);
+});
+
 it('bulk-deletes and bulk-restores categories with affected counts', function (): void {
     blogCategoryManager();
     $categories = BlogCategory::factory()->count(3)->create();
@@ -219,6 +268,31 @@ it('maps duplicate names and slugs to field-level 422 responses', function (): v
         'blog_category_name' => 'Another Category',
         'blog_category_slug' => 'unique-category',
     ])->assertStatus(422)->assertJsonValidationErrors('blog_category_slug');
+});
+
+it('enforces category name uniqueness at the database layer', function (): void {
+    BlogCategory::factory()->create([
+        'blog_category_name' => 'Database Unique',
+        'blog_category_slug' => 'database-unique',
+    ]);
+
+    expect(fn () => BlogCategory::factory()->create([
+        'blog_category_name' => 'Database Unique',
+        'blog_category_slug' => 'database-unique-other',
+    ]))->toThrow(UniqueConstraintViolationException::class);
+});
+
+it('rejects an update loaded before a concurrent soft delete', function (): void {
+    $manager = blogCategoryManager();
+    $category = BlogCategory::factory()->create();
+    $stale = $category->fresh();
+    $category->delete();
+
+    expect(fn () => app(SaveBlogCategoryAction::class)->execute(
+        $stale,
+        ['status' => BlogCategory::STATUS_ACTIVE],
+        $manager->id,
+    ))->toThrow(ModelNotFoundException::class);
 });
 
 it('maps a database slug uniqueness race to a slug validation error', function (): void {

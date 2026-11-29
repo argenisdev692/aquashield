@@ -6,8 +6,10 @@ use App\Models\Permission;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
+use Modules\Blog\Data\BlogCategoryFilterData;
 use Modules\Blog\Models\BlogCategory;
 use Modules\Blog\Providers\BlogServiceProvider;
+use Modules\Blog\Queries\BlogCategoryQuery;
 use Modules\Blog\Support\BlogCategoryPermissions;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
@@ -20,8 +22,9 @@ beforeEach(function (): void {
     }
 });
 
-function blogCategoryExporter(array $permissions = [BlogCategoryPermissions::Export]): User
-{
+function blogCategoryExporter(
+    array $permissions = [BlogCategoryPermissions::ViewAny, BlogCategoryPermissions::Export],
+): User {
     foreach ($permissions as $permission) {
         Permission::query()->firstOrCreate(['name' => $permission, 'guard_name' => 'web']);
     }
@@ -57,8 +60,22 @@ it('requires authentication and the singular export permission', function (): vo
     blogCategoryExporter([BlogCategoryPermissions::ViewAny]);
     $this->getJson('/api/blog-categories/export/csv')->assertForbidden();
 
+    blogCategoryExporter([BlogCategoryPermissions::Export]);
+    $this->getJson('/api/blog-categories/export/csv')->assertForbidden();
+
     blogCategoryExporter(['EXPORT_BLOG_CATEGORIES']);
     $this->getJson('/api/blog-categories/export/csv')->assertForbidden();
+});
+
+it('counts the same filtered rows that the export streams', function (): void {
+    BlogCategory::factory()->create(['status' => 'active']);
+    BlogCategory::factory()->create(['status' => 'suspended']);
+    $deleted = BlogCategory::factory()->create(['status' => 'active']);
+    $deleted->delete();
+
+    $filters = BlogCategoryFilterData::forTableQuery(['status' => 'active']);
+
+    expect(app(BlogCategoryQuery::class)->count($filters))->toBe(1);
 });
 
 it('streams CSV with UUIDs and canonical snake_case columns but no numeric ids', function (): void {

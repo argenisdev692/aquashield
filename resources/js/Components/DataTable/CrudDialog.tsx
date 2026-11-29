@@ -25,6 +25,12 @@ interface CrudDialogProps {
     /** Dismissal copy; `Close` once the action can no longer be re-run. */
     cancelLabel?: string;
     confirmVariant?: 'default' | 'destructive';
+    /**
+     * A failed action, rendered inside the dialog. The page-level alert sits
+     * behind the modal overlay, so a message about the record being confirmed
+     * has to live here to be seen while the dialog is still open.
+     */
+    error?: React.ReactNode;
 }
 
 export default function CrudDialog({
@@ -40,6 +46,7 @@ export default function CrudDialog({
     confirmHidden = false,
     cancelLabel = 'Cancel',
     confirmVariant = 'default',
+    error,
 }: CrudDialogProps) {
     /*
      * A dialog that can be dismissed mid-request turns a later 422 (an
@@ -61,6 +68,14 @@ export default function CrudDialog({
                     <DialogTitle>{title}</DialogTitle>
                     {description && <DialogDescription>{description}</DialogDescription>}
                 </DialogHeader>
+                {error ? (
+                    <p
+                        role="alert"
+                        className="mt-4 rounded-lg border border-aq-danger/40 bg-aq-danger/5 px-3 py-2 text-sm text-aq-danger-strong"
+                    >
+                        {error}
+                    </p>
+                ) : null}
                 <div className="py-4">{children}</div>
                 <div className="flex justify-end gap-2 pt-4">
                     <Button

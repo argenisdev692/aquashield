@@ -82,10 +82,15 @@ final readonly class SaveBlogCategoryAction
                     ]);
                 }
 
-                $category->fill($values)->save();
+                $locked = BlogCategory::query()
+                    ->whereUuid($category->uuid)
+                    ->lockForUpdate()
+                    ->firstOrFail();
 
-                return $category->refresh();
-            });
+                $locked->fill($values)->save();
+
+                return $locked->refresh();
+            }, attempts: 3);
         } catch (UniqueConstraintViolationException $exception) {
             if ($newImage !== null) {
                 $this->discardImage($newImage);
@@ -102,11 +107,18 @@ final readonly class SaveBlogCategoryAction
             throw $exception;
         }
 
-        if ($newImage !== null && $previousImage !== $newImage) {
-            $this->deleteStoredImage($previousImage);
-        }
+        $cacheInvalidated = BlogCategoryCache::flush();
 
-        BlogCategoryCache::flush();
+        if ($newImage !== null && $previousImage !== $newImage) {
+            if ($cacheInvalidated) {
+                $this->deleteStoredImage($previousImage);
+            } else {
+                logger()->warning('blog.category_image_cleanup_deferred', [
+                    'category_uuid' => $saved->uuid,
+                    'image' => $previousImage,
+                ]);
+            }
+        }
 
         return $saved;
     }
@@ -148,7 +160,9 @@ final readonly class SaveBlogCategoryAction
         }
 
         try {
-            $this->storage->delete($path);
+            if (! $this->storage->delete($path)) {
+                logger()->warning('blog.category_image_delete_failed', ['image' => $path]);
+            }
         } catch (Throwable $exception) {
             // The database write is already committed; an orphaned old object
             // must not turn a successful update into a false failure response.
@@ -159,7 +173,9 @@ final readonly class SaveBlogCategoryAction
     private function discardImage(string $path): void
     {
         try {
-            $this->storage->delete($path);
+            if (! $this->storage->delete($path)) {
+                logger()->warning('blog.category_image_discard_failed', ['image' => $path]);
+            }
         } catch (Throwable $exception) {
             report($exception);
         }

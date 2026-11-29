@@ -7,6 +7,7 @@ namespace Database\Seeders;
 use App\Models\Role as SpatieRole;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Blog\Models\BlogCategory;
 use Modules\Blog\Support\BlogCategoryCache;
@@ -35,23 +36,29 @@ class BlogCategorySeeder extends Seeder
             throw new RuntimeException('BlogCategorySeeder requires an existing SUPER_ADMIN user.');
         }
 
-        foreach (self::CATEGORIES as $name => $slug) {
-            // HasUuids handles normal writes. The creation default also covers
-            // fresh-install seeders run with model events muted; firstOrNew
-            // never applies it to an existing row, so UUIDs stay stable.
-            $category = BlogCategory::query()->firstOrNew(
-                ['blog_category_slug' => $slug],
-                ['uuid' => (string) Str::uuid7()],
-            );
+        DB::transaction(function () use ($superAdmin): void {
+            foreach (self::CATEGORIES as $name => $slug) {
+                // HasUuids handles normal writes. The creation default also covers
+                // fresh-install seeders run with model events muted; firstOrNew
+                // never applies it to an existing row, so UUIDs stay stable.
+                $category = BlogCategory::withTrashed()->firstOrNew(
+                    ['blog_category_slug' => $slug],
+                    ['uuid' => (string) Str::uuid7()],
+                );
 
-            $category->fill([
-                'blog_category_name' => $name,
-                'blog_category_description' => null,
-                'blog_category_image' => null,
-                'status' => BlogCategory::STATUS_ACTIVE,
-                'user_id' => $superAdmin->id,
-            ])->save();
-        }
+                if ($category->trashed()) {
+                    $category->restore();
+                }
+
+                $category->fill([
+                    'blog_category_name' => $name,
+                    'blog_category_description' => null,
+                    'blog_category_image' => null,
+                    'status' => BlogCategory::STATUS_ACTIVE,
+                    'user_id' => $superAdmin->id,
+                ])->save();
+            }
+        });
 
         BlogCategoryCache::flush();
     }

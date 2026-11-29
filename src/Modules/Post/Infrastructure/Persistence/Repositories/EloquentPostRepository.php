@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Post\Infrastructure\Persistence\Repositories;
 
+use Closure;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -33,7 +36,7 @@ final readonly class EloquentPostRepository implements PostRepositoryPort
         $query = PostEloquentModel::query()
             ->when($filters->trashed, fn ($query) => $query->onlyTrashed())
             ->applyFilters($filters)
-            ->with(['category:id,uuid,blog_category_name,blog_category_slug', 'user:id,uuid,first_name,last_name'])
+            ->with(['category' => $this->adminCategoryEagerLoad(), 'user:id,uuid,first_name,last_name'])
             ->select([
                 'id', 'uuid', 'post_title', 'post_title_slug', 'post_excerpt', 'post_cover_image',
                 'meta_title', 'meta_description', 'meta_keywords', 'category_id', 'user_id', 'post_status',
@@ -58,7 +61,7 @@ final readonly class EloquentPostRepository implements PostRepositoryPort
     public function findByUuid(string $uuid): ?PostData
     {
         $post = PostEloquentModel::withTrashed()
-            ->with(['category:id,uuid,blog_category_name,blog_category_slug', 'user:id,uuid,first_name,last_name'])
+            ->with(['category' => $this->adminCategoryEagerLoad(), 'user:id,uuid,first_name,last_name'])
             ->where('uuid', $uuid)
             ->first();
 
@@ -68,7 +71,7 @@ final readonly class EloquentPostRepository implements PostRepositoryPort
     public function findLiveByUuid(string $uuid): ?PostData
     {
         $post = PostEloquentModel::query()
-            ->with(['category:id,uuid,blog_category_name,blog_category_slug', 'user:id,uuid,first_name,last_name'])
+            ->with(['category' => $this->adminCategoryEagerLoad(), 'user:id,uuid,first_name,last_name'])
             ->where('uuid', $uuid)
             ->first();
 
@@ -133,37 +136,42 @@ final readonly class EloquentPostRepository implements PostRepositoryPort
         $base = Str::slug($data->title) ?: 'post';
 
         for ($attempt = 1; $attempt <= 5; $attempt++) {
-            $post = new PostEloquentModel;
-            $post->fill([
-                ...($data->uuid === null ? [] : ['uuid' => $data->uuid]),
-                'post_title' => $data->title,
-                'post_title_slug' => $attempt === 1 ? $base : "{$base}-{$attempt}",
-                'post_content' => $data->content,
-                'post_excerpt' => $data->excerpt,
-                'post_cover_image' => $data->coverImagePath,
-                'meta_title' => $data->metaTitle,
-                'meta_description' => $data->metaDescription,
-                'meta_keywords' => $data->metaKeywords,
-                'category_id' => $this->categoryId($data->categoryUuid),
-                'user_id' => $data->userId,
-                'post_status' => $data->status,
-                'scheduled_at' => $data->scheduledAt,
-                'published_at' => $data->publishedAt,
-                'is_ai_generated' => $data->isAiGenerated,
-                'ai_provider' => $data->aiProvider,
-                'ai_generated_at' => $data->aiGeneratedAt,
-                'seo_score' => $data->seoScore,
-                'eeat_score' => $data->eeatScore,
-                'human_writing_index' => $data->humanWritingIndex,
-                'ai_detection_risk' => $data->aiDetectionRisk,
-                'ai_scores' => $data->aiScores,
-            ]);
-
             try {
-                $post->save();
-                $post->load(['category:id,uuid,blog_category_name,blog_category_slug', 'user:id,uuid,first_name,last_name']);
+                return DB::transaction(function () use ($data, $attempt, $base): PostData {
+                    $post = new PostEloquentModel;
+                    $post->fill([
+                        ...($data->uuid === null ? [] : ['uuid' => $data->uuid]),
+                        'post_title' => $data->title,
+                        'post_title_slug' => $attempt === 1 ? $base : "{$base}-{$attempt}",
+                        'post_content' => $data->content,
+                        'post_excerpt' => $data->excerpt,
+                        'post_cover_image' => $data->coverImagePath,
+                        'meta_title' => $data->metaTitle,
+                        'meta_description' => $data->metaDescription,
+                        'meta_keywords' => $data->metaKeywords,
+                        'category_id' => $this->categoryId($data->categoryUuid),
+                        'user_id' => $data->userId,
+                        'post_status' => $data->status,
+                        'scheduled_at' => $data->scheduledAt,
+                        'published_at' => $data->publishedAt,
+                        'is_ai_generated' => $data->isAiGenerated,
+                        'ai_provider' => $data->aiProvider,
+                        'ai_generated_at' => $data->aiGeneratedAt,
+                        'seo_score' => $data->seoScore,
+                        'eeat_score' => $data->eeatScore,
+                        'human_writing_index' => $data->humanWritingIndex,
+                        'ai_detection_risk' => $data->aiDetectionRisk,
+                        'ai_scores' => $data->aiScores,
+                    ]);
 
-                return $this->toData($post);
+                    $post->save();
+                    $post->load([
+                        'category' => $this->adminCategoryEagerLoad(),
+                        'user:id,uuid,first_name,last_name',
+                    ]);
+
+                    return $this->toData($post);
+                }, attempts: 3);
             } catch (QueryException $exception) {
                 if (! $this->isUniqueViolation($exception) || $attempt === 5) {
                     throw $exception;
@@ -176,75 +184,83 @@ final readonly class EloquentPostRepository implements PostRepositoryPort
 
     public function update(string $uuid, PostWriteData $data): ?PostData
     {
-        $post = PostEloquentModel::query()->where('uuid', $uuid)->first();
+        return DB::transaction(function () use ($uuid, $data): ?PostData {
+            $post = PostEloquentModel::query()
+                ->where('uuid', $uuid)
+                ->lockForUpdate()
+                ->first();
 
-        if ($post === null) {
-            return null;
-        }
+            if ($post === null) {
+                return null;
+            }
 
-        $attributes = [
-            'post_title' => $data->title,
-            'post_content' => $data->content,
-            'post_excerpt' => $data->excerpt,
-            'meta_title' => $data->metaTitle,
-            'meta_description' => $data->metaDescription,
-            'meta_keywords' => $data->metaKeywords,
-            'category_id' => $this->categoryId($data->categoryUuid),
-            'post_status' => $data->status,
-            'scheduled_at' => $data->scheduledAt,
-            'published_at' => $data->publishedAt,
-            'is_ai_generated' => $data->isAiGenerated,
-            'ai_provider' => $data->aiProvider,
-            'seo_score' => $data->seoScore,
-            'eeat_score' => $data->eeatScore,
-            'human_writing_index' => $data->humanWritingIndex,
-            'ai_detection_risk' => $data->aiDetectionRisk,
-        ];
+            $attributes = [
+                'post_title' => $data->title,
+                'post_content' => $data->content,
+                'post_excerpt' => $data->excerpt,
+                'meta_title' => $data->metaTitle,
+                'meta_description' => $data->metaDescription,
+                'meta_keywords' => $data->metaKeywords,
+                'category_id' => $this->categoryId($data->categoryUuid),
+                'post_status' => $data->status,
+                'scheduled_at' => $data->scheduledAt,
+                'published_at' => $data->publishedAt,
+                'is_ai_generated' => $data->isAiGenerated,
+                'ai_provider' => $data->aiProvider,
+                'seo_score' => $data->seoScore,
+                'eeat_score' => $data->eeatScore,
+                'human_writing_index' => $data->humanWritingIndex,
+                'ai_detection_risk' => $data->aiDetectionRisk,
+            ];
 
-        if ($data->coverChanged) {
-            $attributes['post_cover_image'] = $data->coverImagePath;
-        }
+            if ($data->coverChanged) {
+                $attributes['post_cover_image'] = $data->coverImagePath;
+            }
 
-        if ($data->aiGeneratedAt !== null) {
-            $attributes['ai_generated_at'] = $data->aiGeneratedAt;
-        }
+            if ($data->aiGeneratedAt !== null) {
+                $attributes['ai_generated_at'] = $data->aiGeneratedAt;
+            }
 
-        if ($data->aiScores !== null) {
-            $attributes['ai_scores'] = $data->aiScores;
-        }
+            if ($data->aiScores !== null) {
+                $attributes['ai_scores'] = $data->aiScores;
+            }
 
-        if ($data->title !== $post->post_title) {
-            $base = Str::slug($data->title) ?: 'post';
-            $allocated = false;
+            if ($data->title !== $post->post_title) {
+                $base = Str::slug($data->title) ?: 'post';
+                $allocated = false;
 
-            for ($attempt = 1; $attempt <= 5; $attempt++) {
-                $slug = $attempt === 1 ? $base : "{$base}-{$attempt}";
+                for ($attempt = 1; $attempt <= 5; $attempt++) {
+                    $slug = $attempt === 1 ? $base : "{$base}-{$attempt}";
 
-                if (! PostEloquentModel::withTrashed()->where('post_title_slug', $slug)->where('uuid', '!=', $uuid)->exists()) {
-                    $attributes['post_title_slug'] = $slug;
-                    $allocated = true;
-                    break;
+                    if (! PostEloquentModel::withTrashed()->where('post_title_slug', $slug)->where('uuid', '!=', $uuid)->exists()) {
+                        $attributes['post_title_slug'] = $slug;
+                        $allocated = true;
+                        break;
+                    }
+                }
+
+                if (! $allocated) {
+                    throw new RuntimeException('Unable to allocate a unique post slug.');
                 }
             }
 
-            if (! $allocated) {
-                throw new RuntimeException('Unable to allocate a unique post slug.');
-            }
-        }
+            try {
+                $post->update($attributes);
+            } catch (QueryException $exception) {
+                if ($this->isUniqueViolation($exception)) {
+                    throw new InvalidArgumentException('The post title changed while saving. Please retry.');
+                }
 
-        try {
-            $post->update($attributes);
-        } catch (QueryException $exception) {
-            if ($this->isUniqueViolation($exception)) {
-                throw new InvalidArgumentException('The post title changed while saving. Please retry.');
+                throw $exception;
             }
 
-            throw $exception;
-        }
+            $post->refresh()->load([
+                'category' => $this->adminCategoryEagerLoad(),
+                'user:id,uuid,first_name,last_name',
+            ]);
 
-        $post->refresh()->load(['category:id,uuid,blog_category_name,blog_category_slug', 'user:id,uuid,first_name,last_name']);
-
-        return $this->toData($post);
+            return $this->toData($post);
+        }, attempts: 3);
     }
 
     public function softDelete(string $uuid): bool
@@ -292,11 +308,24 @@ final readonly class EloquentPostRepository implements PostRepositoryPort
         });
     }
 
+    /** @return Closure(BelongsTo): BelongsTo */
+    private function adminCategoryEagerLoad(): Closure
+    {
+        return static function (BelongsTo $query): BelongsTo {
+            $query->getQuery()
+                ->withoutGlobalScope(SoftDeletingScope::class)
+                ->select(['id', 'uuid', 'blog_category_name', 'blog_category_slug']);
+
+            return $query;
+        };
+    }
+
     private function categoryId(string $uuid): int
     {
         $categoryId = BlogCategory::query()
             ->where('uuid', $uuid)
             ->where('status', 'active')
+            ->lockForUpdate()
             ->value('id');
 
         if ($categoryId === null) {

@@ -5,6 +5,7 @@ import {
     countActiveFilters,
     isBlankFilter,
     parseTableParams,
+    tableDefaultsFrom,
     tableErrorFrom,
     type TableState,
 } from './table';
@@ -189,6 +190,20 @@ describe('filter helpers', () => {
         expect(
             countActiveFilters({ status: 'active', role: ['admin', 'dispatcher'], empty: '' }),
         ).toBe(2);
+    });
+});
+
+describe('tableDefaultsFrom', () => {
+    it('mirrors the server pagination and sort defaults', () => {
+        expect(tableDefaultsFrom({ perPage: 25, sort: '-created_at' })).toEqual({
+            perPage: 25,
+            sort: { field: 'created_at', order: -1 },
+        });
+    });
+
+    it('treats a blank or malformed server sort as unsorted', () => {
+        expect(tableDefaultsFrom({ perPage: 15, sort: '' }).sort).toBeNull();
+        expect(tableDefaultsFrom({ perPage: 15, sort: 'bad field' }).sort).toBeNull();
     });
 });
 

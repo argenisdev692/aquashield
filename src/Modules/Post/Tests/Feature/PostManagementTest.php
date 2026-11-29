@@ -143,6 +143,20 @@ it('creates a draft and derives unique slugs on the server', function (): void {
         ->and($first['category']['uuid'])->toBe($this->category->uuid);
 });
 
+it('keeps admin post reads working when the category is soft deleted', function (): void {
+    Sanctum::actingAs($this->admin);
+    $post = PostEloquentModel::factory()->published()->create(['category_id' => $this->category->id]);
+    $this->category->delete();
+
+    $this->getJson('/api/posts')
+        ->assertOk()
+        ->assertJsonPath('data.0.category.uuid', $this->category->uuid);
+
+    $this->getJson("/api/posts/{$post->uuid}")
+        ->assertOk()
+        ->assertJsonPath('data.category.uuid', $this->category->uuid);
+});
+
 it('rejects a soft deleted category', function (): void {
     Sanctum::actingAs($this->admin);
     $category = BlogCategory::factory()->create();

@@ -161,7 +161,7 @@ it('grants fresh-install management to SUPER_ADMIN but not ADMIN', function (): 
     $this->getJson('/api/blog-categories')->assertForbidden();
 });
 
-it('does not register legacy web or old public-feed routes', function (): void {
-    $this->getJson('/blog-categories')->assertNotFound();
+it('does not register legacy public-feed routes', function (): void {
+    $this->getJson('/blog-categories/public')->assertNotFound();
     $this->getJson('/api/blog-categories/public')->assertNotFound();
 });

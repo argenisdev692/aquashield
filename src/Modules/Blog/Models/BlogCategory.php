@@ -31,6 +31,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property Carbon|null $deleted_at
+ * @property-read int|null $posts_count
  * @property-read User|null $user
  *
  * @mixin \Eloquent
