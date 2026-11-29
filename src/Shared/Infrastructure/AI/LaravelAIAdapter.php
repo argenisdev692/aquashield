@@ -49,11 +49,9 @@ final readonly class LaravelAIAdapter implements AIClientInterface
                     return $response;
                 } catch (Throwable $e) {
                     Log::error('ai.structured_generation_failed', [
-                        'agent' => $agentClass,
-                        'provider' => $provider,
-                        // Provider errors can echo the prompt back (user material,
-                        // LLM02), so only a bounded prefix reaches the log.
-                        'error' => mb_substr($e->getMessage(), 0, 500),
+                        'agent' => mb_substr($agentClass, 0, 255),
+                        'provider' => $provider === null ? null : mb_substr($provider, 0, 64),
+                        'exception' => $e::class,
                     ]);
 
                     throw $e;
@@ -62,16 +60,17 @@ final readonly class LaravelAIAdapter implements AIClientInterface
         );
     }
 
-    public function generateImage(string $prompt, ?string $provider = null, string $size = '1:1', string $quality = 'high'): array
+    public function generateImage(string $prompt, ?string $provider = null, string $size = '1:1', string $quality = 'high', ?string $model = null, ?int $timeoutSeconds = null): array
     {
         return $this->breaker->call(
             'ai:image:'.($provider ?? 'default'),
-            function () use ($prompt, $provider, $size, $quality): array {
+            function () use ($prompt, $provider, $size, $quality, $model, $timeoutSeconds): array {
                 try {
                     $image = Image::of($prompt)
                         ->size($size)
                         ->quality($quality)
-                        ->generate(provider: $provider)
+                        ->timeout($timeoutSeconds ?? self::DEFAULT_TIMEOUT_SECONDS)
+                        ->generate(provider: $provider, model: $model)
                         ->firstImage();
 
                     return [
@@ -80,10 +79,12 @@ final readonly class LaravelAIAdapter implements AIClientInterface
                     ];
                 } catch (Throwable $e) {
                     Log::error('ai.image_generation_failed', [
-                        'provider' => $provider,
-                        // Provider errors can echo the prompt back (user material,
-                        // LLM02), so only a bounded prefix reaches the log.
-                        'error' => mb_substr($e->getMessage(), 0, 500),
+                        'provider' => $provider === null ? null : mb_substr($provider, 0, 64),
+                        'size' => mb_substr($size, 0, 16),
+                        'quality' => mb_substr($quality, 0, 32),
+                        'model' => $model === null ? null : mb_substr($model, 0, 128),
+                        'timeout_seconds' => $timeoutSeconds ?? self::DEFAULT_TIMEOUT_SECONDS,
+                        'exception' => $e::class,
                     ]);
 
                     throw $e;

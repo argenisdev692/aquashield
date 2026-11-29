@@ -42,9 +42,9 @@ return [
             'connection' => env('DB_QUEUE_CONNECTION'),
             'table' => env('DB_QUEUE_TABLE', 'jobs'),
             'queue' => env('DB_QUEUE', 'default'),
-            // Same floor as the `redis` entry: the dump's 900 s timeout sets
-            // it for every driver this app can run on.
-            'retry_after' => (int) env('DB_QUEUE_RETRY_AFTER', 960),
+            // The longest job is the AI generation loop (2,100 s). Keep the
+            // reservation above it so a running job is never processed twice.
+            'retry_after' => (int) env('DB_QUEUE_RETRY_AFTER', 2220),
             'after_commit' => false,
         ],
 
@@ -72,13 +72,13 @@ return [
             'driver' => 'redis',
             'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
             'queue' => env('REDIS_QUEUE', 'default'),
-            // A reservation must outlive the job that holds it. The database
-            // dump declares `$timeout = 900` (RunDatabaseBackupJob), so 960
-            // keeps retry_after above it (Laravel 13 queues.md: the timeout
-            // must be shorter than retry_after or the job can be processed
-            // twice). Trade-off: a crashed worker's job is retried after 16
-            // minutes instead of 90 seconds.
-            'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', 960),
+            // A reservation must outlive the job that holds it. The AI
+            // generation loop declares a 2,100 s timeout, so 2,220 keeps
+            // retry_after above it (Laravel 13 queues.md: the timeout must be
+            // shorter than retry_after or the job can be processed twice).
+            // Trade-off: a crashed worker's job is retried after 37 minutes
+            // instead of 16; restart workers rather than relying on fast retry.
+            'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', 2220),
             'block_for' => null,
             'after_commit' => false,
         ],

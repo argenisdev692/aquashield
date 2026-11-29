@@ -68,4 +68,19 @@ return [
         ],
     ],
 
+    'tavily' => [
+        'api_key' => env('TAVILY_API_KEY'),
+        'url' => env('TAVILY_SEARCH_URL', 'https://api.tavily.com/search'),
+        'search_depth' => env('TAVILY_SEARCH_DEPTH', 'advanced'),
+        'max_results' => (int) env('TAVILY_MAX_RESULTS', 5),
+        'timeout' => (int) env('TAVILY_TIMEOUT', 15),
+    ],
+
+    'firecrawl' => [
+        'api_key' => env('FIRECRAWL_API_KEY'),
+        'base_url' => env('FIRECRAWL_BASE_URL', 'https://api.firecrawl.dev/v1'),
+        'timeout' => (int) env('FIRECRAWL_TIMEOUT', 30),
+        'max_age' => (int) env('FIRECRAWL_MAX_AGE', 172800000),
+    ],
+
 ];

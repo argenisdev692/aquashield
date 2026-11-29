@@ -42,6 +42,26 @@ enum Permission: string
     case ViewActivityLog = 'VIEW_ACTIVITY_LOGS';
     case ExportActivityLog = 'EXPORT_ACTIVITY_LOGS';
 
+    case ViewAnyBlogCategory = 'VIEW_ANY_BLOG_CATEGORY';
+    case ViewBlogCategory = 'VIEW_BLOG_CATEGORY';
+    case CreateBlogCategory = 'CREATE_BLOG_CATEGORY';
+    case UpdateBlogCategory = 'UPDATE_BLOG_CATEGORY';
+    case DeleteBlogCategory = 'DELETE_BLOG_CATEGORY';
+    case RestoreBlogCategory = 'RESTORE_BLOG_CATEGORY';
+    case BulkDeleteBlogCategory = 'BULK_DELETE_BLOG_CATEGORY';
+    case BulkRestoreBlogCategory = 'BULK_RESTORE_BLOG_CATEGORY';
+    case ExportBlogCategory = 'EXPORT_BLOG_CATEGORY';
+
+    case ViewAnyPost = 'VIEW_ANY_POST';
+    case ViewPost = 'VIEW_POST';
+    case CreatePost = 'CREATE_POST';
+    case UpdatePost = 'UPDATE_POST';
+    case DeletePost = 'DELETE_POST';
+    case RestorePost = 'RESTORE_POST';
+    case BulkDeletePost = 'BULK_DELETE_POST';
+    case BulkRestorePost = 'BULK_RESTORE_POST';
+    case ExportPost = 'EXPORT_POST';
+
     case ViewAnyBackup = 'VIEW_ANY_BACKUPS';
     case ViewBackup = 'VIEW_BACKUPS';
     case DownloadBackup = 'DOWNLOAD_BACKUPS';

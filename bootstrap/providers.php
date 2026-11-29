@@ -9,8 +9,10 @@ use App\Providers\TypeScriptTransformerServiceProvider;
 use Modules\AccessControl\Providers\AccessControlServiceProvider;
 use Modules\ActivityLog\Providers\ActivityLogServiceProvider;
 use Modules\Backups\Providers\BackupsServiceProvider;
+use Modules\Blog\Providers\BlogServiceProvider;
 use Modules\CompanyData\Providers\CompanyServiceProvider;
 use Modules\LeadAppointment\Providers\LeadAppointmentServiceProvider;
+use Modules\Post\Providers\PostServiceProvider;
 use Modules\Users\Providers\UsersServiceProvider;
 use Shared\Providers\SharedServiceProvider;
 
@@ -23,8 +25,10 @@ return [
     AccessControlServiceProvider::class,
     ActivityLogServiceProvider::class,
     BackupsServiceProvider::class,
+    BlogServiceProvider::class,
     CompanyServiceProvider::class,
     LeadAppointmentServiceProvider::class,
+    PostServiceProvider::class,
     UsersServiceProvider::class,
     SharedServiceProvider::class,
 ];

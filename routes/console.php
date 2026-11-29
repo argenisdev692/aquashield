@@ -106,7 +106,7 @@ Schedule::command('queue:prune-failed --hours=168')
  * invitations, password-set links, verification mails and security alerts; a
  * silent backlog there is a security-monitoring failure, not just latency.
  */
-Schedule::command('queue:monitor default,emails,heavy --max=1000')
+Schedule::command('queue:monitor default,emails,heavy,ai --max=1000')
     ->name('queue-monitor')
     ->everyFiveMinutes()
     ->withoutOverlapping()
@@ -125,3 +125,18 @@ Schedule::command('auth:clear-resets users')
     ->dailyAt('04:50')
     ->withoutOverlapping()
     ->onOneServer();
+
+Schedule::command('posts:publish-scheduled')
+    ->name('posts-publish-scheduled')
+    ->everyMinute()
+    ->withoutOverlapping(5)
+    ->onOneServer();
+
+// AI drafts contain full generated content. Keep a short editorial window and
+// delete terminal records after it; queued/running rows are never touched.
+Schedule::command('posts:prune-ai-generations --days=30')
+    ->name('posts-prune-ai-generations')
+    ->monthlyOn(1, '05:10')
+    ->withoutOverlapping()
+    ->onOneServer()
+    ->appendOutputTo(storage_path('logs/post-ai-prune.log'));

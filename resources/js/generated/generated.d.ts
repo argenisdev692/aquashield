@@ -279,6 +279,69 @@ declare namespace Modules {
             }
         }
     }
+    namespace Blog {
+        namespace Data {
+            export type BlogCategoryBulkResultData = {
+                affected: number;
+            };
+            export type BlogCategoryCollectionData = {
+                data: Modules.Blog.Data.BlogCategoryData[];
+                current_page: number;
+                last_page: number;
+                per_page: number;
+                from: number | null;
+                to: number | null;
+                total: number;
+            };
+            export type BlogCategoryData = {
+                uuid: string;
+                blog_category_name: string;
+                blog_category_slug: string;
+                blog_category_description: string | null;
+                blog_category_image: string | null;
+                image_url: string | null;
+                status: string;
+                created_by: string | null;
+                created_at: string | null;
+                updated_at: string | null;
+                deleted_at: string | null;
+            };
+            export type BlogCategoryDetailData = {
+                data: Modules.Blog.Data.BlogCategoryData;
+            };
+            export type BlogCategoryFilterData = {
+                search: string | null;
+                status: string | null;
+                trashed: boolean;
+                sort: string;
+                page: number;
+                perPage: number;
+            };
+            export type PublicBlogCategoryCollectionData = {
+                data: Modules.Blog.Data.PublicBlogCategoryData[];
+                current_page: number;
+                last_page: number;
+                per_page: number;
+                from: number | null;
+                to: number | null;
+                total: number;
+            };
+            export type PublicBlogCategoryData = {
+                uuid: string;
+                blog_category_name: string;
+                blog_category_slug: string;
+                blog_category_description: string | null;
+                image_url: string | null;
+            };
+            export type PublicBlogCategoryDetailData = {
+                data: Modules.Blog.Data.PublicBlogCategoryData;
+            };
+            export type PublicBlogCategoryFilterData = {
+                page: number;
+                perPage: number;
+            };
+        }
+    }
     namespace CompanyData {
         namespace Data {
             export type CompanyAssetsDto = {
@@ -844,6 +907,265 @@ declare namespace Modules {
             }
         }
     }
+    namespace Post {
+        namespace Application {
+            namespace DTOs {
+                export type GeneratePostContentData = {
+                    topic: string;
+                    provider: string;
+                    model: string;
+                    angle: string | null;
+                    keyTrend: string | null;
+                    imageMode: Modules.Post.Domain.Enums.PostImageMode;
+                };
+                export type GeneratedPostContentData = {
+                    title: string;
+                    content: string;
+                    excerpt: string;
+                    meta_title: string;
+                    meta_description: string;
+                    meta_keywords: string;
+                    image_mode: Modules.Post.Domain.Enums.PostImageMode;
+                    cover_image_path: string | null;
+                    cover_image_url: string | null;
+                    image_prompts: {
+                        background: string;
+                        content: string;
+                    };
+                    provider: string;
+                    seo_score: number;
+                    eeat_score: number;
+                    virality_score: number;
+                    roi_score: number;
+                    human_writing_index: number;
+                    ai_detection_risk: number;
+                    all_scores_pass: boolean;
+                    iterations_required: number;
+                    quality_warning: boolean;
+                    quality_warning_message: string | null;
+                    overall_score_avg: number;
+                    scores: Record<string, number>;
+                    eeat_analysis: {
+                        experience_signals: string[];
+                        expertise_signals: string[];
+                        authoritativeness_signals: string[];
+                        trustworthiness_signals: string[];
+                    };
+                    optimization_suggestions: string[];
+                    seo_analysis: {
+                        primary_keyword: string;
+                        lsi_keywords: string[];
+                    };
+                    evaluator_provider: string;
+                    image_error: string | null;
+                };
+                export type PostAiGenerationData = {
+                    uuid: string;
+                    topic: string;
+                    provider: string;
+                    model: string;
+                    image_mode: string;
+                    status: string;
+                    label: string;
+                    stage_message: string | null;
+                    progress: number;
+                    iteration: number;
+                    max_iterations: number;
+                    is_terminal: boolean;
+                    result: Modules.Post.Application.DTOs.GeneratedPostContentData | null;
+                    error_message: string | null;
+                };
+                export type PostCategoryData = {
+                    uuid: string;
+                    name: string;
+                    slug: string;
+                };
+                export type PostCollectionData = {
+                    data: Modules.Post.Application.DTOs.PostListData[];
+                    meta: Modules.Post.Application.DTOs.PostPageMetaData;
+                };
+                export type PostContentDraftData = {
+                    title: string;
+                    content: string;
+                    excerpt: string;
+                    meta_title: string;
+                    meta_description: string;
+                    meta_keywords: string;
+                    cover_image_concept: {
+                        title: string;
+                        visual: string;
+                    };
+                    seo_analysis: {
+                        primary_keyword: string;
+                        lsi_keywords: string[];
+                    };
+                    provider: string;
+                };
+                export type PostData = {
+                    uuid: string;
+                    title: string;
+                    slug: string;
+                    content: string;
+                    excerpt: string | null;
+                    cover_image_url: string | null;
+                    meta_title: string | null;
+                    meta_description: string | null;
+                    meta_keywords: string | null;
+                    category: Modules.Post.Application.DTOs.PostCategoryData;
+                    author_uuid: string | null;
+                    author_name: string | null;
+                    status: string;
+                    scheduled_at: string | null;
+                    published_at: string | null;
+                    is_ai_generated: boolean;
+                    ai_provider: string | null;
+                    seo_score: number | null;
+                    eeat_score: number | null;
+                    human_writing_index: number | null;
+                    ai_detection_risk: number | null;
+                    is_deleted: boolean;
+                };
+                export type PostEvaluationData = {
+                    scores: Record<string, number>;
+                    explanations: Record<string, string>;
+                    eeat_analysis: {
+                        experience_signals: string[];
+                        expertise_signals: string[];
+                        authoritativeness_signals: string[];
+                        trustworthiness_signals: string[];
+                    };
+                    ai_detection_risk: number;
+                    optimization_suggestions: string[];
+                    all_scores_pass: boolean;
+                    overall_average: number;
+                    evaluator_provider: string;
+                };
+                export type PostFilterData = {
+                    category_uuid: string | null;
+                    trashed: boolean;
+                    sort_field: string;
+                    sort_order: number;
+                    search: string | null;
+                    status: string | null;
+                    date_from: string | null;
+                    date_to: string | null;
+                };
+                export type PostInputData = {
+                    title: string;
+                    content: string;
+                    excerpt: string | null;
+                    metaTitle: string | null;
+                    metaDescription: string | null;
+                    metaKeywords: string | null;
+                    categoryUuid: string;
+                    status: string;
+                    scheduledAt: string | null;
+                    coverImagePath: string | null;
+                    removeCover: boolean;
+                    generationUuid: string | null;
+                };
+                export type PostListData = {
+                    uuid: string;
+                    title: string;
+                    slug: string;
+                    excerpt: string | null;
+                    cover_image_url: string | null;
+                    meta_title: string | null;
+                    meta_description: string | null;
+                    meta_keywords: string | null;
+                    category: Modules.Post.Application.DTOs.PostCategoryData;
+                    author_uuid: string | null;
+                    author_name: string | null;
+                    status: string;
+                    scheduled_at: string | null;
+                    published_at: string | null;
+                    is_ai_generated: boolean;
+                    ai_provider: string | null;
+                    seo_score: number | null;
+                    eeat_score: number | null;
+                    human_writing_index: number | null;
+                    ai_detection_risk: number | null;
+                    is_deleted: boolean;
+                };
+                export type PostMutationErrorData = {
+                    message: string;
+                };
+                export type PostMutationResultData = {
+                    success: boolean;
+                    affected: number;
+                };
+                export type PostPageMetaData = {
+                    current_page: number;
+                    per_page: number;
+                    total: number;
+                    last_page: number;
+                };
+                export type PostPublicCollectionData = {
+                    data: Modules.Post.Application.DTOs.PostPublicData[];
+                    meta: Modules.Post.Application.DTOs.PostPageMetaData;
+                };
+                export type PostPublicData = {
+                    uuid: string;
+                    title: string;
+                    slug: string;
+                    excerpt: string | null;
+                    content: string | null;
+                    cover_image_url: string | null;
+                    meta_title: string | null;
+                    meta_description: string | null;
+                    meta_keywords: string | null;
+                    category: Modules.Post.Application.DTOs.PostCategoryData;
+                    published_at: string | null;
+                };
+                export type PostPublicDetailData = {
+                    data: Modules.Post.Application.DTOs.PostPublicData;
+                };
+                export type PostTopicIdeaData = {
+                    title: string;
+                    angle: string;
+                    hook: string;
+                    estimated_virality: number;
+                    estimated_roi: number;
+                    eeat_potential: number;
+                    why_it_works: string;
+                    key_trend: string;
+                };
+                export type PublicPostFilterData = {
+                    search: string | null;
+                    categoryUuid: string | null;
+                    sort: string;
+                };
+                export type RenderedCoverImageData = {
+                    prompts: {
+                        background: string;
+                        content: string;
+                    };
+                    path: string | null;
+                    url: string | null;
+                    error_message: string | null;
+                };
+                export type SuggestPostTopicsData = {
+                    categoryUuid: string;
+                    topic: string | null;
+                };
+            }
+        }
+        namespace Domain {
+            namespace Enums {
+                export type PostAiGenerationStatus =
+                    | 'draft'
+                    | 'queued'
+                    | 'researching'
+                    | 'writing'
+                    | 'judging'
+                    | 'generating_image'
+                    | 'completed'
+                    | 'failed';
+                export type PostImageMode = 'full' | 'base' | 'none';
+                export type PostStatus = 'draft' | 'published' | 'scheduled';
+            }
+        }
+    }
     namespace Users {
         namespace Data {
             export type ActivationUserData = {
@@ -1017,6 +1339,24 @@ declare namespace Shared {
                 | 'VIEW_ANY_ACTIVITY_LOGS'
                 | 'VIEW_ACTIVITY_LOGS'
                 | 'EXPORT_ACTIVITY_LOGS'
+                | 'VIEW_ANY_BLOG_CATEGORY'
+                | 'VIEW_BLOG_CATEGORY'
+                | 'CREATE_BLOG_CATEGORY'
+                | 'UPDATE_BLOG_CATEGORY'
+                | 'DELETE_BLOG_CATEGORY'
+                | 'RESTORE_BLOG_CATEGORY'
+                | 'BULK_DELETE_BLOG_CATEGORY'
+                | 'BULK_RESTORE_BLOG_CATEGORY'
+                | 'EXPORT_BLOG_CATEGORY'
+                | 'VIEW_ANY_POST'
+                | 'VIEW_POST'
+                | 'CREATE_POST'
+                | 'UPDATE_POST'
+                | 'DELETE_POST'
+                | 'RESTORE_POST'
+                | 'BULK_DELETE_POST'
+                | 'BULK_RESTORE_POST'
+                | 'EXPORT_POST'
                 | 'VIEW_ANY_BACKUPS'
                 | 'VIEW_BACKUPS'
                 | 'DOWNLOAD_BACKUPS'

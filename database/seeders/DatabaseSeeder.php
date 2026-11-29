@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Shared\Domain\Enums\Role as RoleName;
 
 class DatabaseSeeder extends Seeder
 {
@@ -24,6 +26,13 @@ class DatabaseSeeder extends Seeder
             $this->call([
                 RolePermissionSeeder::class,
                 UserSeeder::class,
+            ]);
+
+            if (User::query()->role(RoleName::SuperAdmin->value)->exists()) {
+                $this->call(BlogCategorySeeder::class);
+            }
+
+            $this->call([
                 CompanyDataSeeder::class,
                 LeadAppointmentSeeder::class,
             ]);

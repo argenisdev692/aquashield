@@ -50,5 +50,5 @@ interface AIClientInterface
      *
      * @return array{base64: string, mime: string}
      */
-    public function generateImage(string $prompt, ?string $provider = null, string $size = '1:1', string $quality = 'high'): array;
+    public function generateImage(string $prompt, ?string $provider = null, string $size = '1:1', string $quality = 'high', ?string $model = null, ?int $timeoutSeconds = null): array;
 }

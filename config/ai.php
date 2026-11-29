@@ -22,6 +22,25 @@ return [
     'default_for_embeddings' => 'openai',
     'default_for_reranking' => 'cohere',
     'default_for_classification' => 'typesafe',
+    'default_for_evaluation' => env('AI_EVALUATOR_PROVIDER', 'anthropic'),
+
+    'prompt_cache' => [
+        'enabled' => env('AI_PROMPT_CACHE_ENABLED', true),
+        'log_usage' => env('AI_PROMPT_CACHE_LOG_USAGE', true),
+    ],
+
+    'post' => [
+        'text_provider' => env('POST_AI_TEXT_PROVIDER', 'anthropic'),
+        'text_model' => env('POST_AI_TEXT_MODEL', 'claude-sonnet-5-5'),
+        'evaluation_provider' => env('POST_AI_EVALUATOR_PROVIDER', 'openai'),
+        'evaluation_model' => env('POST_AI_EVALUATOR_MODEL', 'gpt-4o'),
+        'image_provider' => env('POST_AI_IMAGE_PROVIDER', 'openai'),
+        'image_model' => env('POST_AI_IMAGE_MODEL', 'gpt-image-2.6-sunburst'),
+        'image_size' => env('POST_AI_IMAGE_SIZE', '3:2'),
+        'timeout' => (int) env('POST_AI_TIMEOUT', 120),
+        'daily_generations' => (int) env('POST_AI_DAILY_GENERATIONS', 20),
+        'daily_topic_requests' => (int) env('POST_AI_DAILY_TOPICS', 40),
+    ],
 
     /*
     |--------------------------------------------------------------------------

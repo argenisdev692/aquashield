@@ -30,7 +30,10 @@ use Laravel\Passkeys\Passkey;
 use Laravel\Passkeys\PasskeyAuthenticatable;
 use Laravel\Sanctum\HasApiTokens;
 use Laravel\Sanctum\PersonalAccessToken;
+use Modules\Blog\Models\BlogCategory;
 use Modules\CompanyData\Models\CompanyData;
+use Modules\Post\Infrastructure\Persistence\Eloquent\Models\PostAiGenerationEloquentModel;
+use Modules\Post\Infrastructure\Persistence\Eloquent\Models\PostEloquentModel;
 use Modules\Users\Enums\UserStatus;
 use Spatie\OneTimePasswords\Models\Concerns\HasOneTimePasswords;
 use Spatie\OneTimePasswords\Models\OneTimePassword;
@@ -162,6 +165,13 @@ use Spatie\Permission\Traits\HasRoles;
  * @method static Builder<static>|User whereMustChangePassword($value)
  * @method static Builder<static>|User whereStatus($value)
  * @method static Builder<static>|User whereSuspendedAt($value)
+ *
+ * @property-read Collection<int, BlogCategory> $blogCategories
+ * @property-read int|null $blog_categories_count
+ * @property-read Collection<int, PostAiGenerationEloquentModel> $postAiGenerations
+ * @property-read int|null $post_ai_generations_count
+ * @property-read Collection<int, PostEloquentModel> $posts
+ * @property-read int|null $posts_count
  *
  * @mixin \Eloquent
  */
@@ -317,6 +327,36 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function companyData(): HasOne
     {
         return $this->hasOne(CompanyData::class);
+    }
+
+    /**
+     * Blog categories created by this user.
+     *
+     * @return HasMany<BlogCategory, $this>
+     */
+    public function blogCategories(): HasMany
+    {
+        return $this->hasMany(BlogCategory::class, 'user_id');
+    }
+
+    /**
+     * Posts authored by this user.
+     *
+     * @return HasMany<PostEloquentModel, $this>
+     */
+    public function posts(): HasMany
+    {
+        return $this->hasMany(PostEloquentModel::class, 'user_id');
+    }
+
+    /**
+     * AI post generations started by this user.
+     *
+     * @return HasMany<PostAiGenerationEloquentModel, $this>
+     */
+    public function postAiGenerations(): HasMany
+    {
+        return $this->hasMany(PostAiGenerationEloquentModel::class, 'created_by');
     }
 
     /**

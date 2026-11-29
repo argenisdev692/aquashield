@@ -49,7 +49,10 @@
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
-        <env name="CACHE_STORE" value="array"/>
+        <!-- Use the real cache serialization path here: the default SQLite lane
+             uses the array store, which hides cached-object/incomplete-class
+             defects that occur with Redis or the database store. -->
+        <env name="CACHE_STORE" value="database"/>
         <env name="DB_CONNECTION" value="pgsql"/>
         <env name="DB_DATABASE" value="aquashield_test"/>
         <env name="DB_URL" value=""/>
