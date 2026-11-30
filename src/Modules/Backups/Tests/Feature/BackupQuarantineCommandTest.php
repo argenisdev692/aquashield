@@ -7,9 +7,6 @@ use Modules\Backups\Application\Ports\BackupArchiveStore;
 use Modules\Backups\Domain\Exceptions\BackupDestinationUnavailable;
 use Modules\Backups\Tests\Support\FakeBackupArchiveStore;
 use Shared\Domain\Ports\AuditPort;
-use Tests\TestCase;
-
-uses(TestCase::class);
 
 /*
  * Fixtures are relative to `now()`, not fixed dates: the command's decision is

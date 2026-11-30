@@ -7,6 +7,7 @@ namespace Modules\Post\Http\Controllers;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Response as InertiaResponse;
 use InvalidArgumentException;
@@ -16,11 +17,14 @@ use Modules\Post\Application\Commands\CreatePostHandler;
 use Modules\Post\Application\Commands\DeletePostHandler;
 use Modules\Post\Application\Commands\RestorePostHandler;
 use Modules\Post\Application\Commands\UpdatePostHandler;
+use Modules\Post\Application\DTOs\PostAiOptionsData;
+use Modules\Post\Application\DTOs\PostAiProviderOptionData;
 use Modules\Post\Application\DTOs\PostFilterData;
 use Modules\Post\Application\DTOs\PostInputData;
 use Modules\Post\Application\Ports\PostRepositoryPort;
 use Modules\Post\Domain\Exceptions\InvalidPostStateException;
 use Modules\Post\Domain\Exceptions\PostNotFoundException;
+use Modules\Post\Domain\Services\PostContentQualityEvaluator;
 use Modules\Post\Http\Requests\StorePostRequest;
 use Modules\Post\Http\Requests\UpdatePostRequest;
 use Shared\Application\DTOs\BulkUuidsData;
@@ -61,6 +65,7 @@ final readonly class PostController
 
         return inertia('Posts/Create', [
             'categoryOptions' => $this->posts->activeCategories(),
+            'aiOptions' => $this->aiOptions(),
             'returnTo' => $this->returnTo($actor, null),
         ]);
     }
@@ -90,6 +95,7 @@ final readonly class PostController
         return inertia('Posts/Edit', [
             'post' => ['data' => $post],
             'categoryOptions' => $this->posts->activeCategories(),
+            'aiOptions' => $this->aiOptions(),
             'returnTo' => $this->returnTo($actor, $uuid),
         ]);
     }
@@ -206,5 +212,51 @@ final readonly class PostController
     private function summary(int $affected, string $singular, string $plural): string
     {
         return $affected.' '.($affected === 1 ? $singular : $plural).'.';
+    }
+
+    /**
+     * Safe, server-owned AI choices for the studio. Only provider names, pinned
+     * model ids and budget numbers cross the boundary — never credentials or
+     * base URLs.
+     */
+    private function aiOptions(): PostAiOptionsData
+    {
+        $default = (string) config('ai.post.text_provider', 'anthropic');
+        $evaluator = (string) config('ai.post.evaluation_provider', 'openai');
+        $models = config('ai.post.text_models', []);
+        $labels = [
+            'anthropic' => 'Anthropic',
+            'openai' => 'OpenAI',
+            'gemini' => 'Google Gemini',
+        ];
+        $providers = [];
+
+        foreach (is_array($models) ? $models : [] as $value => $model) {
+            $value = (string) $value;
+
+            if ($value === '' || ! is_string($model) || $model === '') {
+                continue;
+            }
+
+            $providers[] = new PostAiProviderOptionData(
+                value: $value,
+                label: ($labels[$value] ?? Str::headline($value)).' · '.$model,
+                model: $model,
+                isDefault: $value === $default,
+                configured: filled(config("ai.providers.{$value}.key")),
+                reservedForEvaluation: $value === $evaluator,
+            );
+        }
+
+        return new PostAiOptionsData(
+            providers: $providers,
+            defaultProvider: $default,
+            imageProvider: (string) config('ai.post.image_provider', 'openai'),
+            imageModel: (string) config('ai.post.image_model', 'gpt-image-2.6-sunburst'),
+            imageSize: (string) config('ai.post.image_size', '3:2'),
+            maxIterations: PostContentQualityEvaluator::MAX_ITERATIONS,
+            dailyGenerations: (int) config('ai.post.daily_generations', 20),
+            dailyTopicRequests: (int) config('ai.post.daily_topic_requests', 40),
+        );
     }
 }

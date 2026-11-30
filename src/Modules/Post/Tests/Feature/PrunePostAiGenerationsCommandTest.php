@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Post\Infrastructure\Persistence\Eloquent\Models\PostAiGenerationEloquentModel;
-use Tests\TestCase;
 
-uses(TestCase::class, RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 it('prunes only terminal AI generations older than the retention window', function (): void {
     $oldCompleted = PostAiGenerationEloquentModel::factory()->completed()->create([

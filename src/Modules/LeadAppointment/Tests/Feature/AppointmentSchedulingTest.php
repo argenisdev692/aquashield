@@ -14,9 +14,8 @@ use Modules\LeadAppointment\Domain\Events\AppointmentRestored;
 use Modules\LeadAppointment\Infrastructure\Persistence\Eloquent\Models\Appointment;
 use Modules\LeadAppointment\Tests\Support\LeadAppointmentFixtures;
 use Shared\Domain\Enums\Permission as PermissionName;
-use Tests\TestCase;
 
-uses(TestCase::class, RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
     LeadAppointmentFixtures::seedPermissions();

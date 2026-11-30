@@ -6,9 +6,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Blog\Models\BlogCategory;
 use Modules\Post\Domain\Enums\PostStatus;
 use Modules\Post\Infrastructure\Persistence\Eloquent\Models\PostEloquentModel;
-use Tests\TestCase;
 
-uses(TestCase::class, RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 it('publishes only scheduled posts whose time is due', function (): void {
     $category = BlogCategory::factory()->create();

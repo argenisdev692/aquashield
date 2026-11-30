@@ -59,14 +59,14 @@ final readonly class LaravelAiPostAssistantAdapter implements PostContentGenerat
                     "{$niche} authoritative guidance past 30 days",
                 ]);
                 $prompt = $this->buildTopicsPrompt($data, $category, $company, $research);
-                $provider = (string) config('ai.post.text_provider', 'anthropic');
+                $provider = $data->provider ?? (string) config('ai.post.text_provider', 'anthropic');
 
                 try {
                     $response = $this->ai->generateStructured(
                         SuggestPostTopicsAgent::class,
                         $prompt,
                         $provider,
-                        (string) config('ai.post.text_model', 'claude-sonnet-5-5'),
+                        $this->modelFor($provider),
                         (int) config('ai.post.timeout', 120),
                     );
                 } catch (CircuitBreakerOpenException $exception) {
@@ -393,5 +393,21 @@ final readonly class LaravelAiPostAssistantAdapter implements PostContentGenerat
     private function cacheKey(string $operation, array $payload): string
     {
         return 'post:ai:v2:'.$operation.':'.md5(json_encode($payload, JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * Model ids are pinned per provider in `ai.post.text_models` so a provider
+     * switch never sends an Anthropic model name to OpenAI (or the reverse).
+     */
+    private function modelFor(string $provider): string
+    {
+        $models = config('ai.post.text_models', []);
+        $model = is_array($models) ? ($models[$provider] ?? null) : null;
+
+        if (is_string($model) && $model !== '') {
+            return $model;
+        }
+
+        return (string) config('ai.post.text_model', 'claude-sonnet-5-5');
     }
 }

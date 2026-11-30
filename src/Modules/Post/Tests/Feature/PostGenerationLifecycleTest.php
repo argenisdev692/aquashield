@@ -23,9 +23,8 @@ use Modules\Post\Infrastructure\Persistence\Eloquent\Models\PostAiGenerationEloq
 use Modules\Post\Infrastructure\Queue\GeneratePostContentJob;
 use Modules\Post\Tests\Support\PostTestFixtures;
 use Shared\Domain\Enums\Permission;
-use Tests\TestCase;
 
-uses(TestCase::class, RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
     $this->admin = PostTestFixtures::superAdmin();

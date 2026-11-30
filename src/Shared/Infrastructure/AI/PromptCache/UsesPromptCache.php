@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace Shared\Infrastructure\AI\PromptCache;
 
 use Laravel\Ai\Enums\Lab;
+use Stringable;
 
 trait UsesPromptCache
 {
+    abstract public function instructions(): Stringable|string;
+
     /**
      * @return array<string, mixed>
      */
@@ -27,6 +30,22 @@ trait UsesPromptCache
 
         if (strtolower($providerName) === Lab::Anthropic->value) {
             $system = [];
+
+            /*
+             * Anthropic's `system` option REPLACES the SDK-provided system
+             * prompt. The agent instructions must therefore travel as the
+             * first cached block; otherwise the model loses its persona and
+             * output contract the moment prompt caching is enabled.
+             */
+            $instructions = trim((string) $this->instructions());
+
+            if ($instructions !== '') {
+                $system[] = [
+                    'type' => 'text',
+                    'text' => $instructions,
+                    'cache_control' => ['type' => 'ephemeral', 'ttl' => '1h'],
+                ];
+            }
 
             foreach ($prompt->nonEmptyLayers() as $layer) {
                 $system[] = [

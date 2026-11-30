@@ -21,6 +21,11 @@ beforeEach(function (): void {
     $this->agent = new class implements HasProviderOptions
     {
         use UsesPromptCache;
+
+        public function instructions(): string
+        {
+            return 'Agent instructions';
+        }
     };
 
     $this->prompt = new CacheablePrompt(
@@ -49,11 +54,16 @@ it('returns no options when prompt caching is disabled', function (): void {
     expect($this->agent->providerOptions(Lab::Anthropic))->toBe([]);
 });
 
-it('builds Anthropic system blocks from non-empty prompt layers', function (Lab|string $provider): void {
+it('builds the instructions and non-empty prompt layers as Anthropic system blocks', function (Lab|string $provider): void {
     $this->scope->set($this->prompt);
 
     expect($this->agent->providerOptions($provider))->toBe([
         'system' => [
+            [
+                'type' => 'text',
+                'text' => 'Agent instructions',
+                'cache_control' => ['type' => 'ephemeral', 'ttl' => '1h'],
+            ],
             [
                 'type' => 'text',
                 'text' => 'Stable instructions',

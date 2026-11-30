@@ -10,9 +10,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Blog\Models\BlogCategory;
 use Ramsey\Uuid\Uuid as RamseyUuid;
 use Shared\Domain\Enums\Role as RoleName;
-use Tests\TestCase;
 
-uses(TestCase::class, RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 function blogCategorySuperAdmin(): User
 {

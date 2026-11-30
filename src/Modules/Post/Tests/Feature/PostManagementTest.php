@@ -8,12 +8,14 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Modules\Blog\Models\BlogCategory;
+use Modules\Post\Application\DTOs\GeneratedPostContentData;
+use Modules\Post\Domain\Enums\PostImageMode;
 use Modules\Post\Domain\Enums\PostStatus;
+use Modules\Post\Infrastructure\Persistence\Eloquent\Models\PostAiGenerationEloquentModel;
 use Modules\Post\Infrastructure\Persistence\Eloquent\Models\PostEloquentModel;
 use Modules\Post\Tests\Support\PostTestFixtures;
-use Tests\TestCase;
 
-uses(TestCase::class, RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
     $this->admin = PostTestFixtures::superAdmin();
@@ -219,6 +221,63 @@ it('rejects an arbitrary cover object key', function (): void {
         'status' => 'draft',
         'cover_image_path' => 'company/private/logo.webp',
     ])->assertUnprocessable();
+});
+
+it('lets a reviewer drop the generated cover while keeping the AI metadata', function (): void {
+    Sanctum::actingAs($this->admin);
+
+    $result = new GeneratedPostContentData(
+        title: 'Generated title',
+        content: '<p>Generated body</p>',
+        excerpt: 'Generated excerpt',
+        metaTitle: 'Generated SEO title',
+        metaDescription: 'Generated SEO description',
+        metaKeywords: 'water, mitigation',
+        imageMode: PostImageMode::Full,
+        coverImagePath: 'posts/ai/generation/cover.webp',
+        coverImageUrl: 'https://example.com/cover.webp',
+        imagePrompts: ['background' => 'background', 'content' => 'content'],
+        provider: 'anthropic',
+        seoScore: 90,
+        eeatScore: 88,
+        viralityScore: 70,
+        roiScore: 75,
+        humanWritingIndex: 85,
+        aiDetectionRisk: 12,
+        allScoresPass: true,
+        iterationsRequired: 2,
+        qualityWarning: false,
+        qualityWarningMessage: null,
+        overallScoreAvg: 82,
+        scores: ['seo_score' => 90],
+        eeatAnalysis: [
+            'experience_signals' => [],
+            'expertise_signals' => [],
+            'authoritativeness_signals' => [],
+            'trustworthiness_signals' => [],
+        ],
+        optimizationSuggestions: [],
+        seoAnalysis: ['primary_keyword' => 'water', 'lsi_keywords' => []],
+        evaluatorProvider: 'openai',
+    );
+
+    $generation = PostAiGenerationEloquentModel::factory()->completed()->create([
+        'created_by' => $this->admin->id,
+        'result' => $result->toArray(),
+    ]);
+
+    $response = $this->postJson('/api/posts', [
+        'title' => 'Generated title',
+        'content' => '<p>Generated body</p>',
+        'category_uuid' => $this->category->uuid,
+        'status' => 'draft',
+        'generation_uuid' => $generation->uuid,
+        'remove_cover' => true,
+    ])->assertCreated();
+
+    expect($response->json('data.cover_image_url'))->toBeNull()
+        ->and($response->json('data.is_ai_generated'))->toBeTrue()
+        ->and($response->json('data.ai_provider'))->toBe('anthropic');
 });
 
 it('lists trashed posts through an explicit filter and rejects suspended as a post status', function (): void {

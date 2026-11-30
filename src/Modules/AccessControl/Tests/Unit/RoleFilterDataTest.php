@@ -5,9 +5,6 @@ declare(strict_types=1);
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Modules\AccessControl\Data\RoleFilterData;
-use Tests\TestCase;
-
-uses(TestCase::class);
 
 it('parses the role list contract', function (): void {
     $request = Request::create('/roles', 'GET', [

@@ -7,9 +7,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\LeadAppointment\Application\Dtos\AppointmentData;
 use Modules\LeadAppointment\Application\Dtos\LeadData;
 use Modules\LeadAppointment\Infrastructure\Mail\AppointmentOfficeEvent;
-use Tests\TestCase;
 
-uses(TestCase::class, RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 function emailLead(): LeadData
 {

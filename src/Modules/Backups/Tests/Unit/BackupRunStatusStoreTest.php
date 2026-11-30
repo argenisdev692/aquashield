@@ -5,9 +5,6 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Cache;
 use Modules\Backups\Domain\Enums\BackupRunStatus;
 use Modules\Backups\Infrastructure\Support\CacheBackupRunStatusStore;
-use Tests\TestCase;
-
-uses(TestCase::class);
 
 beforeEach(fn () => Cache::flush());
 afterEach(fn () => Cache::flush());

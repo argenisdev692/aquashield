@@ -42,6 +42,12 @@ export interface JsonRequestOptions {
     method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
     body?: unknown;
     signal?: AbortSignal;
+    /**
+     * Per-call bound for a known-slow endpoint (AI research, for example).
+     * Defaults to `DEFAULT_REQUEST_TIMEOUT_MS`; the outer bound is never
+     * removed, only widened for a call whose server timeout is documented.
+     */
+    timeoutMs?: number;
 }
 
 /**
@@ -105,7 +111,7 @@ export async function requestJson(
         headers['Content-Type'] = 'application/json';
     }
 
-    const timeout = AbortSignal.timeout(DEFAULT_REQUEST_TIMEOUT_MS);
+    const timeout = AbortSignal.timeout(options.timeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS);
     const signal =
         options.signal === undefined ? timeout : AbortSignal.any([options.signal, timeout]);
 

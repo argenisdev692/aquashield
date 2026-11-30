@@ -7,9 +7,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\LeadAppointment\Application\Ports\LeadReader;
 use Modules\LeadAppointment\Tests\Support\LeadAppointmentFixtures;
 use Spatie\Activitylog\Models\Activity;
-use Tests\TestCase;
 
-uses(TestCase::class, RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
     LeadAppointmentFixtures::seedPermissions();

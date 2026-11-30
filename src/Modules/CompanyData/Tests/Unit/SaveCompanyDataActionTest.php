@@ -9,9 +9,8 @@ use Modules\CompanyData\Actions\SaveCompanyDataAction;
 use Modules\CompanyData\Data\SaveCompanyDataData;
 use Modules\CompanyData\Models\CompanyData;
 use Symfony\Component\HttpKernel\Exception\HttpException;
-use Tests\TestCase;
 
-uses(TestCase::class, RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 it('updates the provisioned singleton in place', function (): void {
     $user = User::factory()->create();

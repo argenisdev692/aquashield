@@ -24,6 +24,14 @@ return [
     'default_for_classification' => 'typesafe',
     'default_for_evaluation' => env('AI_EVALUATOR_PROVIDER', 'anthropic'),
 
+    /*
+     * Ordered fallback for text generation. The caller's preferred provider is
+     * always tried first; this list is only the fallback. Keep the provider
+     * model ids explicit in `providers.*.models` so a package update cannot
+     * silently change the model in production.
+     */
+    'failover_order' => env('AI_FAILOVER_ORDER', 'openai,anthropic,gemini'),
+
     'prompt_cache' => [
         'enabled' => env('AI_PROMPT_CACHE_ENABLED', true),
         'log_usage' => env('AI_PROMPT_CACHE_LOG_USAGE', true),
@@ -32,6 +40,18 @@ return [
     'post' => [
         'text_provider' => env('POST_AI_TEXT_PROVIDER', 'anthropic'),
         'text_model' => env('POST_AI_TEXT_MODEL', 'claude-sonnet-5-5'),
+        /*
+         * Selectable writing providers. Each entry pins the model id for that
+         * provider so a staff choice can never send an Anthropic model name to
+         * OpenAI (or the reverse). Only these keys are accepted by the AI
+         * endpoints; the evaluator provider below stays reserved for the
+         * independent quality review and cannot be selected as the writer.
+         */
+        'text_models' => [
+            'anthropic' => env('POST_AI_ANTHROPIC_MODEL', env('ANTHROPIC_TEXT_MODEL', 'claude-sonnet-5-5')),
+            'openai' => env('POST_AI_OPENAI_MODEL', env('OPENAI_TEXT_MODEL', 'gpt-4o')),
+            'gemini' => env('POST_AI_GEMINI_MODEL', env('GEMINI_TEXT_MODEL', 'gemini-2.5-pro')),
+        ],
         'evaluation_provider' => env('POST_AI_EVALUATOR_PROVIDER', 'openai'),
         'evaluation_model' => env('POST_AI_EVALUATOR_MODEL', 'gpt-4o'),
         'image_provider' => env('POST_AI_IMAGE_PROVIDER', 'openai'),
@@ -40,6 +60,24 @@ return [
         'timeout' => (int) env('POST_AI_TIMEOUT', 120),
         'daily_generations' => (int) env('POST_AI_DAILY_GENERATIONS', 20),
         'daily_topic_requests' => (int) env('POST_AI_DAILY_TOPICS', 40),
+    ],
+
+    'social_media' => [
+        /*
+         * Model ids are pinned per provider because the failover loop may run
+         * the same prompt on a different provider. `evaluator_model` belongs to
+         * `ai.default_for_evaluation`; set AI_EVALUATOR_PROVIDER to a provider
+         * different from the writer for a genuinely independent judge.
+         */
+        'text_models' => [
+            'anthropic' => env('SOCIAL_MEDIA_AI_ANTHROPIC_MODEL') ?: (env('ANTHROPIC_TEXT_MODEL') ?: 'claude-sonnet-5-5'),
+            'openai' => env('SOCIAL_MEDIA_AI_OPENAI_MODEL') ?: (env('OPENAI_TEXT_MODEL') ?: 'gpt-4o'),
+            'gemini' => env('SOCIAL_MEDIA_AI_GEMINI_MODEL') ?: (env('GEMINI_TEXT_MODEL') ?: 'gemini-2.5-pro'),
+        ],
+        'evaluator_model' => env('SOCIAL_MEDIA_AI_EVALUATOR_MODEL') ?: (env('ANTHROPIC_TEXT_MODEL') ?: 'claude-sonnet-5-5'),
+        'timeout' => (int) env('SOCIAL_MEDIA_AI_TIMEOUT', 120),
+        'daily_generations' => (int) env('SOCIAL_MEDIA_AI_DAILY_GENERATIONS', 20),
+        'daily_topic_requests' => (int) env('SOCIAL_MEDIA_AI_DAILY_TOPICS', 40),
     ],
 
     /*
@@ -77,6 +115,9 @@ return [
             'driver' => 'anthropic',
             'key' => env('ANTHROPIC_API_KEY'),
             'url' => env('ANTHROPIC_URL', 'https://api.anthropic.com/v1'),
+            'models' => [
+                'text' => ['default' => env('ANTHROPIC_TEXT_MODEL') ?: 'claude-sonnet-5-5'],
+            ],
         ],
 
         'azure' => [
@@ -125,6 +166,9 @@ return [
             'driver' => 'gemini',
             'key' => env('GEMINI_API_KEY'),
             'url' => env('GEMINI_URL', 'https://generativelanguage.googleapis.com/v1beta/'),
+            'models' => [
+                'text' => ['default' => env('GEMINI_TEXT_MODEL') ?: 'gemini-2.5-pro'],
+            ],
         ],
 
         'groq' => [
@@ -153,6 +197,9 @@ return [
             'key' => env('OPENAI_API_KEY'),
             'url' => env('OPENAI_URL', 'https://api.openai.com/v1'),
             'store' => env('OPENAI_STORE', true),
+            'models' => [
+                'text' => ['default' => env('OPENAI_TEXT_MODEL') ?: 'gpt-4o'],
+            ],
         ],
 
         'openai-compatible' => [

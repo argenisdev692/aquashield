@@ -38,7 +38,7 @@ final readonly class SimpleExcelExportAdapter implements ExportPort
 
             try {
                 foreach ($rows as $row) {
-                    $writer->addRow($row);
+                    $writer->addRow($this->escapeFormulaRow($row));
                 }
             } finally {
                 $writer->close();
@@ -58,6 +58,27 @@ final readonly class SimpleExcelExportAdapter implements ExportPort
         string $orientation = 'landscape',
     ): Response {
         return $this->pdf->render($this->withTimestamp($filename), $view, $data, $paper, $orientation);
+    }
+
+    /**
+     * CSV/XLSX formula injection: a cell beginning with `=`, `+`, `-`, `@`,
+     * TAB or CR is executed by Excel/Sheets. Prefixing an apostrophe forces
+     * the cell to text without changing the visible value.
+     *
+     * @param array<string, mixed> $row
+     * @return array<string, mixed>
+     */
+    private function escapeFormulaRow(array $row): array
+    {
+        $safe = [];
+
+        foreach ($row as $key => $value) {
+            $safe[$key] = is_string($value) && preg_match('/^[=+\-@\t\r]/', $value) === 1
+                ? "'".$value
+                : $value;
+        }
+
+        return $safe;
     }
 
     /**

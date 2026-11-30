@@ -9,9 +9,8 @@ use Illuminate\Support\Str;
 use Modules\Users\Jobs\SendUserInvitationJob;
 use Modules\Users\Tests\Support\UserTestFixtures;
 use Spatie\Permission\PermissionRegistrar;
-use Tests\TestCase;
 
-uses(TestCase::class, RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
     UserTestFixtures::seedPermissions();

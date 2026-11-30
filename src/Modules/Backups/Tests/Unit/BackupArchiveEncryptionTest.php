@@ -3,9 +3,6 @@
 declare(strict_types=1);
 
 use Modules\Backups\Infrastructure\Support\BackupArchiveEncryption;
-use Tests\TestCase;
-
-uses(TestCase::class);
 
 it('treats a missing or blank password as unconfigured', function (): void {
     config(['backup.backup.password' => null]);

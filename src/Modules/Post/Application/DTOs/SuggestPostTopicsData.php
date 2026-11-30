@@ -14,5 +14,6 @@ final class SuggestPostTopicsData extends Data
     public function __construct(
         public string $categoryUuid,
         public ?string $topic = null,
+        public ?string $provider = null,
     ) {}
 }

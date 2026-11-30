@@ -7,10 +7,10 @@ use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\ThrottleAuthRoutes;
 use Illuminate\Foundation\Application;
-use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Session\Middleware\AuthenticateSession;
 use Modules\Backups\Domain\Exceptions\BackupDestinationUnavailable;
 use Modules\LeadAppointment\Domain\Exceptions\AppointmentNotFoundException;
 use Modules\LeadAppointment\Domain\Exceptions\AvailabilityConflictException;
@@ -22,6 +22,9 @@ use Modules\LeadAppointment\Domain\Exceptions\LeadNotFoundException;
 use Modules\LeadAppointment\Domain\Exceptions\LeadRestoreConflictException;
 use Modules\LeadAppointment\Domain\Exceptions\PastDateSchedulingException;
 use Modules\LeadAppointment\Domain\Exceptions\SlotUnavailableException;
+use Modules\SocialMedia\Domain\Exceptions\SocialMediaContentNotFoundException;
+use Modules\SocialMedia\Domain\Exceptions\InvalidSocialMediaStatusTransitionException;
+use Modules\SocialMedia\Domain\Exceptions\SocialMediaPlatformNotFoundException;
 use Shared\Infrastructure\Http\Middleware\AssignRequestId;
 use Shared\Infrastructure\Http\Middleware\SecurityHeaders;
 use Spatie\Permission\Middleware\PermissionMiddleware;
@@ -104,6 +107,36 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             return response()->json(['message' => $exception->getMessage()], 404);
+        });
+
+        // A missing or unpublished social media package is a 404 for both
+        // surfaces; the public API must not distinguish "not published" from
+        // "never existed".
+        $exceptions->render(function (SocialMediaContentNotFoundException $exception, Request $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json(['message' => $exception->getMessage()], 404);
+            }
+
+            abort(404, $exception->getMessage());
+        });
+
+        $exceptions->render(function (SocialMediaPlatformNotFoundException $exception, Request $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json(['message' => $exception->getMessage()], 404);
+            }
+
+            abort(404, $exception->getMessage());
+        });
+
+        $exceptions->render(function (InvalidSocialMediaStatusTransitionException $exception, Request $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json([
+                    'message' => $exception->getMessage(),
+                    'errors' => ['status' => [$exception->getMessage()]],
+                ], 422);
+            }
+
+            return back()->withErrors(['status' => $exception->getMessage()]);
         });
 
         $exceptions->render(function (SlotUnavailableException|PastDateSchedulingException|CapacityExceededException|InvalidStatusTransitionException|InvalidSchedulingTimezoneException|AvailabilityConflictException|LeadHasAppointmentsException|LeadRestoreConflictException $exception, Request $request) {

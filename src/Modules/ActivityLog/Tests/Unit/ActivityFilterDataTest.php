@@ -5,9 +5,6 @@ declare(strict_types=1);
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Modules\ActivityLog\Data\ActivityFilterData;
-use Tests\TestCase;
-
-uses(TestCase::class);
 
 it('defaults to the newest-first first page', function (): void {
     $filters = ActivityFilterData::fromRequest(Request::create('/activity', 'GET'));

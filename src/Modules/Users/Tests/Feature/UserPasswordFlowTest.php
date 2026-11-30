@@ -16,9 +16,8 @@ use Modules\Users\Jobs\SendEmailVerificationJob;
 use Modules\Users\Jobs\SendPasswordResetLinkJob;
 use Modules\Users\Jobs\SendUserInvitationJob;
 use Modules\Users\Tests\Support\UserTestFixtures;
-use Tests\TestCase;
 
-uses(TestCase::class, RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
     UserTestFixtures::seedPermissions();

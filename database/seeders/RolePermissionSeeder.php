@@ -65,6 +65,7 @@ class RolePermissionSeeder extends Seeder
         'APPOINTMENT',
         'BLOG_CATEGORY',
         'POST',
+        'SOCIAL_MEDIA',
         'SEO',
         'CALL_RECORD',
         'MODEL_AI',
@@ -160,6 +161,7 @@ class RolePermissionSeeder extends Seeder
         'LEAD',
         'AVAILABILITY_RULE',
         'AVAILABILITY_EXCEPTION',
+        'SOCIAL_MEDIA',
     ];
 
     /**
@@ -181,6 +183,15 @@ class RolePermissionSeeder extends Seeder
      * @var list<string>
      */
     private const array USER_ACCESS_ACTIONS = ['ASSIGN_ROLES', 'ASSIGN_PERMISSIONS'];
+
+    /**
+     * Publishing AI-born social media content is a deliberate action,
+     * separate from UPDATE_SOCIAL_MEDIA (editing the draft). Keeping it in
+     * its own action prevents an editor from bypassing human confirmation.
+     *
+     * @var list<string>
+     */
+    private const array SOCIAL_MEDIA_PUBLISH_ACTIONS = ['PUBLISH'];
 
     /**
      * Read-only modules (immutable audit logs).
@@ -277,6 +288,7 @@ class RolePermissionSeeder extends Seeder
             ...$this->matrix(self::MODULES, self::MODULES_ACTIONS),
             ...$this->matrix(self::SINGLETON_MODULES, self::SINGLETON_ACTIONS),
             ...$this->matrix(['USER'], self::USER_ACCESS_ACTIONS),
+            ...$this->matrix(['SOCIAL_MEDIA'], self::SOCIAL_MEDIA_PUBLISH_ACTIONS),
             ...$this->matrix(self::READ_ONLY_MODULES, self::READ_ONLY_ACTIONS),
             ...$this->matrix(['BACKUPS'], self::BACKUP_ACTIONS),
             ...$this->matrix(self::SYSTEM_MONITORING_MODULES, self::SYSTEM_MONITORING_ACTIONS),
@@ -368,6 +380,7 @@ class RolePermissionSeeder extends Seeder
     {
         $names = [
             ...$this->matrix(self::ADMIN_MODULES, self::MODULES_ACTIONS),
+            ...$this->matrix(['SOCIAL_MEDIA'], self::SOCIAL_MEDIA_PUBLISH_ACTIONS),
             ...$this->matrix(['USER'], ['VIEW_ANY', 'VIEW']),
             // Least privilege for the operational panels: ADMIN can inspect and
             // export backup metadata and the audit trail, but cannot download a

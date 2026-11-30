@@ -6,9 +6,6 @@ use Modules\LeadAppointment\Application\Dtos\AppointmentFilterData;
 use Modules\LeadAppointment\Application\Dtos\LeadFilterData;
 use Modules\LeadAppointment\Infrastructure\Persistence\Eloquent\Models\Appointment;
 use Modules\LeadAppointment\Infrastructure\Persistence\Eloquent\Models\Lead;
-use Tests\TestCase;
-
-uses(TestCase::class);
 
 /*
  * The controllers validate `sort_field` with an `in:` rule, so these DTOs cannot

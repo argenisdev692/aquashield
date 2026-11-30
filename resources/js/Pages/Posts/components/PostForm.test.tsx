@@ -31,6 +31,62 @@ vi.mock('@/lib/leave-guard', () => ({
         cancelLeave: vi.fn<() => void>(),
     }),
 }));
+vi.mock('@/Modules/Post/components/PostAiStudio', () => ({
+    default: ({
+        onApply,
+    }: {
+        onApply: (
+            draft: Modules.Post.Application.DTOs.GeneratedPostContentData,
+            uuid: string,
+        ) => void;
+    }) => (
+        <button
+            type="button"
+            onClick={() =>
+                onApply(
+                    {
+                        title: 'AI title',
+                        content: '<p>AI body</p>',
+                        excerpt: 'AI excerpt',
+                        meta_title: 'AI SEO title',
+                        meta_description: 'AI SEO description',
+                        meta_keywords: 'ai, post',
+                        image_mode: 'full',
+                        cover_image_path: 'posts/ai/generation/cover.webp',
+                        cover_image_url: 'https://example.com/ai-cover.webp',
+                        image_prompts: { background: 'bg', content: 'content' },
+                        provider: 'anthropic',
+                        seo_score: 90,
+                        eeat_score: 88,
+                        virality_score: 70,
+                        roi_score: 75,
+                        human_writing_index: 85,
+                        ai_detection_risk: 12,
+                        all_scores_pass: true,
+                        iterations_required: 2,
+                        quality_warning: false,
+                        quality_warning_message: null,
+                        overall_score_avg: 82,
+                        scores: { seo_score: 90 },
+                        eeat_analysis: {
+                            experience_signals: [],
+                            expertise_signals: [],
+                            authoritativeness_signals: [],
+                            trustworthiness_signals: [],
+                        },
+                        optimization_suggestions: [],
+                        seo_analysis: { primary_keyword: 'water', lsi_keywords: [] },
+                        evaluator_provider: 'openai',
+                        image_error: null,
+                    },
+                    '0192f0c0-0000-7000-8000-0000000000aa',
+                )
+            }
+        >
+            Apply AI draft
+        </button>
+    ),
+}));
 vi.mock('@/Components/DataTable', () => ({
     CrudDialog: ({
         open,
@@ -210,6 +266,26 @@ const categoryOptions: Modules.Post.Application.DTOs.PostCategoryData[] = [
     },
 ];
 
+const aiOptions: Modules.Post.Application.DTOs.PostAiOptionsData = {
+    providers: [
+        {
+            value: 'anthropic',
+            label: 'Anthropic · claude-test',
+            model: 'claude-test',
+            is_default: true,
+            configured: true,
+            reserved_for_evaluation: false,
+        },
+    ],
+    default_provider: 'anthropic',
+    image_provider: 'openai',
+    image_model: 'gpt-image-test',
+    image_size: '3:2',
+    max_iterations: 5,
+    daily_generations: 20,
+    daily_topic_requests: 40,
+};
+
 const post: Modules.Post.Application.DTOs.PostData = {
     uuid: '0192f0c0-0000-7000-8000-000000000002',
     title: 'Existing post',
@@ -247,6 +323,7 @@ const emptyValues = (): PostFormValues => ({
     scheduled_at: null,
     cover_image: null,
     remove_cover: false,
+    generation_uuid: null,
 });
 
 beforeEach(() => {
@@ -278,7 +355,9 @@ afterEach(cleanup);
 
 describe('PostForm', () => {
     it('posts the create form through Inertia', () => {
-        const { container } = render(<PostForm categoryOptions={categoryOptions} />);
+        const { container } = render(
+            <PostForm aiOptions={aiOptions} categoryOptions={categoryOptions} />,
+        );
 
         fireEvent.submit(container.querySelector('form') as HTMLFormElement);
 
@@ -316,7 +395,9 @@ describe('PostForm', () => {
     });
 
     it('maps an existing post into the edit form and puts to its UUID route', () => {
-        const { container } = render(<PostForm categoryOptions={categoryOptions} post={post} />);
+        const { container } = render(
+            <PostForm aiOptions={aiOptions} categoryOptions={categoryOptions} post={post} />,
+        );
 
         expect(useZodFormMock).toHaveBeenCalledWith(
             expect.objectContaining({
@@ -337,7 +418,7 @@ describe('PostForm', () => {
     });
 
     it('serializes editor updates into the top-level content field', () => {
-        render(<PostForm categoryOptions={categoryOptions} />);
+        render(<PostForm aiOptions={aiOptions} categoryOptions={categoryOptions} />);
 
         fireEvent.change(screen.getByLabelText('Content'), {
             target: { value: '<h2>Updated</h2><p>Body</p>' },
@@ -347,23 +428,25 @@ describe('PostForm', () => {
     });
 
     it('reveals the schedule field only for scheduled posts', () => {
-        const { rerender } = render(<PostForm categoryOptions={categoryOptions} />);
+        const { rerender } = render(
+            <PostForm aiOptions={aiOptions} categoryOptions={categoryOptions} />,
+        );
 
         fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'scheduled' } });
-        rerender(<PostForm categoryOptions={categoryOptions} />);
+        rerender(<PostForm aiOptions={aiOptions} categoryOptions={categoryOptions} />);
 
         expect(setFields).toHaveBeenCalledWith({ status: 'scheduled', scheduled_at: null });
         expect(screen.getByLabelText('Publication date')).toBeTruthy();
 
         fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'draft' } });
-        rerender(<PostForm categoryOptions={categoryOptions} />);
+        rerender(<PostForm aiOptions={aiOptions} categoryOptions={categoryOptions} />);
 
         expect(setFields).toHaveBeenLastCalledWith({ status: 'draft', scheduled_at: null });
         expect(screen.queryByLabelText('Publication date')).toBeNull();
     });
 
     it('passes a selected cover to the single form-state owner', () => {
-        render(<PostForm categoryOptions={categoryOptions} />);
+        render(<PostForm aiOptions={aiOptions} categoryOptions={categoryOptions} />);
         const file = new File(['image'], 'cover.png', { type: 'image/png' });
 
         fireEvent.change(screen.getByLabelText('Cover image'), { target: { files: [file] } });
@@ -374,35 +457,65 @@ describe('PostForm', () => {
     it('supports removing an existing cover and undoing before save', () => {
         const coveredPost = { ...post, cover_image_url: 'https://example.com/cover.webp' };
         const { rerender } = render(
-            <PostForm categoryOptions={categoryOptions} post={coveredPost} />,
+            <PostForm aiOptions={aiOptions} categoryOptions={categoryOptions} post={coveredPost} />,
         );
 
         fireEvent.click(screen.getByRole('button', { name: 'Remove cover' }));
-        rerender(<PostForm categoryOptions={categoryOptions} post={coveredPost} />);
+        rerender(
+            <PostForm aiOptions={aiOptions} categoryOptions={categoryOptions} post={coveredPost} />,
+        );
 
         expect(screen.getByText('Cover will be removed when saved.')).toBeTruthy();
         expect(document.activeElement).toBe(screen.getByRole('status'));
         fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
-        rerender(<PostForm categoryOptions={categoryOptions} post={coveredPost} />);
+        rerender(
+            <PostForm aiOptions={aiOptions} categoryOptions={categoryOptions} post={coveredPost} />,
+        );
 
         expect(screen.queryByText('Cover will be removed when saved.')).toBeNull();
         expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Remove cover' }));
     });
 
     it('returns focus to the cover preview when a selected image is discarded', () => {
-        const { rerender } = render(<PostForm categoryOptions={categoryOptions} />);
+        const { rerender } = render(
+            <PostForm aiOptions={aiOptions} categoryOptions={categoryOptions} />,
+        );
         const file = new File(['image'], 'cover.png', { type: 'image/png' });
 
         fireEvent.change(screen.getByLabelText('Cover image'), { target: { files: [file] } });
-        rerender(<PostForm categoryOptions={categoryOptions} />);
+        rerender(<PostForm aiOptions={aiOptions} categoryOptions={categoryOptions} />);
         fireEvent.click(screen.getByRole('button', { name: 'Remove selected image' }));
-        rerender(<PostForm categoryOptions={categoryOptions} />);
+        rerender(<PostForm aiOptions={aiOptions} categoryOptions={categoryOptions} />);
 
         expect(document.activeElement).toBe(screen.getByRole('group', { name: 'Cover preview' }));
     });
 
+    it('copies an applied AI draft and keeps its generation reference', () => {
+        render(<PostForm aiOptions={aiOptions} categoryOptions={categoryOptions} />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Apply AI draft' }));
+
+        expect(setFields).toHaveBeenCalledWith(
+            expect.objectContaining({
+                title: 'AI title',
+                content: '<p>AI body</p>',
+                excerpt: 'AI excerpt',
+                meta_title: 'AI SEO title',
+                meta_description: 'AI SEO description',
+                meta_keywords: 'ai, post',
+                generation_uuid: '0192f0c0-0000-7000-8000-0000000000aa',
+                cover_image: null,
+                remove_cover: false,
+            }),
+        );
+        expect(screen.getByAltText('AI title cover')).toHaveProperty(
+            'src',
+            'https://example.com/ai-cover.webp',
+        );
+    });
+
     it('returns to the list after cancelling a create', () => {
-        render(<PostForm categoryOptions={categoryOptions} />);
+        render(<PostForm aiOptions={aiOptions} categoryOptions={categoryOptions} />);
 
         fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
@@ -425,10 +538,20 @@ describe('PostForm', () => {
         };
 
         const { rerender } = render(
-            <PostForm categoryOptions={categoryOptions} post={suspendedPost} />,
+            <PostForm
+                aiOptions={aiOptions}
+                categoryOptions={categoryOptions}
+                post={suspendedPost}
+            />,
         );
 
-        rerender(<PostForm categoryOptions={categoryOptions} post={suspendedPost} />);
+        rerender(
+            <PostForm
+                aiOptions={aiOptions}
+                categoryOptions={categoryOptions}
+                post={suspendedPost}
+            />,
+        );
 
         // The stored value stays visible and is marked, instead of the select
         // showing the placeholder for a field that is not actually empty.
@@ -448,11 +571,21 @@ describe('PostForm', () => {
         form.data = { ...emptyValues(), title: post.title, status: 'published' };
 
         const { container, rerender } = render(
-            <PostForm categoryOptions={categoryOptions} post={publishedPost} />,
+            <PostForm
+                aiOptions={aiOptions}
+                categoryOptions={categoryOptions}
+                post={publishedPost}
+            />,
         );
 
         fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'draft' } });
-        rerender(<PostForm categoryOptions={categoryOptions} post={publishedPost} />);
+        rerender(
+            <PostForm
+                aiOptions={aiOptions}
+                categoryOptions={categoryOptions}
+                post={publishedPost}
+            />,
+        );
         fireEvent.submit(container.querySelector('form') as HTMLFormElement);
 
         expect(form.put).not.toHaveBeenCalled();

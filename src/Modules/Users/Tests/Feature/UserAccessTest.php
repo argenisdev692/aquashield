@@ -7,9 +7,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Modules\Users\Tests\Support\UserTestFixtures;
 use Spatie\Permission\PermissionRegistrar;
-use Tests\TestCase;
 
-uses(TestCase::class, RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
     UserTestFixtures::seedPermissions();

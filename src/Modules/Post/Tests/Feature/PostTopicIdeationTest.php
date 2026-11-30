@@ -14,9 +14,8 @@ use Modules\Post\Infrastructure\Ai\LaravelAiPostAssistantAdapter;
 use Shared\Infrastructure\AI\AIClientInterface;
 use Shared\Infrastructure\Research\FirecrawlClientInterface;
 use Shared\Infrastructure\Research\TavilyClientInterface;
-use Tests\TestCase;
 
-uses(TestCase::class, RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 it('uses Tavily for discovery and Firecrawl for full page topic research', function (): void {
     $category = BlogCategory::factory()->create(['blog_category_name' => 'Roofing']);

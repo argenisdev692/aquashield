@@ -8,9 +8,8 @@ use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\CompanyData\Models\CompanyData;
 use Shared\Domain\Enums\Role as RoleName;
-use Tests\TestCase;
 
-uses(TestCase::class, RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 it('creates the singleton when the configured owner exists', function (): void {
     config(['seed.company_owner_email' => 'owner@aquashield.test']);

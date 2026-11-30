@@ -7,9 +7,6 @@ use Modules\Backups\Application\Actions\RestoreBackupsAction;
 use Modules\Backups\Application\Ports\BackupArchiveStore;
 use Modules\Backups\Tests\Support\FakeBackupArchiveStore;
 use Shared\Domain\Ports\AuditPort;
-use Tests\TestCase;
-
-uses(TestCase::class);
 
 it('restores quarantined archives and audits them', function (): void {
     $store = new FakeBackupArchiveStore;

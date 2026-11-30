@@ -3,9 +3,6 @@
 declare(strict_types=1);
 
 use Modules\AccessControl\Support\PermissionName;
-use Tests\TestCase;
-
-uses(TestCase::class);
 
 it('derives the module group from the action prefix', function (): void {
     expect(PermissionName::group('VIEW_ANY_USER'))->toBe('USER')

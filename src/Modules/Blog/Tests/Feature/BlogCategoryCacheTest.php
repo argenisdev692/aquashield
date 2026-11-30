@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Cache;
 use Modules\Blog\Support\BlogCategoryCache;
-use Tests\TestCase;
-
-uses(TestCase::class);
 
 it('invalidates both public cache versions', function (): void {
     Cache::shouldReceive('forever')->twice()->andReturnTrue();

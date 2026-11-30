@@ -5,12 +5,13 @@ import AppLayout from '@/Layouts/AppLayout';
 import PostForm from './components/PostForm';
 
 type EditPostProps = {
+    aiOptions: Modules.Post.Application.DTOs.PostAiOptionsData;
     post: { data: Modules.Post.Application.DTOs.PostData };
     categoryOptions: Modules.Post.Application.DTOs.PostCategoryData[];
     returnTo: string;
 };
 
-export default function PostsEdit({ post, categoryOptions, returnTo }: EditPostProps) {
+export default function PostsEdit({ aiOptions, post, categoryOptions, returnTo }: EditPostProps) {
     const record = post.data;
 
     return (
@@ -31,7 +32,12 @@ export default function PostsEdit({ post, categoryOptions, returnTo }: EditPostP
         >
             <Head title={`Edit ${record.title}`} />
 
-            <PostForm categoryOptions={categoryOptions} post={record} returnTo={returnTo} />
+            <PostForm
+                aiOptions={aiOptions}
+                categoryOptions={categoryOptions}
+                post={record}
+                returnTo={returnTo}
+            />
         </AppLayout>
     );
 }

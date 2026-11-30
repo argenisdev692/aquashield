@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
+use Modules\Post\Http\Controllers\PostAiController;
 use Modules\Post\Http\Controllers\PostController;
 use Shared\Domain\Enums\Permission;
 
@@ -36,6 +37,32 @@ Route::middleware('web')->group(function (): void {
             Route::post('/bulk-restore', [PostController::class, 'bulkRestore'])
                 ->middleware('permission:'.Permission::BulkRestorePost->value)
                 ->name('bulk-restore');
+
+            /*
+             * XHR JSON endpoints for the staff AI studio. Static `ai/*` paths
+             * sit before `{uuid}` so the UUID constraint never swallows them.
+             * The token API exposes the same controller under `/api/posts/ai`.
+             */
+            Route::post('/ai/topics', [PostAiController::class, 'suggestTopics'])
+                ->middleware([
+                    'permission:'.Permission::CreatePost->value,
+                    'throttle:post-ai-assist',
+                    'throttle:post-ai-topics-daily',
+                ])
+                ->name('ai.topics');
+
+            Route::post('/ai/generate', [PostAiController::class, 'generateContent'])
+                ->middleware([
+                    'permission:'.Permission::CreatePost->value,
+                    'throttle:post-ai-generate',
+                    'throttle:post-ai-generate-daily',
+                ])
+                ->name('ai.generate');
+
+            Route::get('/ai/generations/{uuid}', [PostAiController::class, 'generationStatus'])
+                ->whereUuid('uuid')
+                ->middleware(['permission:'.Permission::CreatePost->value, 'throttle:post-ai-status'])
+                ->name('ai.generation-status');
 
             Route::get('/{uuid}/edit', [PostController::class, 'edit'])
                 ->whereUuid('uuid')

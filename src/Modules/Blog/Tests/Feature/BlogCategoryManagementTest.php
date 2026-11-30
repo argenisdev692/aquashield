@@ -18,9 +18,8 @@ use Modules\Blog\Providers\BlogServiceProvider;
 use Modules\Blog\Support\BlogCategoryPermissions;
 use Shared\Domain\Ports\StoragePort;
 use Spatie\Activitylog\Models\Activity;
-use Tests\TestCase;
 
-uses(TestCase::class, RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
     if (! app()->providerIsLoaded(BlogServiceProvider::class)) {

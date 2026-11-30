@@ -9,9 +9,6 @@ use Modules\Backups\Application\Ports\BackupArchiveStore;
 use Modules\Backups\Domain\Exceptions\BackupDestinationUnavailable;
 use Modules\Backups\Domain\Exceptions\BackupMoveInProgress;
 use Modules\Backups\Domain\Exceptions\BackupNotFound;
-use Tests\TestCase;
-
-uses(TestCase::class);
 
 beforeEach(function (): void {
     Storage::fake('local');

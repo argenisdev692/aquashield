@@ -4006,6 +4006,221 @@
                 }
             }
         },
+        "/posts/ai/topics": {
+            "post": {
+                "operationId": "posts.ai.topics",
+                "tags": [
+                    "PostAi"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SuggestPostTopicsRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/PostTopicIdeaData"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "`PostMutationErrorData`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PostMutationErrorData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/posts/ai/generate": {
+            "post": {
+                "operationId": "posts.ai.generate",
+                "tags": [
+                    "PostAi"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/GeneratePostContentRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "202": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/PostAiGenerationData"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/posts/ai/generations/{uuid}": {
+            "get": {
+                "operationId": "posts.ai.generation-status",
+                "tags": [
+                    "PostAi"
+                ],
+                "parameters": [
+                    {
+                        "name": "uuid",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "anyOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/PostAiGenerationData"
+                                                },
+                                                {
+                                                    "type": "null"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/posts": {
             "get": {
                 "operationId": "posts.index",
@@ -4222,221 +4437,6 @@
                     },
                     "403": {
                         "$ref": "#/components/responses/AuthorizationException"
-                    }
-                }
-            }
-        },
-        "/posts/ai/topics": {
-            "post": {
-                "operationId": "posts.ai.topics",
-                "tags": [
-                    "PostApi"
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/SuggestPostTopicsRequest"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "$ref": "#/components/schemas/PostTopicIdeaData"
-                                            }
-                                        }
-                                    },
-                                    "required": [
-                                        "data"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "503": {
-                        "description": "`PostMutationErrorData`",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/PostMutationErrorData"
-                                }
-                            }
-                        }
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
-                    "429": {
-                        "description": "Too many requests",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "description": "Error overview."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    },
-                    "403": {
-                        "$ref": "#/components/responses/AuthorizationException"
-                    }
-                }
-            }
-        },
-        "/posts/ai/generate": {
-            "post": {
-                "operationId": "posts.ai.generate",
-                "tags": [
-                    "PostApi"
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/GeneratePostContentRequest"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "202": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/components/schemas/PostAiGenerationData"
-                                        }
-                                    },
-                                    "required": [
-                                        "data"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "Too many requests",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "description": "Error overview."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
-                    "403": {
-                        "$ref": "#/components/responses/AuthorizationException"
-                    }
-                }
-            }
-        },
-        "/posts/ai/generations/{uuid}": {
-            "get": {
-                "operationId": "posts.ai.generation-status",
-                "tags": [
-                    "PostApi"
-                ],
-                "parameters": [
-                    {
-                        "name": "uuid",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "anyOf": [
-                                                {
-                                                    "$ref": "#/components/schemas/PostAiGenerationData"
-                                                },
-                                                {
-                                                    "type": "null"
-                                                }
-                                            ]
-                                        }
-                                    },
-                                    "required": [
-                                        "data"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "Too many requests",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "description": "Error overview."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/ModelNotFoundException"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
                     }
                 }
             }
@@ -5363,6 +5363,111 @@
                 "security": []
             }
         },
+        "/social-media/public": {
+            "get": {
+                "operationId": "social-media.public",
+                "description": "Paginated feed of published content packages. `body` and `platforms` are\nomitted here for bandwidth; fetch a single package for the full copy.\n`per_page` is capped at 100 to bound resource consumption (OWASP API4).",
+                "summary": "List public social media content",
+                "tags": [
+                    "PublicSocialMedia"
+                ],
+                "parameters": [
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "description": "Rows per page, clamped to 1\u2013100.",
+                        "schema": {
+                            "type": "integer",
+                            "default": 15
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`PaginatedDataCollection`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedDataCollection"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            }
+        },
+        "/social-media/public/{uuid}": {
+            "get": {
+                "operationId": "social-media.public.show",
+                "description": "Returns one published package by UUID, including the full body and the\npublic slice of the per-platform copy. Anything not published returns\n404, the same as an unknown UUID.",
+                "summary": "Show a public social media content package",
+                "tags": [
+                    "PublicSocialMedia"
+                ],
+                "parameters": [
+                    {
+                        "name": "uuid",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`SocialMediaContentPublicReadModel`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SocialMediaContentPublicReadModel"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            }
+        },
         "/v1/reports/lead-sources": {
             "get": {
                 "operationId": "v1.reports.lead-sources",
@@ -5428,6 +5533,395 @@
                             "application/json": {
                                 "schema": {
                                     "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/social-media": {
+            "get": {
+                "operationId": "social-media.index",
+                "description": "Returns a paginated list. `per_page` is capped at 100 to bound resource\nconsumption (OWASP API4).\n\n`search` matches the content topic or headline.",
+                "summary": "List content packages",
+                "tags": [
+                    "SocialMediaApi"
+                ],
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Free-text match. Which columns it searches is per-module; see the\nendpoint's own description.",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 255
+                        }
+                    },
+                    {
+                        "name": "date_from",
+                        "in": "query",
+                        "description": "Inclusive start of the date window, `Y-m-d` on the wire.",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "date_to",
+                        "in": "query",
+                        "description": "Inclusive end of the date window, `Y-m-d` on the wire.",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "description": "One parameter, two axes. The six workflow values narrow to that\nstage of the content lifecycle, while `suspended` instead returns\nthe soft-deleted items \u2014 which are excluded from every other\nvalue. Omit it for all live content.",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "draft",
+                                "generating",
+                                "ready",
+                                "needs_review",
+                                "published",
+                                "scheduled",
+                                "suspended",
+                                null
+                            ]
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "description": "Rows per page, clamped to 1\u2013100.",
+                        "schema": {
+                            "type": "integer",
+                            "default": 15
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview.",
+                                            "examples": [
+                                                ""
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/social-media/ai/suggest-topics": {
+            "post": {
+                "operationId": "social-media.ai.suggest-topics",
+                "description": "Returns exactly 10 candidate topics classified by TOFU/MOFU/BOFU funnel\nstage, grounded in the company profile and current web trends. Real,\nbilled provider request.",
+                "summary": "Suggest AI viral topics",
+                "tags": [
+                    "SocialMediaApi"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SuggestSocialMediaTopicsData"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/SocialMediaTopicIdeaData"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview.",
+                                            "examples": [
+                                                ""
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/social-media/ai/generate-content": {
+            "post": {
+                "operationId": "social-media.ai.generate-content",
+                "description": "Returns immediately with a `generating` row and kicks off the\nup-to-5-iteration quality loop in the background \u2014 poll `show()` or\nsubscribe to `social-media.ai.progress` for completion. Real, billed\nprovider request.",
+                "summary": "Generate a social media content package",
+                "tags": [
+                    "SocialMediaApi"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/GenerateSocialMediaContentData"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "202": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/SocialMediaContentData"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview.",
+                                            "examples": [
+                                                ""
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/social-media/{uuid}": {
+            "get": {
+                "operationId": "social-media.show",
+                "description": "Returns a single package by UUID, including per-platform copy and scores.",
+                "summary": "Show a content package",
+                "tags": [
+                    "SocialMediaApi"
+                ],
+                "parameters": [
+                    {
+                        "name": "uuid",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/SocialMediaContentData"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview.",
+                                            "examples": [
+                                                ""
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
                                 }
                             }
                         }
@@ -6759,12 +7253,132 @@
                                 "type": "null"
                             }
                         ]
+                    },
+                    "provider": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     }
                 },
                 "required": [
                     "topic"
                 ],
                 "title": "GeneratePostContentRequest"
+            },
+            "GenerateSocialMediaContentData": {
+                "type": "object",
+                "description": "Input for Step 2 (quality-loop content generation). One instance is reused\nacross every iteration of the quality loop; only the previous-scores/\nweaknesses feedback (passed separately to the port) changes between\niterations.\n\n`imageMode` decides how much artwork is actually rendered against the theme\npalette \u2014 `full` (composite cover + 5 platform graphics), `base` (palette\nbackground plates only, to composite elsewhere) or `none` (prompts only, no\nbilled image call). It defaults to `full` so an omitted field keeps the\nprevious behaviour.",
+                "properties": {
+                    "topic": {
+                        "type": "string",
+                        "maxLength": 255
+                    },
+                    "provider": {
+                        "type": "string",
+                        "enum": [
+                            "openai",
+                            "anthropic",
+                            "gemini"
+                        ]
+                    },
+                    "language": {
+                        "type": "string",
+                        "enum": [
+                            "es",
+                            "en",
+                            "pt-PT"
+                        ]
+                    },
+                    "business_goal": {
+                        "type": "string",
+                        "enum": [
+                            "awareness",
+                            "engagement",
+                            "viral",
+                            "leads",
+                            "sales",
+                            "community"
+                        ]
+                    },
+                    "brand_voice": {
+                        "type": "string",
+                        "enum": [
+                            "professional",
+                            "conversational",
+                            "trendy",
+                            "inspirational",
+                            "humorous"
+                        ]
+                    },
+                    "funnel_stage": {
+                        "type": "string",
+                        "enum": [
+                            "tofu",
+                            "mofu",
+                            "bofu"
+                        ]
+                    },
+                    "angle": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 500
+                    },
+                    "hook": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 500
+                    },
+                    "key_trend": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 255
+                    },
+                    "niche": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 255
+                    },
+                    "audience": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 255
+                    },
+                    "image_mode": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "full",
+                            "base",
+                            "none",
+                            null
+                        ]
+                    },
+                    "generate_voiceover": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "topic",
+                    "provider",
+                    "language",
+                    "business_goal",
+                    "brand_voice",
+                    "funnel_stage"
+                ],
+                "title": "GenerateSocialMediaContentData"
             },
             "GeneratedPostContentData": {
                 "type": "object",
@@ -7568,6 +8182,11 @@
                 ],
                 "title": "Modules.LeadAppointment.Application.Dtos.AppointmentData"
             },
+            "PaginatedDataCollection": {
+                "type": "array",
+                "items": {},
+                "title": "PaginatedDataCollection"
+            },
             "PostAiGenerationData": {
                 "type": "object",
                 "properties": {
@@ -8306,6 +8925,340 @@
                 ],
                 "title": "SaveAvailabilityRuleRequest"
             },
+            "SocialMediaContentData": {
+                "type": "object",
+                "properties": {
+                    "uuid": {
+                        "type": "string"
+                    },
+                    "niche": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "topic": {
+                        "type": "string"
+                    },
+                    "angle": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "hook": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "key_trend": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "audience": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "business_goal": {
+                        "type": "string"
+                    },
+                    "brand_voice": {
+                        "type": "string"
+                    },
+                    "funnel_stage": {
+                        "type": "string"
+                    },
+                    "language": {
+                        "type": "string"
+                    },
+                    "provider": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "scheduled_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "published_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "headline": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "body": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "call_to_action": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "hashtags": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "platforms": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SocialMediaContentPlatformData"
+                        }
+                    },
+                    "cover_image_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "cover_image_prompt": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "overall_score_avg": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "all_scores_pass": {
+                        "type": "boolean"
+                    },
+                    "quality_warning": {
+                        "type": "boolean"
+                    },
+                    "quality_warning_message": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "author_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "uuid",
+                    "topic",
+                    "business_goal",
+                    "brand_voice",
+                    "funnel_stage",
+                    "language",
+                    "provider",
+                    "status",
+                    "hashtags",
+                    "platforms",
+                    "all_scores_pass",
+                    "quality_warning",
+                    "created_at"
+                ],
+                "title": "SocialMediaContentData"
+            },
+            "SocialMediaContentPlatformData": {
+                "type": "object",
+                "properties": {
+                    "platform": {
+                        "type": "string"
+                    },
+                    "adapted_content": {
+                        "type": "string"
+                    },
+                    "character_count": {
+                        "type": "integer"
+                    },
+                    "hashtags": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "is_thread": {
+                        "type": "boolean"
+                    },
+                    "thread_tweets": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "image_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "image_prompt": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "platform",
+                    "adapted_content",
+                    "character_count",
+                    "hashtags",
+                    "is_thread",
+                    "thread_tweets",
+                    "image_prompt"
+                ],
+                "title": "SocialMediaContentPlatformData"
+            },
+            "SocialMediaContentPublicReadModel": {
+                "type": "object",
+                "properties": {
+                    "uuid": {
+                        "type": "string"
+                    },
+                    "topic": {
+                        "type": "string"
+                    },
+                    "headline": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "body": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "call_to_action": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "hashtags": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "cover_image_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "funnel_stage": {
+                        "type": "string"
+                    },
+                    "language": {
+                        "type": "string"
+                    },
+                    "platforms": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "published_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "uuid",
+                    "topic",
+                    "hashtags",
+                    "funnel_stage",
+                    "language"
+                ],
+                "title": "SocialMediaContentPublicReadModel"
+            },
+            "SocialMediaTopicIdeaData": {
+                "type": "object",
+                "properties": {
+                    "title": {
+                        "type": "string"
+                    },
+                    "angle": {
+                        "type": "string"
+                    },
+                    "hook": {
+                        "type": "string"
+                    },
+                    "platform": {
+                        "type": "string"
+                    },
+                    "estimated_virality": {
+                        "type": "integer"
+                    },
+                    "estimated_engagement": {
+                        "type": "string"
+                    },
+                    "estimated_roi": {
+                        "type": "integer"
+                    },
+                    "difficulty": {
+                        "type": "string"
+                    },
+                    "why_it_works": {
+                        "type": "string"
+                    },
+                    "key_trend": {
+                        "type": "string"
+                    },
+                    "suggested_format": {
+                        "type": "string"
+                    },
+                    "content_type": {
+                        "type": "string"
+                    },
+                    "funnel_stage": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "title",
+                    "angle",
+                    "hook",
+                    "platform",
+                    "estimated_virality",
+                    "estimated_engagement",
+                    "estimated_roi",
+                    "difficulty",
+                    "why_it_works",
+                    "key_trend",
+                    "suggested_format",
+                    "content_type",
+                    "funnel_stage"
+                ],
+                "title": "SocialMediaTopicIdeaData"
+            },
             "StoreAppointmentRequest": {
                 "type": "object",
                 "properties": {
@@ -8896,12 +9849,77 @@
                             "null"
                         ],
                         "maxLength": 255
+                    },
+                    "provider": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     }
                 },
                 "required": [
                     "category_uuid"
                 ],
                 "title": "SuggestPostTopicsRequest"
+            },
+            "SuggestSocialMediaTopicsData": {
+                "type": "object",
+                "description": "Input for Step 1 (10 viral topics). `niche` is an optional steer \u2014 when\nblank the agent leans entirely on the company profile + Tavily trend\nresearch.",
+                "properties": {
+                    "provider": {
+                        "type": "string",
+                        "enum": [
+                            "openai",
+                            "anthropic",
+                            "gemini"
+                        ]
+                    },
+                    "language": {
+                        "type": "string",
+                        "enum": [
+                            "es",
+                            "en",
+                            "pt-PT"
+                        ]
+                    },
+                    "niche": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 255
+                    },
+                    "audience": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 255
+                    },
+                    "business_goal": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "awareness",
+                            "engagement",
+                            "viral",
+                            "leads",
+                            "sales",
+                            "community",
+                            null
+                        ]
+                    },
+                    "persist": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "provider",
+                    "language"
+                ],
+                "title": "SuggestSocialMediaTopicsData"
             },
             "UpdateBlogCategoryRequest": {
                 "type": "object",

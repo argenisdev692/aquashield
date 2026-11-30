@@ -6,9 +6,6 @@ use Mockery\MockInterface;
 use Modules\Backups\Application\Ports\BackupRunLock;
 use Modules\Backups\Application\Ports\DatabaseBackupRunner;
 use Shared\Domain\Ports\AuditPort;
-use Tests\TestCase;
-
-uses(TestCase::class);
 
 it('runs the database dump under the shared lock and audits it', function (): void {
     $this->mock(BackupRunLock::class, function (MockInterface $mock): void {

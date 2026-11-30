@@ -83,4 +83,14 @@ return [
         'max_age' => (int) env('FIRECRAWL_MAX_AGE', 172800000),
     ],
 
+    'elevenlabs' => [
+        'api_key' => env('ELEVENLABS_API_KEY'),
+        // Dashboard voice id (e.g. 21m00Tcm4TlvDq8ikWAM), never the display
+        // name. A name is rejected by the adapter with a logged warning.
+        'voice_id' => env('ELEVENLABS_VOICE_ID'),
+        'model_id' => env('ELEVENLABS_MODEL_ID', 'eleven_multilingual_v2'),
+        'base_url' => env('ELEVENLABS_BASE_URL', 'https://api.elevenlabs.io/v1'),
+        'timeout' => (int) env('ELEVENLABS_TIMEOUT', 30),
+    ],
+
 ];

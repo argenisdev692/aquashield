@@ -27,6 +27,7 @@ export const postSchema = z
             })
             .nullable(),
         remove_cover: z.boolean(),
+        generation_uuid: z.uuid().nullable(),
     })
     .superRefine((values, context) => {
         if (values.status === 'scheduled' && !values.scheduled_at) {
@@ -103,6 +104,7 @@ export function emptyPostForm(categoryOptions: readonly { uuid: string }[]): Pos
         scheduled_at: null,
         cover_image: null,
         remove_cover: false,
+        generation_uuid: null,
     };
 }
 
@@ -119,6 +121,7 @@ export function toPostForm(post: Modules.Post.Application.DTOs.PostData): PostFo
         scheduled_at: toDateTimeLocal(post.scheduled_at),
         cover_image: null,
         remove_cover: false,
+        generation_uuid: null,
     };
 }
 
@@ -150,5 +153,6 @@ export function toPostPayload(data: PostForm) {
                 : null,
         cover_image: data.cover_image,
         remove_cover: data.remove_cover,
+        generation_uuid: data.generation_uuid,
     };
 }

@@ -6,9 +6,6 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Modules\LeadAppointment\Infrastructure\Meta\MetaGraphLeadAdapter;
 use Shared\Infrastructure\Resilience\CircuitBreaker\CircuitBreakerInterface;
-use Tests\TestCase;
-
-uses(TestCase::class);
 
 it('encodes the external id before it reaches the Graph path', function (): void {
     config([

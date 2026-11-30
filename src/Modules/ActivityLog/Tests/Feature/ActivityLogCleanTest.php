@@ -7,9 +7,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\ActivityLog\Actions\ChunkedCleanActivityLogAction;
 use Modules\ActivityLog\Models\ActivityEntry;
-use Tests\TestCase;
 
-uses(TestCase::class, RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 it('deletes only rows older than the retention window in chunks', function (): void {
     DB::table('activity_log')->insert([

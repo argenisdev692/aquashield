@@ -10,9 +10,6 @@ use Modules\LeadAppointment\Application\Dtos\ScheduleAppointmentData;
 use Modules\LeadAppointment\Application\Ports\AppointmentWriter;
 use Modules\LeadAppointment\Domain\Enums\AppointmentKind;
 use Modules\LeadAppointment\Domain\Events\AppointmentScheduled;
-use Tests\TestCase;
-
-uses(TestCase::class);
 
 function actionAppointment(): AppointmentData
 {

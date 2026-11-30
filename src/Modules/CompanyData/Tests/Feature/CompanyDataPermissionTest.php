@@ -8,9 +8,8 @@ use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Shared\Domain\Enums\Role as RoleName;
 use Spatie\Permission\PermissionRegistrar;
-use Tests\TestCase;
 
-uses(TestCase::class, RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 it('seeds only view and update for the company data singleton', function (): void {
     $this->seed(RolePermissionSeeder::class);

@@ -13,9 +13,8 @@ use Modules\Blog\Providers\BlogServiceProvider;
 use Modules\Blog\Support\BlogCategoryPermissions;
 use Modules\Users\Enums\UserStatus;
 use Ramsey\Uuid\Uuid as RamseyUuid;
-use Tests\TestCase;
 
-uses(TestCase::class, RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
     if (! app()->providerIsLoaded(BlogServiceProvider::class)) {

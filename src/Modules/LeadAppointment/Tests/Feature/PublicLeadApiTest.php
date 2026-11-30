@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\LeadAppointment\Infrastructure\Persistence\Eloquent\Models\Lead;
-use Tests\TestCase;
 
-uses(TestCase::class, RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 it('accepts a valid public lead and stores the server-side source', function (): void {
     $response = $this->postJson('/api/leads', [

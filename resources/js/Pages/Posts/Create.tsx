@@ -5,11 +5,12 @@ import AppLayout from '@/Layouts/AppLayout';
 import PostForm from './components/PostForm';
 
 type CreatePostProps = {
+    aiOptions: Modules.Post.Application.DTOs.PostAiOptionsData;
     categoryOptions: Modules.Post.Application.DTOs.PostCategoryData[];
     returnTo: string;
 };
 
-export default function PostsCreate({ categoryOptions, returnTo }: CreatePostProps) {
+export default function PostsCreate({ aiOptions, categoryOptions, returnTo }: CreatePostProps) {
     return (
         <AppLayout
             title="Create post"
@@ -28,7 +29,7 @@ export default function PostsCreate({ categoryOptions, returnTo }: CreatePostPro
         >
             <Head title="Create post" />
 
-            <PostForm categoryOptions={categoryOptions} returnTo={returnTo} />
+            <PostForm aiOptions={aiOptions} categoryOptions={categoryOptions} returnTo={returnTo} />
         </AppLayout>
     );
 }

@@ -19,6 +19,8 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from '@/Components/ui/tabs';
 import { Tag } from '@/Components/ui/tag';
 import { focusFieldByName, useUnsavedChangesWarning, useZodForm } from '@/lib/forms';
 import { useNavigationGuard } from '@/lib/leave-guard';
+import PostAiStudio from '@/Modules/Post/components/PostAiStudio';
+import type { PostAiDraft } from '@/Modules/Post/hooks/usePostAiStudio';
 import {
     emptyPostForm,
     isPostStatus,
@@ -35,14 +37,16 @@ import RichTextEditor from './RichTextEditor';
 
 type Post = Modules.Post.Application.DTOs.PostData;
 type CategoryOption = Modules.Post.Application.DTOs.PostCategoryData;
+type PostAiOptions = Modules.Post.Application.DTOs.PostAiOptionsData;
 
 interface PostFormProps {
+    aiOptions: PostAiOptions;
     categoryOptions: CategoryOption[];
     post?: Post;
     returnTo?: string;
 }
 
-export default function PostForm({ categoryOptions, post, returnTo }: PostFormProps) {
+export default function PostForm({ aiOptions, categoryOptions, post, returnTo }: PostFormProps) {
     const editing = post !== undefined;
     const { form, errors, submit, submitAttempts, touch, setField, setFields } = useZodForm({
         initial: post === undefined ? emptyPostForm(categoryOptions) : toPostForm(post),
@@ -53,6 +57,7 @@ export default function PostForm({ categoryOptions, post, returnTo }: PostFormPr
     );
     const [activeTab, setActiveTab] = useState<'write' | 'preview'>('write');
     const [unpublishPending, setUnpublishPending] = useState(false);
+    const [generatedCoverUrl, setGeneratedCoverUrl] = useState<string | null>(null);
     const contentFocusPending = useRef(false);
     const coverPreviewRef = useRef<HTMLDivElement>(null);
     const coverWarningRef = useRef<HTMLDivElement>(null);
@@ -65,7 +70,11 @@ export default function PostForm({ categoryOptions, post, returnTo }: PostFormPr
     const existingCover = post?.cover_image_url ?? null;
     const showExistingCover =
         !form.data.cover_image && !form.data.remove_cover && existingCover !== null;
-    const coverUrl = selectedCover?.url ?? (showExistingCover ? existingCover : null);
+    const showGeneratedCover =
+        !form.data.cover_image && !form.data.remove_cover && generatedCoverUrl !== null;
+    const coverUrl =
+        selectedCover?.url ??
+        (showGeneratedCover ? generatedCoverUrl : showExistingCover ? existingCover : null);
 
     /*
      * A post whose category was suspended keeps that category in the list (the
@@ -182,6 +191,26 @@ export default function PostForm({ categoryOptions, post, returnTo }: PostFormPr
         });
     };
 
+    /**
+     * Copy a reviewed AI draft into the form. The generation UUID is kept so
+     * the server attaches the AI metadata and the managed cover; the cover is
+     * resolved server-side from that generation, so no storage path is sent.
+     */
+    const applyAiDraft = (draft: PostAiDraft, generationUuid: string): void => {
+        setFields({
+            title: draft.title,
+            content: draft.content,
+            excerpt: draft.excerpt,
+            meta_title: draft.meta_title,
+            meta_description: draft.meta_description,
+            meta_keywords: draft.meta_keywords,
+            cover_image: null,
+            remove_cover: false,
+            generation_uuid: generationUuid,
+        });
+        setGeneratedCoverUrl(draft.cover_image_url);
+    };
+
     return (
         <>
             <form
@@ -208,6 +237,15 @@ export default function PostForm({ categoryOptions, post, returnTo }: PostFormPr
                         }}
                         submitAttempts={submitAttempts}
                         onFieldFocus={focusErrorField}
+                    />
+                </div>
+
+                <div className="lg:col-span-2">
+                    <PostAiStudio
+                        aiOptions={aiOptions}
+                        categoryUuid={form.data.category_uuid}
+                        disabled={form.processing}
+                        onApply={applyAiDraft}
                     />
                 </div>
 

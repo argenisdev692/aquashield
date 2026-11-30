@@ -10,9 +10,6 @@ use Modules\Backups\Domain\Exceptions\BackupDeletionRefused;
 use Modules\Backups\Domain\Exceptions\BackupNotFound;
 use Modules\Backups\Tests\Support\FakeBackupArchiveStore;
 use Shared\Domain\Ports\AuditPort;
-use Tests\TestCase;
-
-uses(TestCase::class);
 
 it('quarantines an older archive and audits it without the database', function (): void {
     $store = new FakeBackupArchiveStore;

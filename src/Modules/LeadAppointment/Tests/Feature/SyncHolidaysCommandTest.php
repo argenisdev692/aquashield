@@ -5,9 +5,8 @@ declare(strict_types=1);
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\LeadAppointment\Domain\Enums\AvailabilitySource;
 use Modules\LeadAppointment\Infrastructure\Persistence\Eloquent\Models\AvailabilityException;
-use Tests\TestCase;
 
-uses(TestCase::class, RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 it('materialises the US federal holidays through the scheduled command', function (): void {
     $this->artisan('lead-appointment:sync-holidays', ['--year' => 2026])

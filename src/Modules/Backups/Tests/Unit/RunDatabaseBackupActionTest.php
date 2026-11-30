@@ -10,9 +10,6 @@ use Modules\Backups\Data\BackupRunStatusData;
 use Modules\Backups\Domain\Enums\BackupRunStatus;
 use Modules\Backups\Jobs\RunDatabaseBackupJob;
 use Shared\Domain\Ports\AuditPort;
-use Tests\TestCase;
-
-uses(TestCase::class);
 
 it('queues the job even when the audit write fails', function (): void {
     Queue::fake();

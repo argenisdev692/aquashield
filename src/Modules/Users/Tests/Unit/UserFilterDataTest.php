@@ -8,9 +8,8 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Modules\Users\Data\UserFilterData;
 use Modules\Users\Tests\Support\UserTestFixtures;
-use Tests\TestCase;
 
-uses(TestCase::class, RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
     UserTestFixtures::seedPermissions();

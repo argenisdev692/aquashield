@@ -10,9 +10,6 @@ use Modules\Backups\Domain\Enums\BackupRunStatus;
 use Modules\Backups\Domain\Exceptions\BackupRunFailed;
 use Modules\Backups\Jobs\RunDatabaseBackupJob;
 use Shared\Domain\Ports\AuditPort;
-use Tests\TestCase;
-
-uses(TestCase::class);
 
 it('runs a database backup and records start and completion', function (): void {
     $this->mock(BackupRunLock::class, function (MockInterface $mock): void {

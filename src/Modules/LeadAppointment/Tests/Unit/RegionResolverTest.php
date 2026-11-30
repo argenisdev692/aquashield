@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 use Modules\LeadAppointment\Domain\Enums\Region;
 use Modules\LeadAppointment\Domain\Services\RegionResolver;
-use Tests\TestCase;
-
-uses(TestCase::class);
 
 it('resolves Florida from the state', function (): void {
     expect((new RegionResolver)->fromAddress('FL', 'Miami', '33101'))->toBe(Region::Florida);

@@ -21,6 +21,19 @@ pest()->extend(TestCase::class)
     ->in('Feature');
 
 /*
+ * Module tests live beside their module (`src/Modules/{Module}/Tests`), which is
+ * outside the root `tests/Feature` path. Bind them explicitly so Pest-style
+ * module tests get the Laravel TestCase and the database helpers they use.
+ */
+foreach (glob(__DIR__.'/../src/Modules/*/Tests/Feature', GLOB_ONLYDIR) ?: [] as $moduleFeaturePath) {
+    pest()->extend(TestCase::class)->in($moduleFeaturePath);
+}
+
+foreach (glob(__DIR__.'/../src/Modules/*/Tests/Unit', GLOB_ONLYDIR) ?: [] as $moduleUnitPath) {
+    pest()->extend(TestCase::class)->in($moduleUnitPath);
+}
+
+/*
 |--------------------------------------------------------------------------
 | Expectations
 |--------------------------------------------------------------------------

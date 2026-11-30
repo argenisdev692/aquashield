@@ -78,10 +78,10 @@ readout are explained in `.opencode/rules/rules.md`.
 
 ## 5. Current state (read before assuming a module exists)
 
-`src/Modules/` holds eight modules — `AccessControl`, `ActivityLog`, `Blog`, `CompanyData` and `Users`
-(FLAT), plus `Backups`, `LeadAppointment` and `Post` (PROGRESSIVE) — each with its own
+`src/Modules/` holds nine modules — `AccessControl`, `ActivityLog`, `Blog`, `CompanyData` and `Users`
+(FLAT), plus `Backups`, `LeadAppointment`, `Post` and `SocialMedia` (PROGRESSIVE) — each with its own
 `ARCHITECTURE.md` and tests;
-`tests/Architecture/` runs against them (58 green in four suites on 2026-11-29). The frontend layers are also
+`tests/Architecture/` runs against them (all suites green on 2026-11-30). The frontend layers are also
 present: `resources/js/Components/ui`
 (shadcn primitives on Base UI), `resources/js/Components/DataTable` (the server-first table kit) and
 `resources/js/Components/Forms` (the Zod form kit, buttons and dropzones) exist,

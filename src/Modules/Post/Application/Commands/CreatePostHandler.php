@@ -116,6 +116,15 @@ final readonly class CreatePostHandler
 
     private function resolveGeneratedCover(PostInputData $data, ?GeneratedPostContentData $generated): ?string
     {
+        /*
+         * `remove_cover` wins over the generation's managed cover while the
+         * generation still supplies the AI metadata. Without this, a user who
+         * removed the cover in the review form would silently get it back.
+         */
+        if ($data->removeCover) {
+            return null;
+        }
+
         if ($data->coverImagePath === null) {
             return $generated?->coverImagePath;
         }

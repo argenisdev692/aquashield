@@ -13,6 +13,7 @@ use Modules\Blog\Providers\BlogServiceProvider;
 use Modules\CompanyData\Providers\CompanyServiceProvider;
 use Modules\LeadAppointment\Providers\LeadAppointmentServiceProvider;
 use Modules\Post\Providers\PostServiceProvider;
+use Modules\SocialMedia\Providers\SocialMediaServiceProvider;
 use Modules\Users\Providers\UsersServiceProvider;
 use Shared\Providers\SharedServiceProvider;
 
@@ -29,6 +30,7 @@ return [
     CompanyServiceProvider::class,
     LeadAppointmentServiceProvider::class,
     PostServiceProvider::class,
+    SocialMediaServiceProvider::class,
     UsersServiceProvider::class,
     SharedServiceProvider::class,
 ];

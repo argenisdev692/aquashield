@@ -13,9 +13,8 @@ use Modules\Blog\Providers\BlogServiceProvider;
 use Modules\Blog\Support\BlogCategoryPermissions;
 use Modules\Post\Infrastructure\Persistence\Eloquent\Models\PostEloquentModel;
 use Symfony\Component\HttpFoundation\Response;
-use Tests\TestCase;
 
-uses(TestCase::class, RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
     if (! app()->providerIsLoaded(BlogServiceProvider::class)) {

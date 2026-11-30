@@ -5,9 +5,6 @@ declare(strict_types=1);
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Modules\Backups\Data\BackupFilterData;
-use Tests\TestCase;
-
-uses(TestCase::class);
 
 it('defaults to the active inventory, newest first', function (): void {
     $filters = BackupFilterData::fromRequest(Request::create('/backups', 'GET'));

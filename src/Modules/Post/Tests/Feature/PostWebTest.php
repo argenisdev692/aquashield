@@ -16,9 +16,8 @@ use Modules\Post\Domain\Enums\PostStatus;
 use Modules\Post\Infrastructure\Persistence\Eloquent\Models\PostEloquentModel;
 use Modules\Post\Tests\Support\PostTestFixtures;
 use Shared\Domain\Enums\Permission as PermissionName;
-use Tests\TestCase;
 
-uses(TestCase::class, RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
     Cache::flush();

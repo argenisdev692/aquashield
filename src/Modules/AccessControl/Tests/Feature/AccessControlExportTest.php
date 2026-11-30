@@ -8,9 +8,8 @@ use Illuminate\Support\Facades\DB;
 use Modules\AccessControl\Tests\Support\AccessControlFixtures;
 use Shared\Domain\Enums\Permission as PermissionName;
 use Spatie\Permission\PermissionRegistrar;
-use Tests\TestCase;
 
-uses(TestCase::class, RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
     AccessControlFixtures::seedPermissions();

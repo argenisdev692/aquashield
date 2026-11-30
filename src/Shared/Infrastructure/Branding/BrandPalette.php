@@ -54,6 +54,9 @@ final class BrandPalette
     /** `--color-aq-accent-soft` — the lightened accent that stays legible on the night navy. */
     public const string PRIMARY_ACCENT_SOFT = '#33c4e8';
 
+    /** `--color-aq-accent-deep` — the deeper accent used for secondary emphasis. */
+    public const string SECONDARY_ACCENT = '#0090b8';
+
     /** `--color-aq-ink` — headings and primary copy. */
     public const string TEXT_PRIMARY = '#f0eeff';
 

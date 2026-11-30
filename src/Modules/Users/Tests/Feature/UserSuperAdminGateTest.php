@@ -10,9 +10,8 @@ use Modules\Users\Tests\Support\UserTestFixtures;
 use Shared\Domain\Enums\Permission as PermissionName;
 use Shared\Domain\Enums\Role as RoleName;
 use Spatie\Permission\PermissionRegistrar;
-use Tests\TestCase;
 
-uses(TestCase::class, RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
     UserTestFixtures::seedPermissions();

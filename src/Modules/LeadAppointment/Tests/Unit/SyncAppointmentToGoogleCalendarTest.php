@@ -15,9 +15,6 @@ use Modules\LeadAppointment\Domain\Events\AppointmentScheduled;
 use Modules\LeadAppointment\Infrastructure\GoogleCalendar\SpatieCalendarSyncAdapter;
 use Modules\LeadAppointment\Infrastructure\Listeners\SyncAppointmentToGoogleCalendar;
 use Shared\Infrastructure\Resilience\CircuitBreaker\CircuitBreakerInterface;
-use Tests\TestCase;
-
-uses(TestCase::class);
 
 function googleAppointment(): AppointmentData
 {

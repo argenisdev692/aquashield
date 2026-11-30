@@ -7,9 +7,8 @@ use Modules\Blog\Models\BlogCategory;
 use Modules\Post\Domain\Enums\PostStatus;
 use Modules\Post\Domain\Ports\PostPublicFeedCachePort;
 use Modules\Post\Infrastructure\Persistence\Eloquent\Models\PostEloquentModel;
-use Tests\TestCase;
 
-uses(TestCase::class, RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
     $this->category = BlogCategory::factory()->create();

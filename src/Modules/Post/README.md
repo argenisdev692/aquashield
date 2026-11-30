@@ -4,8 +4,8 @@
 > optional AI-assisted drafting. The module includes a session-based Inertia
 > admin studio for manual authoring, preview and lifecycle management.
 
-**Status:** production backend and staff admin UI complete.
-**Last verified:** 2026-11-29 · `doctor`, PHPStan, Pint, dependency audits,
+**Status:** production backend and staff admin UI complete, including the AI studio.
+**Last verified:** 2026-11-30 · `doctor`, PHPStan, Pint, dependency audits,
 frontend checks, Pest, the production build and Scramble generation pass.
 
 ## 1. What this module owns
@@ -20,6 +20,7 @@ frontend checks, Pest, the production build and Scramble generation pass.
 | Category relationship | `posts.category_id` → `blog_categories.id`                     |
 | Topic research        | Tavily discovery + Firecrawl full-page enrichment              |
 | AI drafting           | Queued write/review loop with an independent evaluator         |
+| Staff AI studio       | Provider choice, topic ideas, cover modes, review and apply    |
 | Cover generation      | Optional GPT Image render, validated and re-encoded to WebP    |
 | Audit                 | Safe, explicit activity-log fields; no prompts or image bytes  |
 
@@ -113,13 +114,37 @@ The list accepts the shared web-table URL shape (`filter[...]`, `sort=-field`,
 Active category options are read through `PostRepositoryPort::activeCategories()`;
 Post HTTP never imports Blog internals.
 
+### Staff AI studio
+
+`/posts/create` and `/posts/{uuid}/edit` render the AI studio above the article
+form. It offers:
+
+- a provider select whose options come from `config('ai.post.text_models')`
+  (`Default` is the configured writer; the evaluator provider and any provider
+  without an API key are disabled);
+- research-backed topic ideas for the selected category;
+- angle/key-trend inputs and a cover mode (`full`, `base`, `none`);
+- live progress while the queued generation runs;
+- a review card with the generated text, cover, scores and warnings.
+
+Applying a draft fills the form and sends `generation_uuid` on save, so the
+server attaches the AI metadata and the managed cover. Nothing publishes
+automatically, and removing the cover before saving wins over the generated
+cover.
+
 ### AI assistance
+
+The same JSON controller is mounted twice: `/api/posts/ai/*` for token clients
+and `/posts/ai/*` for the staff session. Both carry `CREATE_POST` plus the same
+per-user throttles.
 
 | Method | Path                               | Permission    | Purpose                                |
 | ------ | ---------------------------------- | ------------- | -------------------------------------- |
 | `POST` | `/api/posts/ai/topics`             | `CREATE_POST` | Return ten research-backed topic ideas |
 | `POST` | `/api/posts/ai/generate`           | `CREATE_POST` | Queue a post draft, return `202`       |
 | `GET`  | `/api/posts/ai/generations/{uuid}` | `CREATE_POST` | Owner-scoped status and result         |
+
+Replace the `/api` prefix with `/posts` for the session surface.
 
 AI routes have separate per-user rate limits: topic/single assists 10/min,
 generation 5/min and polling 30/min. Daily cost guards are 40 topic requests
@@ -135,9 +160,14 @@ Content-Type: application/json
 
 {
   "category_uuid": "category-uuid",
-  "topic": "optional narrower angle"
+  "topic": "optional narrower angle",
+  "provider": "optional writer provider"
 }
 ```
+
+`provider` is optional everywhere; omitting it uses `POST_AI_TEXT_PROVIDER`.
+It must be one of `ai.post.text_models` and have an API key. Topic ideation
+accepts the evaluator provider too, but generation does not.
 
 The research pipeline:
 
@@ -166,7 +196,8 @@ Content-Type: application/json
   "topic": "Roofing failure patterns",
   "angle": "Prevention",
   "key_trend": "Predictive inspections",
-  "image_mode": "full"
+  "image_mode": "full",
+  "provider": "anthropic"
 }
 ```
 
@@ -181,6 +212,12 @@ Content-Type: application/json
   "image_mode": "none"
 }
 ```
+
+`provider` is the preferred writer. Its model id is resolved from
+`ai.post.text_models` (never from the request), and the evaluator provider cannot
+be selected: the independent quality review must run on a different provider.
+The cover provider/model remain configuration-owned (`POST_AI_IMAGE_PROVIDER` /
+`POST_AI_IMAGE_MODEL`).
 
 `image_mode` values:
 
@@ -253,6 +290,9 @@ php artisan config:clear
 ```dotenv
 POST_AI_TEXT_PROVIDER=anthropic
 POST_AI_TEXT_MODEL=claude-sonnet-5-5
+POST_AI_ANTHROPIC_MODEL=claude-sonnet-5-5
+POST_AI_OPENAI_MODEL=gpt-4o
+POST_AI_GEMINI_MODEL=gemini-2.5-pro
 POST_AI_EVALUATOR_PROVIDER=openai
 POST_AI_EVALUATOR_MODEL=gpt-4o
 POST_AI_IMAGE_PROVIDER=openai
@@ -264,8 +304,16 @@ AI_PROMPT_CACHE_ENABLED=true
 AI_PROMPT_CACHE_LOG_USAGE=true
 ```
 
-The evaluator provider must differ from the writer provider. Model identifiers
-are configuration-pinned; do not place credentials in source code or client-side
+`ai.post.text_models` is the provider allowlist the studio offers. Every entry
+pins the model id for that provider, so a provider switch never sends a model
+name to the wrong API. A provider without an API key is shown as unavailable and
+rejected by request validation; `POST_AI_TEXT_MODEL` remains the fallback for
+the default provider.
+
+The evaluator provider must differ from the writer provider. The studio disables
+the evaluator provider and the generation request rejects it, so the independent
+quality review cannot be collapsed into the writing call. Model identifiers are
+configuration-pinned; do not place credentials in source code or client-side
 environment variables.
 
 ## 5. Setup and operations

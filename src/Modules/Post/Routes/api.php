@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Route;
 use Modules\Post\Http\Controllers\Api\PostApiController;
 use Modules\Post\Http\Controllers\Api\PublicPostController;
+use Modules\Post\Http\Controllers\PostAiController;
 use Shared\Domain\Enums\Permission;
 
 Route::middleware('throttle:landing-public')->group(function (): void {
@@ -23,7 +24,7 @@ Route::middleware(['auth:sanctum', 'account.active', 'throttle:60,1'])
             ->middleware('permission:'.Permission::ViewAnyPost->value)
             ->name('index');
 
-        Route::post('/ai/topics', [PostApiController::class, 'suggestTopics'])
+        Route::post('/ai/topics', [PostAiController::class, 'suggestTopics'])
             ->middleware([
                 'permission:'.Permission::CreatePost->value,
                 'throttle:post-ai-assist',
@@ -31,7 +32,7 @@ Route::middleware(['auth:sanctum', 'account.active', 'throttle:60,1'])
             ])
             ->name('ai.topics');
 
-        Route::post('/ai/generate', [PostApiController::class, 'generateContent'])
+        Route::post('/ai/generate', [PostAiController::class, 'generateContent'])
             ->middleware([
                 'permission:'.Permission::CreatePost->value,
                 'throttle:post-ai-generate',
@@ -39,7 +40,7 @@ Route::middleware(['auth:sanctum', 'account.active', 'throttle:60,1'])
             ])
             ->name('ai.generate');
 
-        Route::get('/ai/generations/{uuid}', [PostApiController::class, 'generationStatus'])
+        Route::get('/ai/generations/{uuid}', [PostAiController::class, 'generationStatus'])
             ->middleware(['permission:'.Permission::CreatePost->value, 'throttle:post-ai-status'])
             ->whereUuid('uuid')
             ->name('ai.generation-status');

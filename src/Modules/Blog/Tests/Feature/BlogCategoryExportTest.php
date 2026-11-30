@@ -12,9 +12,8 @@ use Modules\Blog\Providers\BlogServiceProvider;
 use Modules\Blog\Queries\BlogCategoryQuery;
 use Modules\Blog\Support\BlogCategoryPermissions;
 use Symfony\Component\HttpFoundation\Response;
-use Tests\TestCase;
 
-uses(TestCase::class, RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
     if (! app()->providerIsLoaded(BlogServiceProvider::class)) {

@@ -10,9 +10,8 @@ use Modules\LeadAppointment\Application\Ports\LeadSourceGateway;
 use Modules\LeadAppointment\Infrastructure\Jobs\IngestMetaLeadJob;
 use Modules\LeadAppointment\Infrastructure\Persistence\Eloquent\Models\Lead;
 use Modules\LeadAppointment\Infrastructure\Persistence\Eloquent\Models\LeadIngestionEvent;
-use Tests\TestCase;
 
-uses(TestCase::class, RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 it('redacts a credential echoed by a provider error before persisting it', function (): void {
     $event = LeadIngestionEvent::query()->create([

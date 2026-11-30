@@ -3,9 +3,6 @@
 declare(strict_types=1);
 
 use Shared\Support\SearchPattern;
-use Tests\TestCase;
-
-uses(TestCase::class);
 
 it('escapes the LIKE wildcards and the escape character itself', function (): void {
     expect(SearchPattern::escape('A_B%'))->toBe('A\\_B\\%')

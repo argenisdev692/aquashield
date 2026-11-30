@@ -3,9 +3,6 @@
 declare(strict_types=1);
 
 use Shared\Support\ReturnPath;
-use Tests\TestCase;
-
-uses(TestCase::class);
 
 it('accepts an allow-listed local path with a query string', function (): void {
     $path = '/roles?search=CLAIMS&filter[type]=custom&page=2';

@@ -7,9 +7,6 @@ use Mockery\MockInterface;
 use Modules\Backups\Application\Actions\RunDatabaseBackupAction;
 use Modules\Backups\Jobs\RunDatabaseBackupJob;
 use Shared\Domain\Ports\AuditPort;
-use Tests\TestCase;
-
-uses(TestCase::class);
 
 /*
  * Laravel processes a job twice when the worker timeout outlives the queue

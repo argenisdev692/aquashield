@@ -25,6 +25,7 @@ import {
     LockKeyhole,
     Settings,
     ShieldCheck,
+    Sparkles,
     Tags,
     Users,
 } from 'lucide-react';
@@ -112,6 +113,14 @@ export const PRIMARY_NAV: readonly NavItem[] = [
         keywords: 'blog posts articles content editorial news drafts publishing',
         section: 'workspace',
         permission: 'VIEW_ANY_POST',
+    },
+    {
+        label: 'Social media',
+        href: '/social-media',
+        icon: Sparkles,
+        keywords: 'social media content ideas niches linkedin instagram tiktok facebook twitter ai',
+        section: 'workspace',
+        permission: 'VIEW_ANY_SOCIAL_MEDIA',
     },
     {
         // The CompanyData module's one screen. Adding the module to the shell is

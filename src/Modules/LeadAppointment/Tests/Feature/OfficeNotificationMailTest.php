@@ -12,9 +12,8 @@ use Modules\LeadAppointment\Infrastructure\Mail\AppointmentOfficeMail;
 use Modules\LeadAppointment\Infrastructure\Mail\NewLeadMail;
 use Modules\LeadAppointment\Tests\Support\LeadAppointmentFixtures;
 use Modules\Users\Enums\UserStatus;
-use Tests\TestCase;
 
-uses(TestCase::class, RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
     Mail::fake();

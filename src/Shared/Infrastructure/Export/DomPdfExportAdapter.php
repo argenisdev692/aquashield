@@ -32,4 +32,20 @@ final readonly class DomPdfExportAdapter
             ->setPaper($paper, $orientation)
             ->download($filename);
     }
+
+    /**
+     * Render a PDF into a string for a queued export that stores it on R2.
+     *
+     * @param array<string, mixed> $data
+     */
+    public function contents(
+        string $view,
+        array $data,
+        string $paper = 'a4',
+        string $orientation = 'landscape',
+    ): string {
+        return Pdf::loadView($view, $data)
+            ->setPaper($paper, $orientation)
+            ->output();
+    }
 }

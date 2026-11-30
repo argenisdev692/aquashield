@@ -6,10 +6,13 @@ namespace Modules\Post\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Modules\Post\Http\Requests\Concerns\ValidatesPostAiProvider;
 use Shared\Domain\Enums\Permission;
 
 final class SuggestPostTopicsRequest extends FormRequest
 {
+    use ValidatesPostAiProvider;
+
     public function authorize(): bool
     {
         return $this->user()?->can(Permission::CreatePost->value) ?? false;
@@ -27,6 +30,7 @@ final class SuggestPostTopicsRequest extends FormRequest
                     ->whereNull('deleted_at'),
             ],
             'topic' => ['nullable', 'string', 'max:255'],
+            'provider' => $this->postAiProviderRules(mustDifferFromEvaluator: false),
         ];
     }
 }

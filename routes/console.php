@@ -132,6 +132,24 @@ Schedule::command('posts:publish-scheduled')
     ->withoutOverlapping(5)
     ->onOneServer();
 
+// Social media packages scheduled by the wizard flip to published on the next
+// tick after scheduled_at. The manual "publish due" endpoint runs the same
+// handler, so both paths obey the same due-only rule.
+Schedule::command('social-media:publish-scheduled')
+    ->name('social-media-publish-scheduled')
+    ->everyMinute()
+    ->withoutOverlapping(5)
+    ->onOneServer();
+
+// Private PDF exports expire after seven days; remove the row and the R2 object
+// together so a stale signed URL cannot outlive its file.
+Schedule::command('social-media:prune-exports --days=30')
+    ->name('social-media-prune-exports')
+    ->dailyAt('05:15')
+    ->withoutOverlapping()
+    ->onOneServer()
+    ->appendOutputTo(storage_path('logs/social-media-exports.log'));
+
 // AI drafts contain full generated content. Keep a short editorial window and
 // delete terminal records after it; queued/running rows are never touched.
 Schedule::command('posts:prune-ai-generations --days=30')

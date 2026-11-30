@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 use Shared\Support\ExportLimit;
 use Symfony\Component\HttpKernel\Exception\HttpException;
-use Tests\TestCase;
-
-uses(TestCase::class);
 
 it('caps PDF lower than the streamed tabular formats', function (): void {
     expect(ExportLimit::for('pdf'))->toBe(2_000)

@@ -13,9 +13,8 @@ use Modules\CompanyData\Tests\Support\FakeStoragePort;
 use Shared\Domain\Ports\StoragePort;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\PermissionRegistrar;
-use Tests\TestCase;
 
-uses(TestCase::class, RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
     app(PermissionRegistrar::class)->forgetCachedPermissions();

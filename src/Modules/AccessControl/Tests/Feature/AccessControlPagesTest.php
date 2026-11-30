@@ -6,9 +6,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Modules\AccessControl\Tests\Support\AccessControlFixtures;
 use Shared\Domain\Enums\Permission as PermissionName;
-use Tests\TestCase;
 
-uses(TestCase::class, RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
     AccessControlFixtures::seedPermissions();

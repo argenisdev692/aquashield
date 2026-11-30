@@ -134,6 +134,10 @@ final readonly class UpdatePostHandler
 
     private function resolveGeneratedCover(PostInputData $data, ?GeneratedPostContentData $generated): ?string
     {
+        if ($data->removeCover) {
+            return null;
+        }
+
         if ($data->coverImagePath === null) {
             return $generated?->coverImagePath;
         }

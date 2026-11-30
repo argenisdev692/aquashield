@@ -5,9 +5,6 @@ declare(strict_types=1);
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Modules\AccessControl\Data\PermissionFilterData;
-use Tests\TestCase;
-
-uses(TestCase::class);
 
 it('parses the permission list contract', function (): void {
     $request = Request::create('/permissions', 'GET', [

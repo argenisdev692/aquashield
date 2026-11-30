@@ -76,6 +76,18 @@ describe('postSchema', () => {
         );
         expect(postSchema.safeParse({ ...validForm(), cover_image: tooLarge }).success).toBe(false);
     });
+
+    it('accepts an optional AI generation reference and rejects a malformed one', () => {
+        const generationUuid = '0192f0c0-0000-7000-8000-0000000000aa';
+
+        expect(
+            postSchema.safeParse({ ...validForm(), generation_uuid: generationUuid }).success,
+        ).toBe(true);
+        expect(postSchema.safeParse({ ...validForm(), generation_uuid: null }).success).toBe(true);
+        expect(
+            postSchema.safeParse({ ...validForm(), generation_uuid: 'not-a-uuid' }).success,
+        ).toBe(false);
+    });
 });
 
 describe('toDateTimeLocal', () => {
@@ -131,5 +143,12 @@ describe('toPostPayload', () => {
         expect(payload.title).toBe('Water damage documentation');
         expect(payload.excerpt).toBe('A practical guide.');
         expect(payload.meta_title).toBe('Water damage');
+    });
+
+    it('keeps the AI generation reference so the server can attach the metadata', () => {
+        const generationUuid = '0192f0c0-0000-7000-8000-0000000000aa';
+        const payload = toPostPayload({ ...validForm(), generation_uuid: generationUuid });
+
+        expect(payload.generation_uuid).toBe(generationUuid);
     });
 });

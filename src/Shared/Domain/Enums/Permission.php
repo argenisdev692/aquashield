@@ -62,6 +62,17 @@ enum Permission: string
     case BulkRestorePost = 'BULK_RESTORE_POST';
     case ExportPost = 'EXPORT_POST';
 
+    case ViewAnySocialMedia = 'VIEW_ANY_SOCIAL_MEDIA';
+    case ViewSocialMedia = 'VIEW_SOCIAL_MEDIA';
+    case CreateSocialMedia = 'CREATE_SOCIAL_MEDIA';
+    case UpdateSocialMedia = 'UPDATE_SOCIAL_MEDIA';
+    case DeleteSocialMedia = 'DELETE_SOCIAL_MEDIA';
+    case RestoreSocialMedia = 'RESTORE_SOCIAL_MEDIA';
+    case BulkDeleteSocialMedia = 'BULK_DELETE_SOCIAL_MEDIA';
+    case BulkRestoreSocialMedia = 'BULK_RESTORE_SOCIAL_MEDIA';
+    case ExportSocialMedia = 'EXPORT_SOCIAL_MEDIA';
+    case PublishSocialMedia = 'PUBLISH_SOCIAL_MEDIA';
+
     case ViewAnyBackup = 'VIEW_ANY_BACKUPS';
     case ViewBackup = 'VIEW_BACKUPS';
     case DownloadBackup = 'DOWNLOAD_BACKUPS';
