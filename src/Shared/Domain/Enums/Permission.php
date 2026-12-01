@@ -73,6 +73,18 @@ enum Permission: string
     case ExportSocialMedia = 'EXPORT_SOCIAL_MEDIA';
     case PublishSocialMedia = 'PUBLISH_SOCIAL_MEDIA';
 
+    case ViewAnyCampaign = 'VIEW_ANY_CAMPAIGNS';
+    case ViewCampaign = 'VIEW_CAMPAIGNS';
+    case CreateCampaign = 'CREATE_CAMPAIGNS';
+    case UpdateCampaign = 'UPDATE_CAMPAIGNS';
+    case DeleteCampaign = 'DELETE_CAMPAIGNS';
+    case RestoreCampaign = 'RESTORE_CAMPAIGNS';
+    case BulkDeleteCampaign = 'BULK_DELETE_CAMPAIGNS';
+    case BulkRestoreCampaign = 'BULK_RESTORE_CAMPAIGNS';
+    case ExportCampaign = 'EXPORT_CAMPAIGNS';
+    case PublishCampaign = 'PUBLISH_CAMPAIGNS';
+    case GenerateCampaign = 'GENERATE_CAMPAIGNS';
+
     case ViewAnyBackup = 'VIEW_ANY_BACKUPS';
     case ViewBackup = 'VIEW_BACKUPS';
     case DownloadBackup = 'DOWNLOAD_BACKUPS';

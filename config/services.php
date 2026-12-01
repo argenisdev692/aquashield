@@ -93,4 +93,22 @@ return [
         'timeout' => (int) env('ELEVENLABS_TIMEOUT', 30),
     ],
 
+    'kling' => [
+        /*
+         * Current Kling API auth is a Bearer API key. The legacy access/secret
+         * pair is not used by the image-to-video endpoint documented at
+         * kling.ai/document-api; keep a single key here.
+         */
+        'api_key' => env('KLING_API_KEY'),
+        'base_url' => env('KLING_BASE_URL', 'https://api-singapore.klingai.com'),
+        'model' => env('KLING_MODEL', 'kling-3.0'),
+        'status_path' => env('KLING_STATUS_PATH', '/tasks/{task_id}'),
+        'timeout' => (int) env('KLING_TIMEOUT', 60),
+    ],
+
+    'ffmpeg' => [
+        'binary' => env('FFMPEG_PATH', 'ffmpeg'),
+        'probe_binary' => env('FFPROBE_PATH', 'ffprobe'),
+    ],
+
 ];

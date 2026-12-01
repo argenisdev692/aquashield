@@ -10,6 +10,7 @@ use Modules\AccessControl\Providers\AccessControlServiceProvider;
 use Modules\ActivityLog\Providers\ActivityLogServiceProvider;
 use Modules\Backups\Providers\BackupsServiceProvider;
 use Modules\Blog\Providers\BlogServiceProvider;
+use Modules\Campaigns\Providers\CampaignServiceProvider;
 use Modules\CompanyData\Providers\CompanyServiceProvider;
 use Modules\LeadAppointment\Providers\LeadAppointmentServiceProvider;
 use Modules\Post\Providers\PostServiceProvider;
@@ -27,6 +28,7 @@ return [
     ActivityLogServiceProvider::class,
     BackupsServiceProvider::class,
     BlogServiceProvider::class,
+    CampaignServiceProvider::class,
     CompanyServiceProvider::class,
     LeadAppointmentServiceProvider::class,
     PostServiceProvider::class,

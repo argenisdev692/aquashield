@@ -18,7 +18,7 @@ interface AuditPort
 {
     /**
      * @param array<string, mixed> $properties
-     * @param object|null $subject the Eloquent model the action was performed on
+     * @param object|null $subject the Eloquent model or domain read model the action was performed on
      * @param object|null $causer the actor (usually the authenticated user)
      */
     public function log(

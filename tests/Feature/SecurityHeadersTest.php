@@ -147,6 +147,17 @@ it('allows the google maps and r2 origins without wildcards', function () {
         ->not->toContain('*.r2.dev');
 });
 
+it('allows private r2 media to be played from the app', function () {
+    $csp = (string) $this->get('/')->headers->get('Content-Security-Policy');
+
+    preg_match('/media-src ([^;]+)/', $csp, $matches);
+
+    expect($matches[1] ?? '')
+        ->toContain("'self'")
+        ->toContain('https://cdn.aquashield.test')
+        ->toContain('https://account.r2.cloudflarestorage.com');
+});
+
 it('omits r2 origins when the r2 disk has no public url or endpoint', function () {
     config([
         'filesystems.disks.r2.url' => null,

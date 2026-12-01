@@ -182,6 +182,16 @@ it('declares no class that nothing else references', function () use ($modulePhp
     $orphans = [];
 
     foreach ($modulePhp as $rel) {
+        // Test classes are instantiated by the runner, never referenced from
+        // source, so their reference count is always zero. Scanning them made
+        // this rule pass or fail on whether a test was declared `final` — a
+        // false positive on correct code. The rule is about module production
+        // classes; wiring outside src/ (providers, routes, config) is already
+        // included above for the same reason.
+        if (str_contains($rel, '/Tests/')) {
+            continue;
+        }
+
         $src = (string) file_get_contents("$projectPath/$rel");
 
         if (preg_match('/^final\s+(?:readonly\s+)?class\s+(\w+)/m', $src, $m) !== 1) {

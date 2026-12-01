@@ -19,6 +19,7 @@ import {
     ChartColumn,
     Database,
     FileText,
+    Film,
     History,
     KanbanSquare,
     LayoutDashboard,
@@ -121,6 +122,14 @@ export const PRIMARY_NAV: readonly NavItem[] = [
         keywords: 'social media content ideas niches linkedin instagram tiktok facebook twitter ai',
         section: 'workspace',
         permission: 'VIEW_ANY_SOCIAL_MEDIA',
+    },
+    {
+        label: 'Campaigns',
+        href: '/campaigns',
+        icon: Film,
+        keywords: 'campaigns ai studio video storyboard reels tiktok youtube meta ads marketing',
+        section: 'workspace',
+        permission: 'VIEW_ANY_CAMPAIGNS',
     },
     {
         // The CompanyData module's one screen. Adding the module to the shell is

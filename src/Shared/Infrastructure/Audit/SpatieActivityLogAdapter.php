@@ -41,8 +41,19 @@ final readonly class SpatieActivityLogAdapter implements AuditPort
             $logger->causedBy($causer);
         }
 
-        if ($subject !== null) {
+        if ($subject instanceof Model) {
             $logger->performedOn($subject);
+        } elseif ($subject !== null) {
+            // Application/Domain read models are not Eloquent. Record the type
+            // and, when the object exposes one, its public identifier, so the
+            // entry stays linkable without importing the ORM into the caller.
+            $properties['subject_type'] = $subject::class;
+
+            $subjectUuid = get_object_vars($subject)['uuid'] ?? null;
+
+            if (is_string($subjectUuid) && $subjectUuid !== '') {
+                $properties['subject_uuid'] = $subjectUuid;
+            }
         }
 
         $logger

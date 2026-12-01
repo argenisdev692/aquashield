@@ -78,8 +78,8 @@ readout are explained in `.opencode/rules/rules.md`.
 
 ## 5. Current state (read before assuming a module exists)
 
-`src/Modules/` holds nine modules — `AccessControl`, `ActivityLog`, `Blog`, `CompanyData` and `Users`
-(FLAT), plus `Backups`, `LeadAppointment`, `Post` and `SocialMedia` (PROGRESSIVE) — each with its own
+`src/Modules/` holds ten modules — `AccessControl`, `ActivityLog`, `Blog`, `CompanyData` and `Users`
+(FLAT), plus `Backups`, `Campaigns`, `LeadAppointment`, `Post` and `SocialMedia` (PROGRESSIVE) — each with its own
 `ARCHITECTURE.md` and tests;
 `tests/Architecture/` runs against them (all suites green on 2026-11-30). The frontend layers are also
 present: `resources/js/Components/ui`

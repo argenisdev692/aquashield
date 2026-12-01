@@ -343,6 +343,255 @@ declare namespace Modules {
             };
         }
     }
+    namespace Campaigns {
+        namespace Data {
+            export type CampaignDraftData = {
+                headline: string;
+                primary_text: string;
+                description: string | null;
+                call_to_action: string;
+                hashtags: string[];
+                lead_form_questions: string[];
+                targeting_suggestions: string[];
+                platforms: Record<string, Modules.Campaigns.Data.PlatformCampaignContentData>;
+                cover_image_concept: Modules.Campaigns.Data.CampaignImageConceptData;
+                research_sources: {
+                    source: string;
+                    relevance: string;
+                    key_insight: string;
+                    used_in: string[];
+                }[];
+                tavily_data_used: string[];
+                provider: string;
+                cover_image_path: string | null;
+                cover_image_url: string | null;
+                cover_image_prompt: string | null;
+            };
+            export type CampaignEvaluationData = {
+                scores: Modules.Campaigns.Data.CampaignScoreSetData;
+                explanations: Record<string, string>;
+                optimization_suggestions: string[];
+                ai_detection_risk: {
+                    value: number;
+                    label: string;
+                    explanation: string;
+                };
+                evaluator_provider: string;
+            };
+            export type CampaignFilterData = {
+                search: string | null;
+                status: string | null;
+                date_from: string | null;
+                date_to: string | null;
+            };
+            export type CampaignImageConceptData = {
+                title: string;
+                visual: string;
+            };
+            export type CampaignSceneData = {
+                duration: number;
+                voiceover: string;
+                visualDescription: string;
+                imagePrompt: string;
+                videoPrompt: string;
+                onScreenText: string | null;
+                transition: string | null;
+            };
+            export type CampaignScoreResultData = {
+                value: number;
+                threshold: number;
+                passes: boolean;
+                factors: Record<string, number>;
+                explanation: string;
+            };
+            export type CampaignScoreSetData = {
+                audience_fit_score: Modules.Campaigns.Data.CampaignScoreResultData;
+                virality_score: Modules.Campaigns.Data.CampaignScoreResultData;
+                roi_potential_score: Modules.Campaigns.Data.CampaignScoreResultData;
+                lead_quality_score: Modules.Campaigns.Data.CampaignScoreResultData;
+                trend_relevance_score: Modules.Campaigns.Data.CampaignScoreResultData;
+                all_scores_pass: boolean;
+                overall_average: number;
+                success_probability_label: string;
+            };
+            export type CampaignTopicIdeaData = {
+                title: string;
+                angle: string;
+                hook: string;
+                platform: string;
+                estimated_virality: number;
+                estimated_engagement: string;
+                estimated_roi: number;
+                estimated_lead_potential: number;
+                difficulty: string;
+                why_it_works: string;
+                key_trend: string;
+                suggested_format: string;
+                content_type: string;
+                funnel_stage: string;
+            };
+            export type CampaignVideoPackageData = {
+                scenes: Modules.Campaigns.Data.CampaignVideoSceneData[];
+                clean_script: string;
+                sound_suggestion: string;
+                target_duration_seconds: number;
+                creative_style: string;
+                voiceover_audio_path: string | null;
+                voiceover_audio_url: string | null;
+            };
+            export type CampaignVideoSceneData = {
+                scene_number: number;
+                start_time: number;
+                end_time: number;
+                duration: number;
+                voiceover: string;
+                visual_description: string;
+                image_prompt: string;
+                video_prompt: string;
+                on_screen_text: string;
+                transition: string;
+            };
+            export type GenerateCampaignData = {
+                topic: string;
+                provider: string;
+                language: string;
+                businessGoal: string;
+                brandVoice: string;
+                funnelStage: string;
+                platform: string;
+                adFormat: string;
+                angle: string | null;
+                hook: string | null;
+                keyTrend: string | null;
+                niche: string | null;
+                audience: string | null;
+                generateImages: boolean;
+                city: string | null;
+                state: string | null;
+                country: string | null;
+                location: string | null;
+                brief: string | null;
+                service: string | null;
+                offer: string | null;
+                additionalInstructions: string | null;
+                aspectRatio: string;
+                targetDuration: number;
+                voiceId: string | null;
+            };
+            export type GeneratedCampaignData = {
+                headline: string;
+                primary_text: string;
+                description: string | null;
+                call_to_action: string;
+                hashtags: string[];
+                lead_form_questions: string[];
+                targeting_suggestions: string[];
+                platforms: Record<string, Modules.Campaigns.Data.PlatformCampaignContentData>;
+                scenes: Modules.Campaigns.Data.CampaignVideoSceneData[];
+                cover_image_path: string | null;
+                cover_image_url: string | null;
+                cover_image_prompt: string | null;
+                scores: Modules.Campaigns.Data.CampaignScoreSetData;
+                optimization_suggestions: string[];
+                research_sources: {
+                    source: string;
+                    relevance: string;
+                    key_insight: string;
+                    used_in: string[];
+                }[];
+                tavily_data_used: string[];
+                ai_detection_risk: {
+                    value: number;
+                    label: string;
+                    explanation: string;
+                };
+                provider: string;
+                evaluator_provider: string;
+                iterations_required: number;
+                quality_warning: boolean;
+                quality_warning_message: string | null;
+            };
+            export type PlatformCampaignContentData = {
+                platform: string;
+                adapted_primary_text: string;
+                character_count: number;
+                headline: string;
+                description: string | null;
+                hashtags: string[];
+                image_concept: Modules.Campaigns.Data.CampaignImageConceptData;
+                video_package: Modules.Campaigns.Data.CampaignVideoPackageData | null;
+                image_prompt: string | null;
+                image_path: string | null;
+                image_url: string | null;
+            };
+            export type SuggestCampaignTopicsData = {
+                provider: string;
+                language: string;
+                niche: string | null;
+                audience: string | null;
+                businessGoal: string | null;
+                city: string | null;
+                state: string | null;
+                country: string | null;
+                location: string | null;
+            };
+            export type UpdateCampaignData = {
+                headline: string;
+                primaryText: string;
+                description: string | null;
+                callToAction: string;
+                hashtags: string[];
+                leadFormQuestions: string[];
+                status: string;
+                scheduledAt: string | null;
+            };
+            export type VideoEstimateData = {
+                scene_count: number;
+                total_seconds: number;
+                estimated_cost_minor: number;
+                model: string;
+                resolution: string;
+                hash: string;
+            };
+        }
+        namespace Domain {
+            namespace Enums {
+                export type CampaignAdFormat = 'feed' | 'story' | 'reel' | 'carousel' | 'lead_form';
+                export type CampaignAssetStatus = 'pending' | 'generating' | 'ready' | 'failed';
+                export type CampaignAssetType =
+                    'image' | 'voiceover' | 'video' | 'thumbnail' | 'final_video' | 'subtitles';
+                export type CampaignBrandVoice =
+                    'professional' | 'conversational' | 'trendy' | 'inspirational' | 'humorous';
+                export type CampaignBusinessGoal =
+                    'awareness' | 'engagement' | 'leads' | 'sales' | 'retention';
+                export type CampaignFunnelStage = 'tofu' | 'mofu' | 'bofu' | 'loyalty';
+                export type CampaignLanguage = 'es' | 'en' | 'pt-PT';
+                export type CampaignPlatform = 'facebook' | 'instagram' | 'both';
+                export type CampaignSceneStatus =
+                    | 'pending'
+                    | 'image_ready'
+                    | 'voiceover_ready'
+                    | 'video_generating'
+                    | 'video_ready'
+                    | 'failed';
+                export type CampaignStatus =
+                    | 'draft'
+                    | 'script_generating'
+                    | 'script_review'
+                    | 'script_approved'
+                    | 'assets_generating'
+                    | 'assets_review'
+                    | 'video_generation_pending'
+                    | 'video_generating'
+                    | 'assembly_pending'
+                    | 'assembling'
+                    | 'completed'
+                    | 'failed'
+                    | 'published'
+                    | 'scheduled';
+            }
+        }
+    }
     namespace CompanyData {
         namespace Data {
             export type CompanyAssetsDto = {
@@ -1688,6 +1937,17 @@ declare namespace Shared {
                 | 'BULK_RESTORE_SOCIAL_MEDIA'
                 | 'EXPORT_SOCIAL_MEDIA'
                 | 'PUBLISH_SOCIAL_MEDIA'
+                | 'VIEW_ANY_CAMPAIGNS'
+                | 'VIEW_CAMPAIGNS'
+                | 'CREATE_CAMPAIGNS'
+                | 'UPDATE_CAMPAIGNS'
+                | 'DELETE_CAMPAIGNS'
+                | 'RESTORE_CAMPAIGNS'
+                | 'BULK_DELETE_CAMPAIGNS'
+                | 'BULK_RESTORE_CAMPAIGNS'
+                | 'EXPORT_CAMPAIGNS'
+                | 'PUBLISH_CAMPAIGNS'
+                | 'GENERATE_CAMPAIGNS'
                 | 'VIEW_ANY_BACKUPS'
                 | 'VIEW_BACKUPS'
                 | 'DOWNLOAD_BACKUPS'

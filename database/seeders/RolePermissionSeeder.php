@@ -66,6 +66,7 @@ class RolePermissionSeeder extends Seeder
         'BLOG_CATEGORY',
         'POST',
         'SOCIAL_MEDIA',
+        'CAMPAIGNS',
         'SEO',
         'CALL_RECORD',
         'MODEL_AI',
@@ -162,6 +163,7 @@ class RolePermissionSeeder extends Seeder
         'AVAILABILITY_RULE',
         'AVAILABILITY_EXCEPTION',
         'SOCIAL_MEDIA',
+        'CAMPAIGNS',
     ];
 
     /**
@@ -192,6 +194,24 @@ class RolePermissionSeeder extends Seeder
      * @var list<string>
      */
     private const array SOCIAL_MEDIA_PUBLISH_ACTIONS = ['PUBLISH'];
+
+    /**
+     * Same separation for Campaigns: an editor with UPDATE_CAMPAIGNS may
+     * review and rewrite a draft, but moving a campaign live (now or on a
+     * schedule) is PUBLISH_CAMPAIGNS only.
+     *
+     * @var list<string>
+     */
+    private const array CAMPAIGN_PUBLISH_ACTIONS = ['PUBLISH'];
+
+    /**
+     * Expensive asset/video/assembly work is a separate capability. An editor
+     * who can rewrite the script should not automatically be able to spend the
+     * media budget.
+     *
+     * @var list<string>
+     */
+    private const array CAMPAIGN_GENERATE_ACTIONS = ['GENERATE'];
 
     /**
      * Read-only modules (immutable audit logs).
@@ -289,6 +309,8 @@ class RolePermissionSeeder extends Seeder
             ...$this->matrix(self::SINGLETON_MODULES, self::SINGLETON_ACTIONS),
             ...$this->matrix(['USER'], self::USER_ACCESS_ACTIONS),
             ...$this->matrix(['SOCIAL_MEDIA'], self::SOCIAL_MEDIA_PUBLISH_ACTIONS),
+            ...$this->matrix(['CAMPAIGNS'], self::CAMPAIGN_PUBLISH_ACTIONS),
+            ...$this->matrix(['CAMPAIGNS'], self::CAMPAIGN_GENERATE_ACTIONS),
             ...$this->matrix(self::READ_ONLY_MODULES, self::READ_ONLY_ACTIONS),
             ...$this->matrix(['BACKUPS'], self::BACKUP_ACTIONS),
             ...$this->matrix(self::SYSTEM_MONITORING_MODULES, self::SYSTEM_MONITORING_ACTIONS),
@@ -381,6 +403,8 @@ class RolePermissionSeeder extends Seeder
         $names = [
             ...$this->matrix(self::ADMIN_MODULES, self::MODULES_ACTIONS),
             ...$this->matrix(['SOCIAL_MEDIA'], self::SOCIAL_MEDIA_PUBLISH_ACTIONS),
+            ...$this->matrix(['CAMPAIGNS'], self::CAMPAIGN_PUBLISH_ACTIONS),
+            ...$this->matrix(['CAMPAIGNS'], self::CAMPAIGN_GENERATE_ACTIONS),
             ...$this->matrix(['USER'], ['VIEW_ANY', 'VIEW']),
             // Least privilege for the operational panels: ADMIN can inspect and
             // export backup metadata and the audit trail, but cannot download a

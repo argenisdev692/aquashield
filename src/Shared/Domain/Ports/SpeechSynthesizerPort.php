@@ -16,5 +16,10 @@ interface SpeechSynthesizerPort
     /**
      * @return array{base64: string, mime: string}|null
      */
-    public function synthesize(string $text): ?array;
+    public function synthesize(
+        string $text,
+        ?string $voiceId = null,
+        ?string $language = null,
+        ?string $model = null,
+    ): ?array;
 }

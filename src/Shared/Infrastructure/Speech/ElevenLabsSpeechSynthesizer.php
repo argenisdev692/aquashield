@@ -19,10 +19,16 @@ use Throwable;
  */
 final readonly class ElevenLabsSpeechSynthesizer implements SpeechSynthesizerPort
 {
-    public function synthesize(string $text): ?array
-    {
+    public function synthesize(
+        string $text,
+        ?string $voiceId = null,
+        ?string $language = null,
+        ?string $model = null,
+    ): ?array {
         $apiKey = trim((string) config('services.elevenlabs.api_key', ''));
-        $voiceId = trim((string) config('services.elevenlabs.voice_id', ''));
+        $voiceId = trim($voiceId ?? (string) config('services.elevenlabs.voice_id', ''));
+        $baseUrl = trim((string) config('services.elevenlabs.base_url', 'https://api.elevenlabs.io/v1'));
+        $timeout = max(5, (int) config('services.elevenlabs.timeout', 30));
 
         if ($apiKey === '' || $voiceId === '' || trim($text) === '') {
             return null;
@@ -43,14 +49,14 @@ final readonly class ElevenLabsSpeechSynthesizer implements SpeechSynthesizerPor
                 'xi-api-key' => $apiKey,
                 'Accept' => 'audio/mpeg',
             ])
-                ->timeout((int) config('services.elevenlabs.timeout', 30))
+                ->timeout($timeout)
                 ->retry(1, 500, throw: false)
                 ->post(
-                    rtrim((string) config('services.elevenlabs.base_url', 'https://api.elevenlabs.io/v1'), '/')
+                    rtrim($baseUrl === '' ? 'https://api.elevenlabs.io/v1' : $baseUrl, '/')
                         .'/text-to-speech/'.rawurlencode($voiceId),
                     [
                         'text' => $text,
-                        'model_id' => (string) config('services.elevenlabs.model_id', 'eleven_multilingual_v2'),
+                        'model_id' => (string) ($model ?? config('services.elevenlabs.model_id', 'eleven_multilingual_v2')),
                         'voice_settings' => [
                             'stability' => 0.5,
                             'similarity_boost' => 0.75,
@@ -58,7 +64,7 @@ final readonly class ElevenLabsSpeechSynthesizer implements SpeechSynthesizerPor
                     ],
                 );
         } catch (Throwable $exception) {
-            Log::warning('elevenlabs.request_failed', ['error' => $exception::class]);
+            Log::warning('elevenlabs.request_failed', ['exception' => $exception::class]);
 
             return null;
         }

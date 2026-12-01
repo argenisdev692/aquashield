@@ -141,6 +141,16 @@ Schedule::command('social-media:publish-scheduled')
     ->withoutOverlapping(5)
     ->onOneServer();
 
+// Campaigns scheduled from the review screen flip to published on the next
+// tick after scheduled_at. The manual "publish due" endpoint runs the same
+// handler, so both paths obey the same due-only rule; `withoutOverlapping`
+// stops a slow pass from being entered twice.
+Schedule::command('campaigns:publish-scheduled')
+    ->name('campaigns-publish-scheduled')
+    ->everyMinute()
+    ->withoutOverlapping(5)
+    ->onOneServer();
+
 // Private PDF exports expire after seven days; remove the row and the R2 object
 // together so a stale signed URL cannot outlive its file.
 Schedule::command('social-media:prune-exports --days=30')

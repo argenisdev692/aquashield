@@ -3152,6 +3152,481 @@
                 }
             }
         },
+        "/campaigns": {
+            "get": {
+                "operationId": "campaigns.index",
+                "description": "Returns a paginated list. `per_page` is capped at 100 to bound resource\nconsumption (OWASP API4).\n\n`search` matches the campaign topic or headline.",
+                "summary": "List campaigns",
+                "tags": [
+                    "CampaignApi"
+                ],
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Free-text match. Which columns it searches is per-module; see the\nendpoint's own description.",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 255
+                        }
+                    },
+                    {
+                        "name": "date_from",
+                        "in": "query",
+                        "description": "Inclusive start of the date window, `Y-m-d` on the wire.",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "date_to",
+                        "in": "query",
+                        "description": "Inclusive end of the date window, `Y-m-d` on the wire.",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "description": "One parameter, two axes. The six workflow values narrow to that\nstage of the campaign lifecycle, while `suspended` instead\nreturns the soft-deleted campaigns \u2014 which are excluded from\nevery other value. Omit it for all live campaigns.",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "draft",
+                                "script_generating",
+                                "script_review",
+                                "script_approved",
+                                "assets_generating",
+                                "assets_review",
+                                "video_generation_pending",
+                                "video_generating",
+                                "assembly_pending",
+                                "assembling",
+                                "completed",
+                                "failed",
+                                "published",
+                                "scheduled",
+                                "suspended",
+                                null
+                            ]
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "description": "Rows per page, clamped to 1\u2013100.",
+                        "schema": {
+                            "type": "integer",
+                            "default": 15
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview.",
+                                            "examples": [
+                                                ""
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/campaigns/ai/suggest-topics": {
+            "post": {
+                "operationId": "campaigns.ai.suggest-topics",
+                "description": "Returns exactly 10 candidate Meta Ads lead-gen angles classified by\nTOFU/MOFU/BOFU/LOYALTY funnel stage, grounded in the company profile\nand current web trends. Real, billed provider request.",
+                "summary": "Suggest AI campaign angles",
+                "tags": [
+                    "CampaignApi"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SuggestCampaignTopicsData"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/CampaignTopicIdeaData"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview.",
+                                            "examples": [
+                                                ""
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/campaigns/ai/generate-campaign": {
+            "post": {
+                "operationId": "campaigns.ai.generate-campaign",
+                "description": "Returns immediately with a `generating` row and kicks off the\nup-to-5-iteration quality loop in the background \u2014 poll `show()` or\nsubscribe to `campaigns.ai.progress` for completion. Real, billed\nprovider request.",
+                "summary": "Generate a Meta Ads campaign",
+                "tags": [
+                    "CampaignApi"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/GenerateCampaignData"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "202": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/CampaignRecord"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview.",
+                                            "examples": [
+                                                ""
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/campaigns/{uuid}": {
+            "get": {
+                "operationId": "campaigns.show",
+                "description": "Returns a single campaign by UUID, including per-platform Meta Ads copy\nand success-probability scores.",
+                "summary": "Show a campaign",
+                "tags": [
+                    "CampaignApi"
+                ],
+                "parameters": [
+                    {
+                        "name": "uuid",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/CampaignRecord"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/campaigns/{uuid}/studio": {
+            "get": {
+                "operationId": "campaigns.studio",
+                "summary": "The Studio payload: campaign, storyboard, assets, tasks and the Gate 2\nestimate. Read-only; mutations stay on the web surface",
+                "tags": [
+                    "CampaignApi"
+                ],
+                "parameters": [
+                    {
+                        "name": "uuid",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "campaign": {
+                                                    "$ref": "#/components/schemas/CampaignRecord"
+                                                },
+                                                "scenes": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "#/components/schemas/CampaignSceneRecord"
+                                                    }
+                                                },
+                                                "assets": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "#/components/schemas/CampaignAssetRecord"
+                                                    }
+                                                },
+                                                "tasks": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "#/components/schemas/CampaignTaskRecord"
+                                                    }
+                                                },
+                                                "estimate": {
+                                                    "$ref": "#/components/schemas/VideoEstimateData"
+                                                }
+                                            },
+                                            "required": [
+                                                "campaign",
+                                                "scenes",
+                                                "assets",
+                                                "tasks",
+                                                "estimate"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/company-data": {
             "get": {
                 "operationId": "company-data.show",
@@ -6872,6 +7347,897 @@
                 ],
                 "title": "CalendarFeedData"
             },
+            "CampaignAdFormat": {
+                "type": "string",
+                "description": "Meta Ads placement/format. `LeadForm` targets Meta's native Instant Forms \u2014 the single highest-intent lead-gen unit on Meta \u2014 and is the format the generation agent leans on when `business_goal` is Leads.\n",
+                "enum": [
+                    "feed",
+                    "story",
+                    "reel",
+                    "carousel",
+                    "lead_form"
+                ],
+                "title": "CampaignAdFormat"
+            },
+            "CampaignAssetRecord": {
+                "type": "object",
+                "properties": {
+                    "uuid": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "image",
+                            "voiceover",
+                            "video",
+                            "thumbnail",
+                            "final_video",
+                            "subtitles"
+                        ]
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "pending",
+                            "generating",
+                            "ready",
+                            "failed"
+                        ]
+                    },
+                    "mime": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "bytes": {
+                        "type": "integer"
+                    },
+                    "width": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "height": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "durationMs": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "createdAt": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "uuid",
+                    "type",
+                    "status",
+                    "mime",
+                    "bytes",
+                    "width",
+                    "height",
+                    "durationMs",
+                    "createdAt"
+                ],
+                "title": "CampaignAssetRecord"
+            },
+            "CampaignBrandVoice": {
+                "type": "string",
+                "enum": [
+                    "professional",
+                    "conversational",
+                    "trendy",
+                    "inspirational",
+                    "humorous"
+                ],
+                "title": "CampaignBrandVoice"
+            },
+            "CampaignBusinessGoal": {
+                "type": "string",
+                "description": "Campaigns is a paid Meta Ads module \u2014 every goal here is acquisition or retention-oriented, unlike SocialMedia's organic set (which also allows 'viral'/'community'). Own Domain enum copy \u2014 modules never cross-import.\n",
+                "enum": [
+                    "awareness",
+                    "engagement",
+                    "leads",
+                    "sales",
+                    "retention"
+                ],
+                "title": "CampaignBusinessGoal"
+            },
+            "CampaignFunnelStage": {
+                "type": "string",
+                "description": "TOFU/MOFU/BOFU/LOYALTY classification the topic-ideation agent assigns to every candidate Meta Ads angle. Drives which CTA and Meta objective rules the generation agent applies \u2014 Loyalty is the 4th stage (retention/ retargeting) real Meta Ads accounts budget separately from acquisition, per 2026 full-funnel playbooks (60-70% TOFU / 20-30% MOFU / 5-10% BOFU / 5-10% Loyalty budget split).\n",
+                "enum": [
+                    "tofu",
+                    "mofu",
+                    "bofu",
+                    "loyalty"
+                ],
+                "title": "CampaignFunnelStage"
+            },
+            "CampaignLanguage": {
+                "type": "string",
+                "description": "Output language the user picks for AI generation \u2014 never inferred, always explicit (the same niche can be worked in either market). pt-PT = European Portuguese (Portugal), not Brazilian.\n",
+                "enum": [
+                    "es",
+                    "en",
+                    "pt-PT"
+                ],
+                "title": "CampaignLanguage"
+            },
+            "CampaignPlatform": {
+                "type": "string",
+                "description": "Meta Ads surface the campaign targets. 'Both' generates adapted copy for Facebook AND Instagram in one attempt (see PlatformCampaignContentData) \u2014 a single angle rarely needs a 3rd Meta surface, unlike SocialMedia's 5-network spread, so this stays a flat enum rather than a multi-select.\n",
+                "enum": [
+                    "facebook",
+                    "instagram",
+                    "both"
+                ],
+                "title": "CampaignPlatform"
+            },
+            "CampaignRecord": {
+                "type": "object",
+                "properties": {
+                    "uuid": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/CampaignStatus"
+                    },
+                    "topic": {
+                        "type": "string"
+                    },
+                    "niche": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "angle": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "hook": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "keyTrend": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "audience": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "businessGoal": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/CampaignBusinessGoal"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "brandVoice": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/CampaignBrandVoice"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "funnelStage": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/CampaignFunnelStage"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "platform": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/CampaignPlatform"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "adFormat": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/CampaignAdFormat"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "language": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/CampaignLanguage"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "provider": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "scheduledAt": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "publishedAt": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "brief": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "service": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "offer": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "additionalInstructions": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "aspectRatio": {
+                        "type": "string"
+                    },
+                    "targetDuration": {
+                        "type": "integer"
+                    },
+                    "voiceId": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "scriptVersion": {
+                        "type": "integer"
+                    },
+                    "approvedScriptVersion": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "approvedStoryboardVersion": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "approvedSnapshotHash": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "approvedAt": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "approvedBy": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "videoApprovedAt": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "videoApprovedBy": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "videoApprovalHash": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "estimatedCostMinor": {
+                        "type": "integer"
+                    },
+                    "spentCostMinor": {
+                        "type": "integer"
+                    },
+                    "headline": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "primaryText": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "callToAction": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "hashtags": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "leadFormQuestions": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "targetingSuggestions": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "platforms": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "additionalProperties": {}
+                    },
+                    "coverImagePath": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "coverImageUrl": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "coverImagePrompt": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "scores": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "additionalProperties": {}
+                    },
+                    "audienceFitScore": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "viralityScore": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "roiPotentialScore": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "leadQualityScore": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "trendRelevanceScore": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "overallScoreAvg": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "successProbabilityLabel": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "allScoresPass": {
+                        "type": "boolean"
+                    },
+                    "iterationsRequired": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "qualityWarning": {
+                        "type": "boolean"
+                    },
+                    "qualityWarningMessage": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "optimizationSuggestions": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "researchSources": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": {}
+                        }
+                    },
+                    "tavilyDataUsed": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "aiDetectionRisk": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "additionalProperties": {}
+                    },
+                    "createdBy": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "creatorName": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "createdAt": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "updatedAt": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "deletedAt": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "uuid",
+                    "status",
+                    "topic",
+                    "niche",
+                    "angle",
+                    "hook",
+                    "keyTrend",
+                    "audience",
+                    "businessGoal",
+                    "brandVoice",
+                    "funnelStage",
+                    "platform",
+                    "adFormat",
+                    "language",
+                    "provider",
+                    "scheduledAt",
+                    "publishedAt",
+                    "brief",
+                    "service",
+                    "offer",
+                    "additionalInstructions",
+                    "aspectRatio",
+                    "targetDuration",
+                    "voiceId",
+                    "scriptVersion",
+                    "approvedScriptVersion",
+                    "approvedStoryboardVersion",
+                    "approvedSnapshotHash",
+                    "approvedAt",
+                    "approvedBy",
+                    "videoApprovedAt",
+                    "videoApprovedBy",
+                    "videoApprovalHash",
+                    "estimatedCostMinor",
+                    "spentCostMinor",
+                    "headline",
+                    "primaryText",
+                    "description",
+                    "callToAction",
+                    "hashtags",
+                    "leadFormQuestions",
+                    "targetingSuggestions",
+                    "platforms",
+                    "coverImagePath",
+                    "coverImageUrl",
+                    "coverImagePrompt",
+                    "scores",
+                    "audienceFitScore",
+                    "viralityScore",
+                    "roiPotentialScore",
+                    "leadQualityScore",
+                    "trendRelevanceScore",
+                    "overallScoreAvg",
+                    "successProbabilityLabel",
+                    "allScoresPass",
+                    "iterationsRequired",
+                    "qualityWarning",
+                    "qualityWarningMessage",
+                    "optimizationSuggestions",
+                    "researchSources",
+                    "tavilyDataUsed",
+                    "aiDetectionRisk",
+                    "createdBy",
+                    "creatorName",
+                    "createdAt",
+                    "updatedAt",
+                    "deletedAt"
+                ],
+                "title": "CampaignRecord"
+            },
+            "CampaignSceneRecord": {
+                "type": "object",
+                "properties": {
+                    "uuid": {
+                        "type": "string"
+                    },
+                    "campaignUuid": {
+                        "type": "string"
+                    },
+                    "sceneNumber": {
+                        "type": "integer"
+                    },
+                    "startTime": {
+                        "type": "integer"
+                    },
+                    "endTime": {
+                        "type": "integer"
+                    },
+                    "duration": {
+                        "type": "integer"
+                    },
+                    "voiceover": {
+                        "type": "string"
+                    },
+                    "visualDescription": {
+                        "type": "string"
+                    },
+                    "imagePrompt": {
+                        "type": "string"
+                    },
+                    "videoPrompt": {
+                        "type": "string"
+                    },
+                    "onScreenText": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "transition": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/CampaignSceneStatus"
+                    },
+                    "image": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/CampaignAssetRecord"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "voiceoverAsset": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/CampaignAssetRecord"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "video": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/CampaignAssetRecord"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "createdAt": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "uuid",
+                    "campaignUuid",
+                    "sceneNumber",
+                    "startTime",
+                    "endTime",
+                    "duration",
+                    "voiceover",
+                    "visualDescription",
+                    "imagePrompt",
+                    "videoPrompt",
+                    "onScreenText",
+                    "transition",
+                    "status",
+                    "image",
+                    "voiceoverAsset",
+                    "video",
+                    "createdAt"
+                ],
+                "title": "CampaignSceneRecord"
+            },
+            "CampaignSceneStatus": {
+                "type": "string",
+                "enum": [
+                    "pending",
+                    "image_ready",
+                    "voiceover_ready",
+                    "video_generating",
+                    "video_ready",
+                    "failed"
+                ],
+                "title": "CampaignSceneStatus"
+            },
+            "CampaignStatus": {
+                "type": "string",
+                "description": "Campaign Studio lifecycle. The status is an explicit state machine, not a label: every handler that moves a row asks {@see self::canTransitionTo()} first. Assets and video are only reachable after the script approval gate, and video only after the second (cost) confirmation.\n",
+                "enum": [
+                    "draft",
+                    "script_generating",
+                    "script_review",
+                    "script_approved",
+                    "assets_generating",
+                    "assets_review",
+                    "video_generation_pending",
+                    "video_generating",
+                    "assembly_pending",
+                    "assembling",
+                    "completed",
+                    "failed",
+                    "published",
+                    "scheduled"
+                ],
+                "title": "CampaignStatus"
+            },
+            "CampaignTaskRecord": {
+                "type": "object",
+                "properties": {
+                    "uuid": {
+                        "type": "string"
+                    },
+                    "sceneUuid": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "type": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "progress": {
+                        "type": "integer"
+                    },
+                    "attempts": {
+                        "type": "integer"
+                    },
+                    "costMinor": {
+                        "type": "integer"
+                    },
+                    "createdAt": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "uuid",
+                    "sceneUuid",
+                    "type",
+                    "status",
+                    "progress",
+                    "attempts",
+                    "costMinor",
+                    "createdAt"
+                ],
+                "title": "CampaignTaskRecord"
+            },
+            "CampaignTopicIdeaData": {
+                "type": "object",
+                "properties": {
+                    "title": {
+                        "type": "string"
+                    },
+                    "angle": {
+                        "type": "string"
+                    },
+                    "hook": {
+                        "type": "string"
+                    },
+                    "platform": {
+                        "type": "string"
+                    },
+                    "estimated_virality": {
+                        "type": "integer"
+                    },
+                    "estimated_engagement": {
+                        "type": "string"
+                    },
+                    "estimated_roi": {
+                        "type": "integer"
+                    },
+                    "estimated_lead_potential": {
+                        "type": "integer"
+                    },
+                    "difficulty": {
+                        "type": "string"
+                    },
+                    "why_it_works": {
+                        "type": "string"
+                    },
+                    "key_trend": {
+                        "type": "string"
+                    },
+                    "suggested_format": {
+                        "type": "string"
+                    },
+                    "content_type": {
+                        "type": "string"
+                    },
+                    "funnel_stage": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "title",
+                    "angle",
+                    "hook",
+                    "platform",
+                    "estimated_virality",
+                    "estimated_engagement",
+                    "estimated_roi",
+                    "estimated_lead_potential",
+                    "difficulty",
+                    "why_it_works",
+                    "key_trend",
+                    "suggested_format",
+                    "content_type",
+                    "funnel_stage"
+                ],
+                "title": "CampaignTopicIdeaData"
+            },
             "CancelAppointmentRequest": {
                 "type": "object",
                 "properties": {
@@ -7222,6 +8588,178 @@
                     }
                 },
                 "title": "CompanySocialsDto"
+            },
+            "GenerateCampaignData": {
+                "type": "object",
+                "description": "Input for Step 2 (quality-loop campaign generation). One instance is\nreused across every iteration of the Infrastructure quality-loop Job;\nonly the previous-scores/weaknesses feedback (passed separately to the\nport) changes between iterations.",
+                "properties": {
+                    "topic": {
+                        "type": "string",
+                        "maxLength": 255
+                    },
+                    "provider": {
+                        "type": "string",
+                        "enum": [
+                            "openai",
+                            "anthropic",
+                            "gemini"
+                        ]
+                    },
+                    "language": {
+                        "$ref": "#/components/schemas/CampaignLanguage"
+                    },
+                    "business_goal": {
+                        "$ref": "#/components/schemas/CampaignBusinessGoal"
+                    },
+                    "brand_voice": {
+                        "$ref": "#/components/schemas/CampaignBrandVoice"
+                    },
+                    "funnel_stage": {
+                        "$ref": "#/components/schemas/CampaignFunnelStage"
+                    },
+                    "platform": {
+                        "$ref": "#/components/schemas/CampaignPlatform"
+                    },
+                    "ad_format": {
+                        "$ref": "#/components/schemas/CampaignAdFormat"
+                    },
+                    "angle": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 500
+                    },
+                    "hook": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 500
+                    },
+                    "key_trend": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 255
+                    },
+                    "niche": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 255
+                    },
+                    "audience": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 255
+                    },
+                    "generate_images": {
+                        "type": "boolean"
+                    },
+                    "city": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 120
+                    },
+                    "state": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 120
+                    },
+                    "country": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 120
+                    },
+                    "location": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 255
+                    },
+                    "brief": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "service": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 255
+                    },
+                    "offer": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 255
+                    },
+                    "additional_instructions": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 2000
+                    },
+                    "aspect_ratio": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "9:16",
+                            "1:1",
+                            "16:9",
+                            null
+                        ]
+                    },
+                    "target_duration": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "enum": [
+                            "15",
+                            "30",
+                            "60",
+                            null
+                        ]
+                    },
+                    "voice_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 100
+                    }
+                },
+                "required": [
+                    "topic",
+                    "provider",
+                    "language",
+                    "business_goal",
+                    "brand_voice",
+                    "funnel_stage",
+                    "platform",
+                    "ad_format"
+                ],
+                "title": "GenerateCampaignData"
             },
             "GeneratePostContentRequest": {
                 "type": "object",
@@ -9910,6 +11448,80 @@
                 ],
                 "title": "StorePublicLeadRequest"
             },
+            "SuggestCampaignTopicsData": {
+                "type": "object",
+                "description": "Input for Step 1 (10 Meta Ads lead-gen angle candidates). `niche` is an\noptional steer \u2014 when blank the agent leans entirely on the company\nprofile + Tavily trend research, mirroring the SocialMedia\n`SuggestSocialMediaTopicsData` contract.",
+                "properties": {
+                    "provider": {
+                        "type": "string",
+                        "enum": [
+                            "openai",
+                            "anthropic",
+                            "gemini"
+                        ]
+                    },
+                    "language": {
+                        "$ref": "#/components/schemas/CampaignLanguage"
+                    },
+                    "niche": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 255
+                    },
+                    "audience": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 255
+                    },
+                    "business_goal": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/CampaignBusinessGoal"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "city": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 120
+                    },
+                    "state": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 120
+                    },
+                    "country": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 120
+                    },
+                    "location": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 255
+                    }
+                },
+                "required": [
+                    "provider",
+                    "language"
+                ],
+                "title": "SuggestCampaignTopicsData"
+            },
             "SuggestPostTopicsRequest": {
                 "type": "object",
                 "properties": {
@@ -10722,6 +12334,38 @@
                     "permissions"
                 ],
                 "title": "UserData"
+            },
+            "VideoEstimateData": {
+                "type": "object",
+                "properties": {
+                    "scene_count": {
+                        "type": "integer"
+                    },
+                    "total_seconds": {
+                        "type": "integer"
+                    },
+                    "estimated_cost_minor": {
+                        "type": "integer"
+                    },
+                    "model": {
+                        "type": "string"
+                    },
+                    "resolution": {
+                        "type": "string"
+                    },
+                    "hash": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "scene_count",
+                    "total_seconds",
+                    "estimated_cost_minor",
+                    "model",
+                    "resolution",
+                    "hash"
+                ],
+                "title": "VideoEstimateData"
             }
         },
         "responses": {

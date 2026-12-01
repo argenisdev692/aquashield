@@ -266,6 +266,10 @@ final class SecurityHeaders
             'frame-ancestors' => ["'none'"],
             'form-action' => ["'self'"],
             'img-src' => $imgSrc,
+            // Signed GET media (scene clips, voiceovers, the final video) lives
+            // on the same R2 origins as the images, but `media-src` does not
+            // inherit `img-src`; without this the preview elements are blocked.
+            'media-src' => $imgSrc,
             'font-src' => $fontSrc,
             'script-src' => $scriptSrc,
             'style-src' => $styleSrcElem,

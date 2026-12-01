@@ -12,6 +12,14 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Modules\Backups\Domain\Exceptions\BackupDestinationUnavailable;
+use Modules\Campaigns\Domain\Exceptions\CampaignApprovalRequiredException;
+use Modules\Campaigns\Domain\Exceptions\CampaignConflictException;
+use Modules\Campaigns\Domain\Exceptions\CampaignNotEditableException;
+use Modules\Campaigns\Domain\Exceptions\CampaignNotFoundException;
+use Modules\Campaigns\Domain\Exceptions\CampaignQuotaExceededException;
+use Modules\Campaigns\Domain\Exceptions\CampaignSceneNotFoundException;
+use Modules\Campaigns\Domain\Exceptions\InvalidCampaignTransitionException;
+use Modules\Campaigns\Domain\Exceptions\InvalidStoryboardException;
 use Modules\LeadAppointment\Domain\Exceptions\AppointmentNotFoundException;
 use Modules\LeadAppointment\Domain\Exceptions\AvailabilityConflictException;
 use Modules\LeadAppointment\Domain\Exceptions\CapacityExceededException;
@@ -22,8 +30,8 @@ use Modules\LeadAppointment\Domain\Exceptions\LeadNotFoundException;
 use Modules\LeadAppointment\Domain\Exceptions\LeadRestoreConflictException;
 use Modules\LeadAppointment\Domain\Exceptions\PastDateSchedulingException;
 use Modules\LeadAppointment\Domain\Exceptions\SlotUnavailableException;
-use Modules\SocialMedia\Domain\Exceptions\SocialMediaContentNotFoundException;
 use Modules\SocialMedia\Domain\Exceptions\InvalidSocialMediaStatusTransitionException;
+use Modules\SocialMedia\Domain\Exceptions\SocialMediaContentNotFoundException;
 use Modules\SocialMedia\Domain\Exceptions\SocialMediaPlatformNotFoundException;
 use Shared\Infrastructure\Http\Middleware\AssignRequestId;
 use Shared\Infrastructure\Http\Middleware\SecurityHeaders;
@@ -48,6 +56,7 @@ return Application::configure(basePath: dirname(__DIR__))
         web: __DIR__.'/../routes/web.php',
         api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
+        channels: __DIR__.'/../routes/channels.php',
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) use ($trustedProxies): void {
@@ -155,5 +164,55 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             abort(503, $exception->getMessage());
+        });
+
+        // --- Campaigns Studio -------------------------------------------------
+        $exceptions->render(function (CampaignNotFoundException|CampaignSceneNotFoundException $exception, Request $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json(['message' => $exception->getMessage()], 404);
+            }
+
+            abort(404, $exception->getMessage());
+        });
+
+        $exceptions->render(function (CampaignConflictException $exception, Request $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json([
+                    'message' => $exception->getMessage(),
+                    'errors' => ['script_version' => [$exception->getMessage()]],
+                ], 409);
+            }
+
+            return back()->withErrors(['campaign' => $exception->getMessage()]);
+        });
+
+        $exceptions->render(function (InvalidCampaignTransitionException|CampaignNotEditableException $exception, Request $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json([
+                    'message' => $exception->getMessage(),
+                    'errors' => ['status' => [$exception->getMessage()]],
+                ], 409);
+            }
+
+            return back()->withErrors(['status' => $exception->getMessage()]);
+        });
+
+        $exceptions->render(function (CampaignApprovalRequiredException|InvalidStoryboardException $exception, Request $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json([
+                    'message' => $exception->getMessage(),
+                    'errors' => ['approval' => [$exception->getMessage()]],
+                ], 422);
+            }
+
+            return back()->withErrors(['approval' => $exception->getMessage()]);
+        });
+
+        $exceptions->render(function (CampaignQuotaExceededException $exception, Request $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json(['message' => $exception->getMessage()], 429);
+            }
+
+            return back()->withErrors(['quota' => $exception->getMessage()]);
         });
     })->create();

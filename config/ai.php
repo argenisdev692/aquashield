@@ -229,4 +229,24 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Campaigns — image generation
+    |--------------------------------------------------------------------------
+    |
+    | Pinned per module so `default_for_images` (Gemini) cannot silently decide
+    | which API bills the campaign artwork. `image_size` lives in the renderer
+    | because it depends on the provider's size vocabulary (pixels vs ratios).
+    |
+    */
+    'campaigns' => [
+        'image_provider' => env('CAMPAIGN_AI_IMAGE_PROVIDER', 'openai'),
+        'image_model' => env('CAMPAIGN_AI_IMAGE_MODEL', env('POST_AI_IMAGE_MODEL', 'gpt-image-2.6-sunburst')),
+        'image_style' => env('CAMPAIGN_AI_IMAGE_STYLE', 'photorealistic, natural light, editorial advertising photography'),
+        'daily_generations' => (int) env('CAMPAIGN_DAILY_GENERATIONS', 10),
+        'daily_assets' => (int) env('CAMPAIGN_DAILY_ASSETS', 100),
+        'video_estimate_minor_per_second' => (int) env('CAMPAIGN_VIDEO_ESTIMATE_MINOR_PER_SECOND', 25),
+        'kling_resolution' => env('KLING_RESOLUTION', '1080p'),
+    ],
+
 ];
