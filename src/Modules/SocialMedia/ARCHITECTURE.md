@@ -42,6 +42,8 @@ mode: PROGRESSIVE
 ## Accepted debt and limitations
 
 - Published packages can have their copy/platform copy edited while staying live; transitions into or out of `published` still use the dedicated publish/suspend actions.
+- Cover artwork is generated with the package and is not regenerated in place; per-platform graphics can be regenerated from the editor. Replacing the cover requires regenerating the package from its idea.
+- The staff card list uses `Modules/SocialMedia/hooks/useSocialMediaList` rather than `useCrudTable` because the server filter DTO reads top-level `search`/`status`/`date_from`/`date_to` instead of `filter[...]`. The controller still preserves unrelated query params, pushes history and builds exports from the applied state.
 - Export files live privately on R2 for 7 days; `social-media:prune-exports` removes expired rows and objects daily.
 - AI model ids are configuration-driven per provider; set `AI_EVALUATOR_PROVIDER` to a different provider from the writer for a genuinely independent judge.
 - `ELEVENLABS_VOICE_ID` must be the dashboard voice id, not the display name.

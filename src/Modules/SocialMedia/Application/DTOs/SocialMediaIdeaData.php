@@ -27,5 +27,6 @@ final class SocialMediaIdeaData extends Data
         public ?string $businessGoal,
         public string $source,
         public string $createdAt,
+        public string $updatedAt,
     ) {}
 }

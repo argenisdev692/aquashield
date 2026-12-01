@@ -18,6 +18,7 @@ use Modules\SocialMedia\Application\Commands\PublishSocialMediaContentHandler;
 use Modules\SocialMedia\Application\Commands\RegenerateSocialMediaPlatformImageHandler;
 use Modules\SocialMedia\Application\Commands\RestoreSocialMediaContentHandler;
 use Modules\SocialMedia\Application\Commands\UpdateSocialMediaContentHandler;
+use Modules\SocialMedia\Application\DTOs\SocialMediaContentCollectionData;
 use Modules\SocialMedia\Application\DTOs\SocialMediaContentData;
 use Modules\SocialMedia\Application\DTOs\SocialMediaContentFilterData;
 use Modules\SocialMedia\Application\DTOs\UpdateSocialMediaContentData;
@@ -48,14 +49,17 @@ final readonly class SocialMediaContentController
 
         return match ($request->expectsJson()) {
             true => response()->json($content),
-            false => Inertia::render('social-media/Index', [
-                'content' => $content,
+            false => Inertia::render('SocialMedia/Index', [
+                'content' => SocialMediaContentCollectionData::fromPaginator($content),
                 'filters' => $filters,
                 'canCreate' => (bool) $request->user()?->can(Permission::CreateSocialMedia->value),
-                'canUpdate' => (bool) $request->user()?->can(Permission::UpdateSocialMedia->value),
+                'canView' => (bool) $request->user()?->can(Permission::ViewSocialMedia->value),
                 'canDelete' => (bool) $request->user()?->can(Permission::DeleteSocialMedia->value),
                 'canRestore' => (bool) $request->user()?->can(Permission::RestoreSocialMedia->value),
                 'canPublish' => (bool) $request->user()?->can(Permission::PublishSocialMedia->value),
+                'canExport' => (bool) $request->user()?->can(Permission::ExportSocialMedia->value),
+                'canBulkDelete' => (bool) $request->user()?->can(Permission::BulkDeleteSocialMedia->value),
+                'canBulkRestore' => (bool) $request->user()?->can(Permission::BulkRestoreSocialMedia->value),
             ]),
         };
     }
@@ -64,7 +68,7 @@ final readonly class SocialMediaContentController
     {
         $userId = $request->user()?->getAuthIdentifier();
 
-        return Inertia::render('social-media/Create', [
+        return Inertia::render('SocialMedia/Create', [
             'ideas' => $ideas->latestForUser($userId !== null ? (int) $userId : null, 50),
             'canCreateIdea' => (bool) $request->user()?->can(Permission::CreateSocialMedia->value),
             'canUpdateIdea' => (bool) $request->user()?->can(Permission::UpdateSocialMedia->value),
@@ -74,7 +78,7 @@ final readonly class SocialMediaContentController
 
     public function edit(string $uuid, GetSocialMediaContentDetailHandler $get, Request $request): InertiaResponse
     {
-        return Inertia::render('social-media/Edit', [
+        return Inertia::render('SocialMedia/Edit', [
             'content' => $get->handle($uuid),
             'canUpdate' => (bool) $request->user()?->can(Permission::UpdateSocialMedia->value),
             'canDelete' => (bool) $request->user()?->can(Permission::DeleteSocialMedia->value),
@@ -91,7 +95,9 @@ final readonly class SocialMediaContentController
     ): RedirectResponse {
         $update->handle($get->handle($uuid), $data);
 
-        return redirect()->route('social-media.index')->with('success', __('Content updated.'));
+        return redirect()
+            ->route('social-media.edit', ['uuid' => $uuid])
+            ->with('success', __('Content updated.'));
     }
 
     public function publish(string $uuid, PublishSocialMediaContentRequest $request, GetSocialMediaContentHandler $get, PublishSocialMediaContentHandler $publish): RedirectResponse

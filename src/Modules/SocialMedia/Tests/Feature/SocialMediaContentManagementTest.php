@@ -8,6 +8,7 @@ use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia as Assert;
 use Modules\SocialMedia\Infrastructure\Persistence\Eloquent\Models\SocialMediaContentEloquentModel;
 use Tests\TestCase;
 
@@ -42,7 +43,7 @@ class SocialMediaContentManagementTest extends TestCase
                 'hashtags' => ['#tech', '#ai'],
                 'status' => 'ready',
             ])
-            ->assertRedirect();
+            ->assertRedirect(route('social-media.edit', ['uuid' => $content->uuid]));
 
         $content->refresh();
         $this->assertSame('Updated headline', $content->headline);
@@ -118,7 +119,86 @@ class SocialMediaContentManagementTest extends TestCase
 
         $this->actingAs($admin)
             ->get("/social-media/{$content->uuid}/edit")
-            ->assertOk();
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('SocialMedia/Edit')
+                ->where('content.uuid', $content->uuid));
+    }
+
+    public function test_the_index_page_renders_the_collection_envelope(): void
+    {
+        $admin = $this->superAdmin();
+        SocialMediaContentEloquentModel::factory()->ready()->create();
+
+        $this->actingAs($admin)
+            ->get('/social-media')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('SocialMedia/Index')
+                ->has('content.data', 1)
+                ->where('content.meta.current_page', 1)
+                ->where('content.meta.last_page', 1)
+                ->where('content.meta.total', 1)
+                ->where('canView', true)
+                ->where('canExport', true)
+                ->where('canBulkDelete', true)
+                ->where('canBulkRestore', true));
+    }
+
+    public function test_the_edit_page_exposes_suspension_state(): void
+    {
+        $admin = $this->superAdmin();
+        $content = SocialMediaContentEloquentModel::factory()->ready()->create();
+        $content->delete();
+
+        $this->actingAs($admin)
+            ->get("/social-media/{$content->uuid}/edit")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('SocialMedia/Edit')
+                ->where('content.is_suspended', true)
+                ->where('canRestore', true));
+    }
+
+    public function test_the_edit_page_exposes_the_quality_scores(): void
+    {
+        $score = [
+            'value' => 82,
+            'threshold' => 70,
+            'passes' => true,
+            'factors' => ['hook_strength' => 4],
+            'explanation' => 'Clear hook.',
+        ];
+
+        $content = SocialMediaContentEloquentModel::factory()->ready()->create([
+            'scores' => [
+                'human_writing_index' => $score,
+                'virality_score' => $score,
+                'engagement_score' => $score,
+                'roi_score' => $score,
+                'trend_alignment' => $score,
+                'all_scores_pass' => true,
+                'overall_average' => 82,
+            ],
+        ]);
+
+        $this->actingAs($this->superAdmin())
+            ->get("/social-media/{$content->uuid}/edit")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('SocialMedia/Edit')
+                ->where('content.scores.virality_score.value', 82)
+                ->where('content.scores.all_scores_pass', true));
+    }
+
+    public function test_the_create_page_renders_the_idea_bank(): void
+    {
+        $this->actingAs($this->superAdmin())
+            ->get('/social-media/create')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('SocialMedia/Create')
+                ->has('ideas', 0));
     }
 
     public function test_per_platform_copy_can_be_edited_without_losing_rendered_assets(): void

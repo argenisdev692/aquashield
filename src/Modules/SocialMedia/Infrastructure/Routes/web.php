@@ -52,6 +52,11 @@ Route::middleware(['web', 'auth', 'verified', 'throttle:60,1'])->prefix('social-
     Route::post('/exports/pdf', [SocialMediaExportController::class, 'store'])
         ->middleware(['permission:EXPORT_SOCIAL_MEDIA', 'throttle:5,1'])->name('exports.pdf.store');
 
+    Route::get('/exports/{uuid}/download', [SocialMediaExportController::class, 'download'])
+        ->middleware(['permission:EXPORT_SOCIAL_MEDIA', 'throttle:30,1'])
+        ->whereUuid('uuid')
+        ->name('exports.download');
+
     Route::get('/exports/{uuid}', [SocialMediaExportController::class, 'show'])
         ->middleware(['permission:EXPORT_SOCIAL_MEDIA', 'throttle:30,1'])
         ->whereUuid('uuid')

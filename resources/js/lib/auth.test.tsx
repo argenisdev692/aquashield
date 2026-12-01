@@ -31,4 +31,17 @@ describe('useLogout', () => {
             post.mock.invocationCallOrder[0] ?? Number.POSITIVE_INFINITY,
         );
     });
+
+    it('drops the SocialMedia wizard session state', () => {
+        window.sessionStorage.setItem('social-media:generation-uuid', 'uuid');
+        window.sessionStorage.setItem('social-media:generation-idea', '{}');
+        window.sessionStorage.setItem('unrelated', 'keep');
+
+        const { result } = renderHook(() => useLogout(), { wrapper });
+        result.current();
+
+        expect(window.sessionStorage.getItem('social-media:generation-uuid')).toBeNull();
+        expect(window.sessionStorage.getItem('social-media:generation-idea')).toBeNull();
+        expect(window.sessionStorage.getItem('unrelated')).toBe('keep');
+    });
 });

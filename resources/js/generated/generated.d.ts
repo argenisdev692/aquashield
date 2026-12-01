@@ -1279,6 +1279,10 @@ declare namespace Modules {
                     all_scores_pass: boolean;
                     overall_average: number;
                 };
+                export type SocialMediaContentCollectionData = {
+                    data: Modules.SocialMedia.Application.DTOs.SocialMediaContentListItemData[];
+                    meta: Modules.SocialMedia.Application.DTOs.SocialMediaPageMetaData;
+                };
                 export type SocialMediaContentData = {
                     uuid: string;
                     niche: string | null;
@@ -1302,10 +1306,12 @@ declare namespace Modules {
                     platforms: Modules.SocialMedia.Application.DTOs.SocialMediaContentPlatformData[];
                     cover_image_url: string | null;
                     cover_image_prompt: string | null;
+                    scores: Modules.SocialMedia.Application.DTOs.ScoreSetData | null;
                     overall_score_avg: number | null;
                     all_scores_pass: boolean;
                     quality_warning: boolean;
                     quality_warning_message: string | null;
+                    is_suspended: boolean;
                     created_at: string;
                     author_name: string | null;
                 };
@@ -1364,6 +1370,7 @@ declare namespace Modules {
                     business_goal: string | null;
                     source: string;
                     created_at: string;
+                    updated_at: string;
                 };
                 export type SocialMediaIdeaInputData = {
                     title: string;
@@ -1375,6 +1382,12 @@ declare namespace Modules {
                     platform: string | null;
                     funnel_stage: string | null;
                     business_goal: string | null;
+                };
+                export type SocialMediaPageMetaData = {
+                    current_page: number;
+                    per_page: number;
+                    total: number;
+                    last_page: number;
                 };
                 export type SocialMediaPlatformImageData = {
                     path: string | null;

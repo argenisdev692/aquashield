@@ -15,6 +15,21 @@ export function useLogout(endpoint = '/logout'): () => void {
 
     return (): void => {
         queryClient.clear();
+
+        /*
+         * The SocialMedia wizard keeps the active generation UUID/title in
+         * sessionStorage so a refresh can resume polling. That state names a
+         * staff member's content, so it must not survive a sign-out on a shared
+         * browser.
+         */
+        for (let index = window.sessionStorage.length - 1; index >= 0; index -= 1) {
+            const key = window.sessionStorage.key(index);
+
+            if (key !== null && key.startsWith('social-media:')) {
+                window.sessionStorage.removeItem(key);
+            }
+        }
+
         router.clearHistory();
         router.post(endpoint);
     };

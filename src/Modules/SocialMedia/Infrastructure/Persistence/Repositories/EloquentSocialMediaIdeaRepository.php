@@ -107,6 +107,7 @@ final class EloquentSocialMediaIdeaRepository implements SocialMediaIdeaReposito
             businessGoal: $idea->business_goal,
             source: $idea->source,
             createdAt: $idea->created_at?->toIso8601String() ?? '',
+            updatedAt: $idea->updated_at?->toIso8601String() ?? '',
         );
     }
 }

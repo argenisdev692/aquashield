@@ -278,6 +278,11 @@ final class SocialMediaContentEloquentModel extends Model implements SocialMedia
         return (bool) $this->all_scores_pass;
     }
 
+    public function isSuspended(): bool
+    {
+        return $this->deleted_at !== null;
+    }
+
     /**
      * Reusable list filter (BACKEND-PHP §4.1/§5.2 — single scope shared by
      * the admin list query and the export controller). The

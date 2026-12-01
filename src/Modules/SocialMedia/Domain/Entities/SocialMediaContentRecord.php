@@ -88,4 +88,6 @@ interface SocialMediaContentRecord
     public function getStatus(): SocialMediaContentStatus;
 
     public function getAllScoresPass(): bool;
+
+    public function isSuspended(): bool;
 }

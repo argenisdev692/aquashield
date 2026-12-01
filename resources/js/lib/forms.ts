@@ -37,7 +37,10 @@ export interface UseZodFormOptions<T extends FormDataType<T>> {
 export function focusFieldByName(field: string): void {
     const escaped = CSS.escape(field);
     const selectTrigger = document.querySelector<HTMLElement>(`[data-field="${escaped}"]`);
-    const control = selectTrigger ?? document.querySelector<HTMLElement>(`[name="${escaped}"]`);
+    const control =
+        selectTrigger ??
+        document.querySelector<HTMLElement>(`[name="${escaped}"]`) ??
+        document.querySelector<HTMLElement>(`[name^="${escaped}."]`);
 
     control?.focus();
 }
@@ -55,6 +58,7 @@ export function useZodForm<T extends FormDataType<T>>(options: UseZodFormOptions
     const inertiaForm = useInertiaForm<T>(initial);
 
     const [clientErrors, setClientErrors] = useState<FormErrorMap>({});
+    const [clientNestedErrors, setClientNestedErrors] = useState<FormErrorMap>({});
     /*
      * Increments on every `submit()` call. `FormErrorSummary` uses the counter
      * to focus itself only after a real submit, never after a blur validation
@@ -126,15 +130,31 @@ export function useZodForm<T extends FormDataType<T>>(options: UseZodFormOptions
         }
 
         const next: FormErrorMap = {};
+        const nested: FormErrorMap = {};
 
         for (const issue of result.error.issues) {
             const key = issue.path[0];
-            if (typeof key === 'string' && next[key] === undefined) {
+
+            if (typeof key !== 'string') {
+                continue;
+            }
+
+            if (next[key] === undefined) {
                 next[key] = issue.message;
+            }
+
+            if (issue.path.length > 1) {
+                const path = issue.path.map(String).join('.');
+
+                if (nested[path] === undefined) {
+                    nested[path] = issue.message;
+                }
             }
         }
 
         setClientErrors(next);
+        setClientNestedErrors(nested);
+
         return false;
     };
 
@@ -163,6 +183,22 @@ export function useZodForm<T extends FormDataType<T>>(options: UseZodFormOptions
             return { ...current, [field]: message };
         });
 
+        if (message === undefined) {
+            setClientNestedErrors((current) => {
+                let changed = false;
+                const next: FormErrorMap = { ...current };
+
+                for (const key of Object.keys(next)) {
+                    if (key === field || key.startsWith(`${field}.`)) {
+                        delete next[key];
+                        changed = true;
+                    }
+                }
+
+                return changed ? next : current;
+            });
+        }
+
         return message === undefined;
     };
 
@@ -187,6 +223,20 @@ export function useZodForm<T extends FormDataType<T>>(options: UseZodFormOptions
             return next;
         });
 
+        setClientNestedErrors((current) => {
+            let changed = false;
+            const next: FormErrorMap = { ...current };
+
+            for (const key of Object.keys(next)) {
+                if (key === field || key.startsWith(`${field}.`)) {
+                    delete next[key];
+                    changed = true;
+                }
+            }
+
+            return changed ? next : current;
+        });
+
         /*
          * Scope the server-error clear to this field. Clearing the whole bag
          * made typing in one input erase the error shown under another.
@@ -200,6 +250,12 @@ export function useZodForm<T extends FormDataType<T>>(options: UseZodFormOptions
         for (const [bag, raw] of Object.entries(inertiaForm.errors ?? {})) {
             if (isErrorBag(raw) && Object.hasOwn(raw, field)) {
                 inertiaForm.clearErrors(bag as FormDataKeys<T>);
+            }
+        }
+
+        for (const key of Object.keys(inertiaForm.errors ?? {})) {
+            if (key === field || key.startsWith(`${field}.`)) {
+                inertiaForm.clearErrors(key as FormDataKeys<T>);
             }
         }
 
@@ -226,6 +282,20 @@ export function useZodForm<T extends FormDataType<T>>(options: UseZodFormOptions
             return changed ? next : current;
         });
 
+        setClientNestedErrors((current) => {
+            let changed = false;
+            const next: FormErrorMap = { ...current };
+
+            for (const key of Object.keys(next)) {
+                if (fields.some((field) => key === field || key.startsWith(`${field}.`))) {
+                    delete next[key];
+                    changed = true;
+                }
+            }
+
+            return changed ? next : current;
+        });
+
         for (const [bag, raw] of Object.entries(inertiaForm.errors ?? {})) {
             if (isErrorBag(raw) && fields.some((field) => Object.hasOwn(raw, field))) {
                 inertiaForm.clearErrors(bag as FormDataKeys<T>);
@@ -234,6 +304,12 @@ export function useZodForm<T extends FormDataType<T>>(options: UseZodFormOptions
 
         for (const field of fields) {
             inertiaForm.clearErrors(field as FormDataKeys<T>);
+        }
+
+        for (const key of Object.keys(inertiaForm.errors ?? {})) {
+            if (fields.some((field) => key === field || key.startsWith(`${field}.`))) {
+                inertiaForm.clearErrors(key as FormDataKeys<T>);
+            }
         }
     };
 
@@ -279,9 +355,14 @@ export function useZodForm<T extends FormDataType<T>>(options: UseZodFormOptions
         action();
     };
 
+    const fieldError = (field: string): string | undefined =>
+        clientNestedErrors[field] ?? errors[field];
+
     return {
         form: inertiaForm,
         errors,
+        nestedErrors: clientNestedErrors,
+        fieldError,
         hasErrors,
         clientErrors,
         submitAttempts,

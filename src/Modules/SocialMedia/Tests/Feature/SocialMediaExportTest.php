@@ -83,6 +83,45 @@ class SocialMediaExportTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_a_completed_export_download_resolves_a_fresh_signed_url(): void
+    {
+        $owner = $this->superAdmin();
+        $other = $this->superAdmin();
+        $export = SocialMediaExportEloquentModel::factory()->create([
+            'user_id' => $owner->id,
+            'status' => 'completed',
+            'path' => 'social-media/exports/completed.pdf',
+        ]);
+
+        $storage = Mockery::mock(StoragePort::class);
+        $storage->shouldReceive('temporaryUrl')
+            ->once()
+            ->with('social-media/exports/completed.pdf', Mockery::type(\DateTimeInterface::class))
+            ->andReturn('https://cdn.example.test/completed.pdf');
+        $this->app->instance(StoragePort::class, $storage);
+
+        $this->actingAs($owner)
+            ->get("/social-media/exports/{$export->uuid}/download")
+            ->assertRedirect('https://cdn.example.test/completed.pdf');
+
+        $this->actingAs($other)
+            ->get("/social-media/exports/{$export->uuid}/download")
+            ->assertNotFound();
+    }
+
+    public function test_an_unfinished_export_cannot_be_downloaded(): void
+    {
+        $owner = $this->superAdmin();
+        $export = SocialMediaExportEloquentModel::factory()->create([
+            'user_id' => $owner->id,
+            'status' => 'queued',
+        ]);
+
+        $this->actingAs($owner)
+            ->get("/social-media/exports/{$export->uuid}/download")
+            ->assertNotFound();
+    }
+
     public function test_the_export_job_stores_a_private_pdf_and_completes(): void
     {
         $owner = $this->superAdmin();

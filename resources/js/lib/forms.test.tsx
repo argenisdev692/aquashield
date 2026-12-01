@@ -42,6 +42,31 @@ describe('useZodForm field writes', () => {
         expect(result.current.form.data.email).toBe('ana@example.com');
     });
 
+    it('exposes nested array errors and clears them with the array field', () => {
+        const nestedSchema = z.object({
+            items: z.array(z.object({ title: z.string().min(1, 'Required') })),
+        });
+        const nestedInitial = { items: [{ title: '' }] };
+        const { result } = renderHook(() =>
+            useZodForm({ initial: nestedInitial, schema: nestedSchema }),
+        );
+
+        act(() => {
+            result.current.submit(() => undefined);
+        });
+
+        expect(result.current.clientErrors.items).toBe('Required');
+        expect(result.current.nestedErrors['items.0.title']).toBe('Required');
+        expect(result.current.fieldError('items.0.title')).toBe('Required');
+
+        act(() => {
+            result.current.setField('items', [{ title: 'Fixed' }]);
+        });
+
+        expect(result.current.clientErrors.items).toBeUndefined();
+        expect(result.current.nestedErrors['items.0.title']).toBeUndefined();
+    });
+
     it('applies a multi-field patch in one write', () => {
         const { result } = renderHook(useHarness);
 

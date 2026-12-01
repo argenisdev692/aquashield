@@ -99,11 +99,14 @@ final class GenerateSocialMediaContentPdfExportJob implements ShouldBeUnique, Sh
             Log::error('social_media.export.failed', [
                 'uuid' => $this->exportUuid,
                 'error' => $exception::class,
+                'message' => $exception->getMessage(),
             ]);
 
             $export->update([
                 'status' => 'failed',
-                'error' => mb_substr($exception->getMessage(), 0, 500),
+                // Internal exception text stays in the log; the browser gets
+                // stable, actionable copy (OWASP A10).
+                'error' => 'The export could not be completed. Try again.',
             ]);
         }
     }

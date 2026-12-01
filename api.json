@@ -8925,6 +8925,73 @@
                 ],
                 "title": "SaveAvailabilityRuleRequest"
             },
+            "ScoreResultData": {
+                "type": "object",
+                "properties": {
+                    "value": {
+                        "type": "integer"
+                    },
+                    "threshold": {
+                        "type": "integer"
+                    },
+                    "passes": {
+                        "type": "boolean"
+                    },
+                    "factors": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        }
+                    },
+                    "explanation": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "value",
+                    "threshold",
+                    "passes",
+                    "factors",
+                    "explanation"
+                ],
+                "title": "ScoreResultData"
+            },
+            "ScoreSetData": {
+                "type": "object",
+                "properties": {
+                    "human_writing_index": {
+                        "$ref": "#/components/schemas/ScoreResultData"
+                    },
+                    "virality_score": {
+                        "$ref": "#/components/schemas/ScoreResultData"
+                    },
+                    "engagement_score": {
+                        "$ref": "#/components/schemas/ScoreResultData"
+                    },
+                    "roi_score": {
+                        "$ref": "#/components/schemas/ScoreResultData"
+                    },
+                    "trend_alignment": {
+                        "$ref": "#/components/schemas/ScoreResultData"
+                    },
+                    "all_scores_pass": {
+                        "type": "boolean"
+                    },
+                    "overall_average": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "human_writing_index",
+                    "virality_score",
+                    "engagement_score",
+                    "roi_score",
+                    "trend_alignment",
+                    "all_scores_pass",
+                    "overall_average"
+                ],
+                "title": "ScoreSetData"
+            },
             "SocialMediaContentData": {
                 "type": "object",
                 "properties": {
@@ -9036,6 +9103,9 @@
                             "null"
                         ]
                     },
+                    "scores": {
+                        "$ref": "#/components/schemas/ScoreSetData"
+                    },
                     "overall_score_avg": {
                         "type": [
                             "integer",
@@ -9053,6 +9123,9 @@
                             "string",
                             "null"
                         ]
+                    },
+                    "is_suspended": {
+                        "type": "boolean"
                     },
                     "created_at": {
                         "type": "string"
@@ -9077,6 +9150,7 @@
                     "platforms",
                     "all_scores_pass",
                     "quality_warning",
+                    "is_suspended",
                     "created_at"
                 ],
                 "title": "SocialMediaContentData"

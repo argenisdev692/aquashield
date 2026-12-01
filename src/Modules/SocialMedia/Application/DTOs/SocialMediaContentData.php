@@ -42,10 +42,12 @@ final class SocialMediaContentData extends Data
         public array $platforms,
         public ?string $coverImageUrl,
         public ?string $coverImagePrompt,
+        public ?ScoreSetData $scores,
         public ?int $overallScoreAvg,
         public bool $allScoresPass,
         public bool $qualityWarning,
         public ?string $qualityWarningMessage,
+        public bool $isSuspended,
         public string $createdAt,
         public ?string $authorName,
     ) {}
@@ -83,12 +85,34 @@ final class SocialMediaContentData extends Data
             platforms: $platforms,
             coverImageUrl: $record->getCoverImageUrl(),
             coverImagePrompt: $record->getCoverImagePrompt(),
+            scores: self::scoresFromRecord($record->getScores()),
             overallScoreAvg: $record->getOverallScoreAvg(),
             allScoresPass: $record->getAllScoresPass(),
             qualityWarning: $record->getQualityWarning(),
             qualityWarningMessage: $record->getQualityWarningMessage(),
+            isSuspended: $record->isSuspended(),
             createdAt: $record->getCreatedAt()->format(\DateTimeInterface::ATOM),
             authorName: $record->getAuthorName(),
         );
+    }
+
+    /**
+     * @param array<string, mixed>|null $scores
+     */
+    private static function scoresFromRecord(?array $scores): ?ScoreSetData
+    {
+        if ($scores === null || ! isset(
+            $scores['human_writing_index'],
+            $scores['virality_score'],
+            $scores['engagement_score'],
+            $scores['roi_score'],
+            $scores['trend_alignment'],
+            $scores['all_scores_pass'],
+            $scores['overall_average'],
+        )) {
+            return null;
+        }
+
+        return ScoreSetData::from($scores);
     }
 }
