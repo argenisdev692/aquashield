@@ -164,14 +164,37 @@ describe('SocialMedia Create', () => {
 
     afterEach(cleanup);
 
-    it('renders the idea bank and generates from the selected idea', () => {
+    it('renders the generator, the idea bank and the selected idea brief', () => {
         render(<SocialMediaCreate />);
 
-        expect(screen.getByText('Your idea bank')).toBeTruthy();
+        expect(screen.getByText('AI Idea Generator')).toBeTruthy();
+        expect(screen.getByText('Idea Bank')).toBeTruthy();
         expect(screen.getByText('First idea')).toBeTruthy();
         expect(screen.getByText('Second idea')).toBeTruthy();
         expect(screen.getByDisplayValue('First idea')).toBeTruthy();
         expect(screen.getByText('Generate content')).toBeTruthy();
+    });
+
+    it('opens the manual idea form in a drawer instead of the main column', () => {
+        render(<SocialMediaCreate />);
+
+        expect(screen.queryByText('Add an idea manually')).toBeNull();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Add manually' }));
+
+        expect(screen.getByText('Add an idea manually')).toBeTruthy();
+    });
+
+    it('shows a guided empty state when the idea bank has no ideas', () => {
+        const original = pageProps.ideas;
+        pageProps.ideas = [];
+
+        render(<SocialMediaCreate />);
+
+        expect(screen.getByText('Your idea bank is empty')).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Generate ideas to get started' })).toBeTruthy();
+
+        pageProps.ideas = original;
     });
 
     it('restores an active generation and lets the user dismiss it', () => {

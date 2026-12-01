@@ -1,9 +1,9 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { CrudDialog } from '@/Components/DataTable';
 import { UnsavedChangesDialog } from '@/Components/Forms';
 import { Button } from '@/Components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
+import { Card, CardContent } from '@/Components/ui/card';
 import { Tag } from '@/Components/ui/tag';
 import AppLayout from '@/Layouts/AppLayout';
 import { useUnsavedChangesWarning } from '@/lib/forms';
@@ -11,6 +11,7 @@ import { useNavigationGuard } from '@/lib/leave-guard';
 import { useSocialMediaStudio } from '@/Modules/SocialMedia/hooks/useSocialMediaStudio';
 import GeneratePanel from './components/GeneratePanel';
 import IdeaBank from './components/IdeaBank';
+import IdeaGenerator from './components/IdeaGenerator';
 import type { Idea } from './components/IdeaEditDialog';
 
 type CreateProps = {
@@ -70,6 +71,9 @@ export default function SocialMediaCreate() {
     );
     const [pendingIdea, setPendingIdea] = useState<Idea | null>(null);
     const [dirtySources, setDirtySources] = useState<Record<string, boolean>>({});
+    const [scrollToBrief, setScrollToBrief] = useState(false);
+    const generatorRef = useRef<HTMLDivElement>(null);
+    const briefRef = useRef<HTMLDivElement>(null);
 
     const selected = ideas.find((idea) => idea.uuid === selectedUuid) ?? ideas[0] ?? null;
     const activeGeneration = studio.generation.data;
@@ -107,6 +111,7 @@ export default function SocialMediaCreate() {
 
             setSelectedUuid(idea.uuid);
             studio.start.reset();
+            setScrollToBrief(true);
         },
         [dirtySources.generate, selected?.uuid, studio],
     );
@@ -115,6 +120,48 @@ export default function SocialMediaCreate() {
         studio.reset();
         setActiveGenerationIdea(null);
     }, [studio]);
+
+    /**
+     * The bank's empty state points at the generator, so it must actually move
+     * the user there: scroll the card into view and focus its first real text
+     * input, honouring reduced motion.
+     */
+    const jumpToGenerator = useCallback((): void => {
+        const element = generatorRef.current;
+
+        if (element === null) {
+            return;
+        }
+
+        element.scrollIntoView({
+            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+                ? 'auto'
+                : 'smooth',
+            block: 'start',
+        });
+        element.querySelector<HTMLInputElement>('input[name="niche"]')?.focus({
+            preventScroll: true,
+        });
+    }, []);
+
+    /**
+     * Selecting from the bank is the moment the brief becomes relevant. On a
+     * narrow viewport it sits below the generator, so bring it into view rather
+     * than leaving the user to find it. The bank remains sticky beside it.
+     */
+    useEffect(() => {
+        if (!scrollToBrief) {
+            return;
+        }
+
+        setScrollToBrief(false);
+        briefRef.current?.scrollIntoView({
+            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+                ? 'auto'
+                : 'smooth',
+            block: 'start',
+        });
+    }, [scrollToBrief, selected?.uuid]);
 
     useEffect(() => {
         try {
@@ -133,8 +180,8 @@ export default function SocialMediaCreate() {
 
     return (
         <AppLayout
-            title="New social media content"
-            subtitle="Pick a niche idea or add your own, then let the quality loop build the five-platform package."
+            title="Content Studio"
+            subtitle="Generate ideas, organize content and create posts for your channels."
             actions={
                 <Button
                     render={<Link href="/social-media" />}
@@ -146,7 +193,7 @@ export default function SocialMediaCreate() {
                 </Button>
             }
         >
-            <Head title="New social media content" />
+            <Head title="Content Studio" />
 
             <div className="flex flex-col gap-6">
                 {activeGeneration !== undefined && !selectedIsActiveGeneration ? (
@@ -210,41 +257,42 @@ export default function SocialMediaCreate() {
                     </Card>
                 ) : null}
 
-                <div className="grid gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
-                    <IdeaBank
-                        ideas={ideas}
-                        canCreate={canCreateIdea}
-                        canUpdate={canUpdateIdea}
-                        canDelete={canDeleteIdea}
-                        selectedUuid={selected?.uuid ?? null}
-                        studio={studio}
-                        onSelect={requestSelectIdea}
-                        onDirtyChange={markDirty}
-                    />
+                <div className="grid items-start gap-6 xl:grid-cols-12">
+                    <div className="flex min-w-0 flex-col gap-6 xl:col-span-8">
+                        {canCreateIdea ? (
+                            <IdeaGenerator
+                                containerRef={generatorRef}
+                                studio={studio}
+                                onDirtyChange={markDirty}
+                            />
+                        ) : null}
 
-                    {selected !== null ? (
-                        <GeneratePanel
-                            key={`${selected.uuid}-${selected.updated_at}`}
-                            idea={selected}
-                            studio={studio}
-                            isGenerationForThisIdea={selectedIsActiveGeneration}
+                        {selected !== null ? (
+                            <GeneratePanel
+                                key={`${selected.uuid}-${selected.updated_at}`}
+                                containerRef={briefRef}
+                                idea={selected}
+                                studio={studio}
+                                isGenerationForThisIdea={selectedIsActiveGeneration}
+                                onDirtyChange={markDirty}
+                                onGenerationStarted={onGenerationStarted}
+                                onDismissGeneration={dismissGeneration}
+                            />
+                        ) : null}
+                    </div>
+
+                    <div className="min-w-0 xl:sticky xl:top-24 xl:col-span-4">
+                        <IdeaBank
+                            ideas={ideas}
+                            canCreate={canCreateIdea}
+                            canUpdate={canUpdateIdea}
+                            canDelete={canDeleteIdea}
+                            selectedUuid={selected?.uuid ?? null}
+                            onSelect={requestSelectIdea}
+                            onJumpToGenerator={jumpToGenerator}
                             onDirtyChange={markDirty}
-                            onGenerationStarted={onGenerationStarted}
-                            onDismissGeneration={dismissGeneration}
                         />
-                    ) : (
-                        <Card className="h-fit">
-                            <CardHeader>
-                                <CardTitle role="heading" aria-level={2}>
-                                    Pick an idea
-                                </CardTitle>
-                                <CardDescription>
-                                    Generate a batch of AI ideas or add one manually. Selecting an
-                                    idea fills the generation form.
-                                </CardDescription>
-                            </CardHeader>
-                        </Card>
-                    )}
+                    </div>
                 </div>
             </div>
 
@@ -263,6 +311,7 @@ export default function SocialMediaCreate() {
                     if (pendingIdea !== null) {
                         setSelectedUuid(pendingIdea.uuid);
                         studio.start.reset();
+                        setScrollToBrief(true);
                     }
 
                     setPendingIdea(null);

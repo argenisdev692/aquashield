@@ -9,6 +9,8 @@ const allPermissions = [
     'VIEW_ANY_AVAILABILITY_EXCEPTION',
     'VIEW_ANY_BLOG_CATEGORY',
     'VIEW_ANY_POST',
+    'VIEW_ANY_SOCIAL_MEDIA',
+    'VIEW_ANY_CAMPAIGNS',
     'VIEW_COMPANY_DATA',
     'VIEW_ANY_ROLE',
     'VIEW_ANY_PERMISSION',
@@ -53,6 +55,7 @@ describe('groupedPrimaryNav', () => {
         expect(groups.map((group) => group.label)).toEqual([
             undefined,
             'Workspace',
+            'Content',
             'Organization',
             'System',
         ]);
@@ -61,11 +64,15 @@ describe('groupedPrimaryNav', () => {
             '/leads',
             '/appointments',
             '/availability',
+        ]);
+        expect(groups[2].items.map((item) => item.href)).toEqual([
             '/blog-categories',
             '/posts',
+            '/social-media',
+            '/campaigns',
         ]);
-        expect(groups[2].items.map((item) => item.href)).toEqual(['/company-data/edit', '/users']);
-        expect(groups[3].items.map((item) => item.href)).toEqual([
+        expect(groups[3].items.map((item) => item.href)).toEqual(['/company-data/edit', '/users']);
+        expect(groups[4].items.map((item) => item.href)).toEqual([
             '/roles',
             '/permissions',
             '/backups',
@@ -88,6 +95,7 @@ describe('dashboardGroups', () => {
         expect(groups.map((group) => group.label)).toEqual([
             undefined,
             'Workspace',
+            'Content',
             'Organization',
             'System',
             'Account',

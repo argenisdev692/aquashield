@@ -1,6 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { Sparkles, Wand2 } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, type Ref } from 'react';
 import { CheckboxField, FormErrorSummary, SelectField, TextField } from '@/Components/Forms';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
@@ -27,6 +27,8 @@ interface GeneratePanelProps {
     onDirtyChange: (source: string, dirty: boolean) => void;
     onGenerationStarted: (idea: Idea) => void;
     onDismissGeneration: () => void;
+    /** Lets the page bring the brief into view after a bank selection. */
+    containerRef?: Ref<HTMLDivElement>;
 }
 
 export default function GeneratePanel({
@@ -36,6 +38,7 @@ export default function GeneratePanel({
     onDirtyChange,
     onGenerationStarted,
     onDismissGeneration,
+    containerRef,
 }: GeneratePanelProps) {
     const initial: GenerateForm = {
         topic: idea.title,
@@ -97,7 +100,7 @@ export default function GeneratePanel({
     };
 
     return (
-        <Card className="h-fit xl:sticky xl:top-24">
+        <Card ref={containerRef} className="[--card-spacing:--spacing(6)]">
             <CardHeader>
                 <CardTitle role="heading" aria-level={2} className="flex items-center gap-2">
                     <Wand2 className="size-4 text-aq-accent" aria-hidden="true" />
@@ -114,7 +117,7 @@ export default function GeneratePanel({
                         event.preventDefault();
                         submit();
                     }}
-                    className="flex flex-col gap-3"
+                    className="flex flex-col gap-4"
                 >
                     <FormErrorSummary errors={form.errors} submitAttempts={form.submitAttempts} />
 
@@ -155,7 +158,7 @@ export default function GeneratePanel({
                         maxLength={255}
                     />
 
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="grid gap-4 sm:grid-cols-2">
                         <SelectField
                             label="Provider"
                             name="provider"
@@ -174,7 +177,7 @@ export default function GeneratePanel({
                         />
                     </div>
 
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="grid gap-4 sm:grid-cols-2">
                         <SelectField
                             label="Brand voice"
                             name="brand_voice"
@@ -230,6 +233,7 @@ export default function GeneratePanel({
                     <Button
                         type="submit"
                         disabled={studio.isGenerating}
+                        className="w-full"
                         title={
                             isGeneratingAnother
                                 ? 'Wait for the other generation to finish.'

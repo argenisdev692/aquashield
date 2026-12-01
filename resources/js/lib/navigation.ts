@@ -38,7 +38,8 @@ export const DASHBOARD_PATH = '/dashboard';
  * here, so a new module cannot land in the unlabelled void between groups and
  * the palette keeps the same mental model as the rail.
  */
-export type NavSection = 'primary' | 'workspace' | 'organization' | 'system' | 'account';
+export type NavSection =
+    'primary' | 'workspace' | 'content' | 'organization' | 'system' | 'account';
 
 export interface NavItem {
     readonly label: string;
@@ -104,7 +105,7 @@ export const PRIMARY_NAV: readonly NavItem[] = [
         href: '/blog-categories',
         icon: Tags,
         keywords: 'blog categories content taxonomy slugs articles news',
-        section: 'workspace',
+        section: 'content',
         permission: 'VIEW_ANY_BLOG_CATEGORY',
     },
     {
@@ -112,7 +113,7 @@ export const PRIMARY_NAV: readonly NavItem[] = [
         href: '/posts',
         icon: FileText,
         keywords: 'blog posts articles content editorial news drafts publishing',
-        section: 'workspace',
+        section: 'content',
         permission: 'VIEW_ANY_POST',
     },
     {
@@ -120,7 +121,7 @@ export const PRIMARY_NAV: readonly NavItem[] = [
         href: '/social-media',
         icon: Sparkles,
         keywords: 'social media content ideas niches linkedin instagram tiktok facebook twitter ai',
-        section: 'workspace',
+        section: 'content',
         permission: 'VIEW_ANY_SOCIAL_MEDIA',
     },
     {
@@ -128,7 +129,7 @@ export const PRIMARY_NAV: readonly NavItem[] = [
         href: '/campaigns',
         icon: Film,
         keywords: 'campaigns ai studio video storyboard reels tiktok youtube meta ads marketing',
-        section: 'workspace',
+        section: 'content',
         permission: 'VIEW_ANY_CAMPAIGNS',
     },
     {
@@ -217,6 +218,7 @@ const ACCOUNT_NAV: NavGroup = { label: 'Account', items: [SETTINGS_NAV] };
 const NAV_SECTIONS: readonly { key: Exclude<NavSection, 'account'>; label?: string }[] = [
     { key: 'primary' },
     { key: 'workspace', label: 'Workspace' },
+    { key: 'content', label: 'Content' },
     { key: 'organization', label: 'Organization' },
     { key: 'system', label: 'System' },
 ];

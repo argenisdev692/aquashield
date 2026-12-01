@@ -7,6 +7,7 @@ namespace Database\Seeders;
 use App\Models\Permission;
 use App\Models\Role;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 use Shared\Domain\Enums\Permission as PermissionName;
 use Shared\Domain\Enums\Role as RoleName;
 use Spatie\Permission\PermissionRegistrar;
@@ -260,12 +261,14 @@ class RolePermissionSeeder extends Seeder
     /**
      * Seed foundation roles and permissions (web guard).
      *
-     * Grants are **first-install only**. Re-seeding an existing installation
-     * must not silently restore a permission an operator deliberately removed
-     * from ADMIN or SUPER_ADMIN, and must not overwrite a role matrix that was
-     * edited through the AccessControl UI. New permissions added to the matrix
-     * are created here (with `is_system = true`) and are granted through the
-     * admin UI or an explicit provisioning command.
+     * Grants are **first-install only** for permissions that already existed:
+     * re-seeding an existing installation must not silently restore a
+     * permission an operator deliberately removed from ADMIN or SUPER_ADMIN,
+     * and must not overwrite a role matrix that was edited through the
+     * AccessControl UI. Permissions **introduced by this run** (a module added
+     * after the install) are granted to SUPER_ADMIN, so the bootstrap account
+     * can reach the new surface without a manual matrix edit. Existing
+     * grants are never restored.
      */
     public function run(): void
     {
@@ -275,7 +278,7 @@ class RolePermissionSeeder extends Seeder
             && Role::query()->doesntExist();
 
         $this->ensureRoles();
-        $this->ensurePermissions($this->permissionNames());
+        $newPermissions = $this->ensurePermissions($this->permissionNames());
         $this->pruneObsoleteCompanyDataPermissions();
 
         if ($isFreshInstall) {
@@ -283,6 +286,8 @@ class RolePermissionSeeder extends Seeder
             $this->grantModulesToAdmin();
             $this->grantLeadAppointmentMatrix();
             $this->grantSelfServiceModules();
+        } else {
+            $this->grantNewPermissionsToSuperAdmin($newPermissions);
         }
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();
@@ -362,21 +367,69 @@ class RolePermissionSeeder extends Seeder
 
     /**
      * @param list<string> $names
+     * @return list<string> Names created by this run.
      */
-    private function ensurePermissions(array $names): void
+    private function ensurePermissions(array $names): array
     {
-        foreach ($names as $name) {
-            /*
-             * `updateOrCreate`, not `firstOrCreate`: the catalogue is the
-             * system set. Re-seeding must re-protect a name that a human may
-             * have created through the AccessControl module before it was
-             * added to the matrix.
-             */
-            Permission::query()->updateOrCreate(
-                ['name' => $name, 'guard_name' => self::GUARD],
-                ['is_system' => true],
-            );
+        $existing = Permission::query()
+            ->where('guard_name', self::GUARD)
+            ->whereIn('name', $names)
+            ->pluck('name')
+            ->all();
+
+        $missing = array_values(array_diff($names, $existing));
+
+        /*
+         * The catalogue is the system set: re-protect a name that a human may
+         * have created through the AccessControl module before it was added to
+         * the matrix. One statement, because Spatie flushes its permission
+         * cache on every model save.
+         */
+        Permission::query()
+            ->where('guard_name', self::GUARD)
+            ->whereIn('name', $names)
+            ->where('is_system', false)
+            ->update(['is_system' => true]);
+
+        if ($missing !== []) {
+            $now = now();
+
+            Permission::query()->insert(array_map(static fn (string $name): array => [
+                'name' => $name,
+                'guard_name' => self::GUARD,
+                'is_system' => true,
+                'uuid' => (string) Str::uuid7(),
+                'created_at' => $now,
+                'updated_at' => $now,
+            ], $missing));
         }
+
+        return $missing;
+    }
+
+    /**
+     * A module added after the install creates permissions that no role holds
+     * yet. Grant exactly those to SUPER_ADMIN; existing grants (including any
+     * an operator removed) are left untouched.
+     *
+     * @param list<string> $names
+     */
+    private function grantNewPermissionsToSuperAdmin(array $names): void
+    {
+        if ($names === []) {
+            return;
+        }
+
+        $permissions = Permission::query()
+            ->whereIn('name', $names)
+            ->where('guard_name', self::GUARD)
+            ->get();
+
+        Role::query()
+            ->where('name', RoleName::SuperAdmin->value)
+            ->where('guard_name', self::GUARD)
+            ->first()
+            ?->givePermissionTo($permissions);
     }
 
     /**
