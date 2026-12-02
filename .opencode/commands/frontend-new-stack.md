@@ -4,6 +4,8 @@ description: Builds production-ready frontend modules using the project's actual
 
 # FRONTEND NEW STACK
 
+**Feature request:** `$ARGUMENTS`. If empty, stop and ask for the module scope; do not invent a feature.
+
 ## 1. Mandatory Codebase Memory Workflow
 
 **Primary tool: `codebase-memory-mcp`.**
@@ -110,6 +112,22 @@ Detect actual versions and capabilities of:
 Never assume dependencies, APIs, versions, features or MCPs are installed.
 
 Reuse the project's actual stack. Do not introduce a new dependency without justified architectural or functional value.
+
+### React 19.2 / 19.3 Capabilities (only when installed)
+
+Confirm the installed React version before using these APIs. Do not require them, and do not copy them into a project on an older minor.
+
+- `<Activity>` (19.2) for hidden or off-screen subtrees; verify state and effect behavior when a tree is hidden.
+- `useEffectEvent` (19.2) for non-reactive logic inside effects; keep it out of render and dependency arrays.
+- Performance Tracks (19.2) for development profiling.
+- `<ViewTransition>` and `addTransitionType` (19.3) for view-transition animations.
+- Fragment refs (19.3) for composable platform behavior.
+- `browser()` (19.3) with `use(browser())` inside Suspense for browser-only subtrees; `onBrowserBailout` in `react-dom/server`.
+- Trusted Types integration (19.3) where the deployment enforces it.
+- React 19.3 renders transitions independently; verify behavior instead of assuming entangled renders.
+- Prefer 19.3.1 over 19.3.0: 19.3.1 is the current patch release.
+
+Do not adopt an API merely because it exists. Verify current official documentation and the project's compiler/build configuration first.
 
 ---
 
@@ -341,13 +359,17 @@ Do not introduce TanStack Query solely because it exists in the project.
 
 ### TanStack Table
 
-Detect the installed version before implementation.
+Detect the installed version before implementation. Current stable is `@tanstack/react-table` 9.3.1 (2026-12-02); re-verify against the project lockfile.
 
-- Do not mix v8 and v9 APIs.
+- Do not mix v8 and v9 APIs. `useReactTable` and `get*RowModel` are v8; v9 uses `useTable` with `tableFeatures(...)`.
+- v9 surface: `create*RowModel`, `sortFns`/`filterFns`, `FlexRender`/`flexRender`, `createTableHook`, `tableOptions`, `stockFeatures`, `metaHelper`, and `Subscribe`/selectors.
+- Register only the features used; `stockFeatures` is convenient but larger.
 - Follow the existing table architecture.
 - Respect server-side operations when endpoints are paginated.
-- Use typed columns and stable row identity.
+- Use typed columns and stable row identity (`getRowId`).
+- Prefer controlled state/atoms and selector subscriptions only when URL, server, persistence or external UI genuinely own the state.
 - Reuse existing table components, features and patterns.
+- Treat worker row models and devtools as opt-in; devtools must not ship in the production bundle.
 
 ---
 
@@ -595,7 +617,7 @@ When implementation is explicitly requested:
 9. Identify affected files and potential regressions.
 10. Implement the smallest complete solution.
 11. Reuse shared components and conventions.
-12. Senior React Engineering — Rendering, Memory & Runtime
+12. Apply the Senior React Engineering checks: rendering, hooks, memory, async, state and runtime.
 13. Add or update tests.
 14. Run targeted tests and relevant quality checks.
 15. Review the final diff.
@@ -652,6 +674,7 @@ Before finishing:
 - Review the diff for unrelated changes.
 - Check for duplicated logic.
 - Check for unnecessary abstractions.
+- Check the change against §19: smallest complete solution, no speculative abstraction, explicit state ownership, errors fail loudly, dead code removed.
 - Check for unsafe types.
 - Check for accessibility problems.
 - Check for security issues.
@@ -699,7 +722,75 @@ Keep the report concise but technically complete.
 
 ---
 
-## 19. Engineering Principles
+## 19. Software Engineering Principles & Clean Code
+
+These principles govern every implementation and review in this command. Apply them pragmatically: they are decision tools, not reasons to add ceremony or abstractions.
+
+### 19.1. Core Principles
+
+- **SOLID:** apply each principle only where it improves maintainability, testability or extensibility. Avoid unnecessary interfaces, factories and abstractions.
+- **DRY (Don't Repeat Yourself):** establish a single source of truth for genuinely shared logic. Do not force unrelated behavior into a common abstraction merely because the code looks similar.
+- **KISS (Keep It Simple):** prefer the simplest solution that correctly satisfies the requirements.
+- **YAGNI (You Aren't Gonna Need It):** do not implement speculative features, configuration options, extension points or infrastructure.
+- **Clean Code:** prioritize readability, explicit intent, predictable behavior and maintainability.
+- **Separation of Concerns:** keep presentation, domain rules, data access and state management appropriately separated.
+- **High Cohesion / Low Coupling:** modules should have focused responsibilities and minimal unnecessary dependencies.
+- **Composition over Inheritance:** favor composable components, `children`, render props and focused custom hooks over class hierarchies or rigid base components.
+- **Fail Fast:** detect invalid states and contract violations as early as possible.
+- **Least Astonishment:** behavior should be predictable and consistent with project conventions.
+- **Boy Scout Rule:** improve nearby code when doing so is safe and within scope.
+
+### 19.2. SOLID in React and TypeScript
+
+- **Single Responsibility Principle (SRP):** components should have one coherent reason to change. Separate complex business logic from presentation when justified.
+- **Open/Closed Principle (OCP):** extend behavior through composition, `children`, render props, typed variants and well-defined extension points, without building speculative plugin systems.
+- **Liskov Substitution Principle (LSP):** implementations must respect the contracts and behavioral expectations of their types, not merely satisfy their shape.
+- **Interface Segregation Principle (ISP):** prefer small, focused interfaces, component props and hook return values over broad contracts.
+- **Dependency Inversion Principle (DIP):** high-level business rules should not depend unnecessarily on concrete infrastructure implementations. Introduce a boundary when it improves testing, isolation or replaceability—not for every function or API call.
+
+### 19.3. Clean Code Rules
+
+- Use descriptive names for components, hooks, functions, variables and types.
+- Keep functions focused and avoid excessive parameters.
+- Reduce deeply nested conditionals through clear guard clauses where appropriate.
+- Avoid boolean flags that create multiple unrelated behaviors in one function or component.
+- Avoid magic numbers and unexplained strings.
+- Avoid hidden side effects and unexpected mutation.
+- Handle errors explicitly; never silently swallow failures.
+- Remove dead code, unused imports, obsolete comments and unreachable branches.
+- Comments should explain intent, constraints or non-obvious decisions, not repeat the code.
+- Prefer explicit and readable code over clever or excessively compact implementations.
+- Keep types aligned with runtime behavior; do not use assertions to silence uncertainty.
+
+### 19.4. React-Specific Application
+
+- Keep components focused; extract custom hooks only when they provide meaningful reuse, isolation or testability.
+- Do not create a hook for every piece of component logic.
+- Choose `useState`, `useReducer`, `useRef`, `useMemo` and `useSyncExternalStore` according to actual requirements.
+- Avoid duplicated state and unnecessary synchronization.
+- Keep derived values derived; do not store values that can be computed reliably during render.
+- Avoid effects when render logic, event handlers or computed values are sufficient. Use `useEffectEvent` for non-reactive effect logic where supported.
+- Clean up subscriptions, event listeners, timers, observers and external resources in effect cleanup.
+- Avoid global state unless multiple independent consumers genuinely require it.
+- Do not introduce service, repository or factory layers without a concrete reason.
+- React Compiler: do not add manual memoization pre-emptively. Verify compiler coverage, keep components pure and follow the Rules of React.
+- Prefer composition over configuration-flag-driven components and inheritance.
+
+### 19.5. Architecture Decision Rule
+
+Before adding an abstraction, ask:
+
+1. Does it solve an actual problem?
+2. Does it reduce complexity rather than move it elsewhere?
+3. Is there real reuse or a meaningful responsibility boundary?
+4. Does it improve testing or isolate a dependency?
+5. Would a simpler implementation be easier to understand and maintain?
+
+If the answer does not justify the abstraction, do not introduce it. The desired result is simple, explicit, cohesive, testable and maintainable code—not maximal abstraction.
+
+---
+
+## 20. Engineering Principles
 
 - Correctness over speed.
 - Evidence over assumptions.

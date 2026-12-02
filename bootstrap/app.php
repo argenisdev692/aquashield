@@ -9,6 +9,7 @@ use App\Http\Middleware\ThrottleAuthRoutes;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Modules\Backups\Domain\Exceptions\BackupDestinationUnavailable;
@@ -39,19 +40,7 @@ use Spatie\Permission\Middleware\PermissionMiddleware;
 use Spatie\Permission\Middleware\RoleMiddleware;
 use Spatie\Permission\Middleware\RoleOrPermissionMiddleware;
 
-/*
- * Trusted proxy CIDRs. The platform edge terminates TLS and sets
- * X-Forwarded-Proto; production should set TRUSTED_PROXIES to the Railway
- * edge ranges (comma-separated). A wildcard is the local/back-compat default:
- * it also means a client-supplied X-Forwarded-For must be overwritten by the
- * edge, or IP-keyed throttles can be spoofed.
- */
-$trustedProxies = env('TRUSTED_PROXIES', '*');
-$trustedProxies = is_string($trustedProxies) && $trustedProxies !== '' && $trustedProxies !== '*'
-    ? array_values(array_filter(array_map('trim', explode(',', $trustedProxies))))
-    : '*';
-
-return Application::configure(basePath: dirname(__DIR__))
+$app = Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         api: __DIR__.'/../routes/api.php',
@@ -59,16 +48,7 @@ return Application::configure(basePath: dirname(__DIR__))
         channels: __DIR__.'/../routes/channels.php',
         health: '/up',
     )
-    ->withMiddleware(function (Middleware $middleware) use ($trustedProxies): void {
-        // Railway terminates TLS at its edge proxy and forwards the original
-        // scheme in X-Forwarded-Proto. Without trusting that proxy Laravel
-        // believes every request is plain HTTP, so @vite/asset() emit
-        // `http://...` URLs on an HTTPS page: mixed content blocks the JS and
-        // CSP `'self'` no longer matches the assets (black screen). The
-        // container is only reachable through the platform edge, so trusting
-        // the forwarded headers is safe and survives Railway's dynamic IPs.
-        $middleware->trustProxies(at: $trustedProxies);
-
+    ->withMiddleware(function (Middleware $middleware): void {
         // Correlation id before any other middleware so an early failure still
         // has a request id in the log context; successful responses echo it.
         $middleware->prepend(AssignRequestId::class);
@@ -215,4 +195,36 @@ return Application::configure(basePath: dirname(__DIR__))
 
             return back()->withErrors(['quota' => $exception->getMessage()]);
         });
-    })->create();
+    })
+    ->create();
+
+/*
+ * Trusted proxies are resolved at boot, not at file scope: env() at the top of
+ * this file runs before .env is loaded, so a TRUSTED_PROXIES value that only
+ * lives in .env would silently fall back to "*". The platform edge terminates
+ * TLS and forwards the original scheme in X-Forwarded-Proto; without trusting
+ * it Laravel believes every request is plain HTTP, so @vite/asset() emit
+ * `http://...` URLs on an HTTPS page (mixed content, CSP blocks the assets).
+ *
+ * "*" is the local default and is refused in production: Symfony would trust a
+ * client-supplied X-Forwarded-For, so rotating that header lands each request
+ * in a fresh rate-limit bucket and defeats every IP-keyed throttle.
+ */
+$app->booted(function () use ($app): void {
+    $configured = env('TRUSTED_PROXIES', '*');
+
+    $proxies = is_string($configured) && $configured !== '' && $configured !== '*'
+        ? array_values(array_filter(array_map('trim', explode(',', $configured))))
+        : '*';
+
+    if ($app->isProduction() && ($proxies === '*' || $proxies === [])) {
+        throw new RuntimeException(
+            'TRUSTED_PROXIES must list the platform edge CIDRs in production; "*" lets clients '
+            .'spoof X-Forwarded-For and bypass the IP-keyed login, OTP and contact throttles.',
+        );
+    }
+
+    TrustProxies::at($proxies);
+});
+
+return $app;

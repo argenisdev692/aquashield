@@ -696,6 +696,22 @@ declare namespace Modules {
             export type CompanyAsset = 'logo' | 'logo_white' | 'mark' | 'signature';
         }
     }
+    namespace ContactSupport {
+        namespace Data {
+            export type ContactSupportReceiptData = {
+                reference: string;
+                status: string;
+            };
+            export type HoneypotData = {
+                enabled: boolean;
+                name_field_name: string;
+                unrandomized_name_field_name: string;
+                valid_from_field_name: string;
+                encrypted_valid_from: string;
+                with_csp: boolean;
+            };
+        }
+    }
     namespace LeadAppointment {
         namespace Application {
             namespace Dtos {

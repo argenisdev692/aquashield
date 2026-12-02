@@ -28,10 +28,10 @@ trigger: always_on
 
 If a skill covers the task, read it first. No exceptions.
 
-**What exists today:** `src/Modules/` holds eight modules — `AccessControl`, `ActivityLog`, `Blog`,
-`CompanyData` and `Users` (FLAT), plus `Backups`, `LeadAppointment` and `Post` (PROGRESSIVE) — each with
-its own `ARCHITECTURE.md` and tests. The architecture suite in `tests/Architecture/` runs against them
-(58 tests green on 2026-11-29), and
+**What exists today:** `src/Modules/` holds eleven modules — `AccessControl`, `ActivityLog`, `Blog`,
+`CompanyData`, `ContactSupport` and `Users` (FLAT), plus `Backups`, `Campaigns`, `LeadAppointment`, `Post`
+and `SocialMedia` (PROGRESSIVE) — each with its own `ARCHITECTURE.md` and tests. The architecture suite in
+`tests/Architecture/` runs against them (72 tests green on 2026-12-02), and
 `resources/js/generated/generated.d.ts` is populated. `src/Shared/` is populated. Never claim a
 module, screen or DTO exists because a rule above names it — check the disk.
 
@@ -310,7 +310,7 @@ error" as evidence — **the exit code is the verdict.** See `owasp/STACK.md` §
 
 `laravel/pao` also means a "skipped" Pest test prints as skipped rather than vanishing. A suite that
 is entirely skipped has passed _vacuously_ — check the skip count before reporting green.
-`tests/Architecture/` runs 58 tests in four suites against the eight modules today; a run that reports
+`tests/Architecture/` runs 72 tests in four suites against the eleven modules today; a run that reports
 them all skipped has a broken glob, not a green suite.
 
 ### `laravel/doctor` — the agent sanity check
@@ -435,8 +435,8 @@ What that means for you:
   never change the project to satisfy it.
 - A new module must be clean **on its own files**. `phpstan analyse src/Modules/{Module}` and
   `pint --test src/Modules/{Module}` prove that.
-- `tests/Architecture/` is a real suite and currently runs **58 tests in four suites** against the
-  eight modules. If it disappears from the count, check `phpunit.xml` before assuming green.
+- `tests/Architecture/` is a real suite and currently runs **72 tests in four suites** against the
+  eleven modules. If it disappears from the count, check `phpunit.xml` before assuming green.
 
 # Working on the skills themselves
 

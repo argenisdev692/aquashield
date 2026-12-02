@@ -12,6 +12,7 @@ use Modules\Backups\Providers\BackupsServiceProvider;
 use Modules\Blog\Providers\BlogServiceProvider;
 use Modules\Campaigns\Providers\CampaignServiceProvider;
 use Modules\CompanyData\Providers\CompanyServiceProvider;
+use Modules\ContactSupport\Providers\ContactSupportServiceProvider;
 use Modules\LeadAppointment\Providers\LeadAppointmentServiceProvider;
 use Modules\Post\Providers\PostServiceProvider;
 use Modules\SocialMedia\Providers\SocialMediaServiceProvider;
@@ -30,6 +31,7 @@ return [
     BlogServiceProvider::class,
     CampaignServiceProvider::class,
     CompanyServiceProvider::class,
+    ContactSupportServiceProvider::class,
     LeadAppointmentServiceProvider::class,
     PostServiceProvider::class,
     SocialMediaServiceProvider::class,

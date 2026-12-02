@@ -1,5 +1,5 @@
 ---
-description: Audits frontend code against the token, TanStack Query/Table, shadcn/Base UI, TypeScript, accessibility and security rules. Produces a PASS/FAIL/WARN checklist with file:line, fixes what is unambiguous, re-verifies. The rules live in the skills — this command is only the report format and the loop.
+description: Read-only, evidence-based audit of frontend code against the token, TanStack Query/Table, shadcn/Base UI, TypeScript, accessibility, security and Clean Code rules. Produces a PASS/FAIL/WARN checklist with file:line and a prioritized plan; does not modify files unless the user explicitly authorizes fixes.
 ---
 
 # MANDATORY CODEBASE MEMORY WORKFLOW
@@ -150,11 +150,32 @@ Before auditing:
 
 - Read `AGENTS.md`, `.opencode/rules/`, global rules, `opencode.json/jsonc`, and `components.json`.
 - Inspect `package.json`, lockfiles, `composer.json`, `tsconfig.json`, `vite.config.*`, and `resources/css/app.css`.
-- Detect exact installed versions and configuration: Laravel, Inertia, React, TypeScript, TanStack Table, Tailwind, shadcn/ui, React Compiler, SSR/CSR.
+- Detect exact installed versions and configuration: Laravel, Inertia, React, TypeScript, Vite, React Compiler, TanStack Query, TanStack Table, TanStack Virtual, Tailwind, shadcn/ui, the primitive provider (Base UI/Radix/React Aria), Zod, testing tools, and SSR/CSR.
 - Inspect available skills in `.opencode/skills/`, `.agents/skills/`, and global OpenCode skills. Load relevant skills using available native tools.
 - Discover available MCPs and use Context7 for version-specific documentation, Tavily for recent changes, and Firecrawl for official migration guides when necessary.
 
 **Never assume a dependency, API, MCP, or feature is installed or enabled. Never claim documentation was verified if it was not accessed.**
+
+### Verified package snapshot (2026-12-02)
+
+Latest stable versions confirmed against the npm registry and official release notes on 2026-12-02. This is a research baseline, not a pin: verify the project's lockfile, peer ranges and changelog before recommending or installing anything.
+
+| Package                       | Latest stable | Audit note                                                                                                    |
+| ----------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------- |
+| `react` / `react-dom`         | 19.3.1        | 19.3 adds View Transitions, Fragment refs, `browser()` and Trusted Types; 19.3.1 is the current patch release |
+| `babel-plugin-react-compiler` | 1.0.0         | Compiler v1.0 is stable; verify actual configuration before judging memoization                               |
+| `@tanstack/react-table`       | 9.3.1         | v9 line; `useReactTable` and the `get*RowModel` options no longer exist                                       |
+| `@tanstack/react-query`       | 5.108.4       | Optional; verify the project's chosen server-state strategy                                                   |
+| `@inertiajs/react`            | 3.11.0        | Must match the installed Inertia server adapter's major                                                       |
+| `typescript`                  | 7.0.2         | TypeScript 7 uses the native Go compiler; verify tooling and plugin support                                   |
+| `vite`                        | 8.4.1         | Verify `@vitejs/plugin-react` compatibility                                                                   |
+| `@vitejs/plugin-react`        | 6.3.1         | Must be compatible with the installed Vite and React versions                                                 |
+| `tailwindcss`                 | 4.3.5         | v4 CSS-first configuration; verify the Vite integration                                                       |
+| `@base-ui/react`              | 1.9.0         | Verify which primitive provider `components.json` actually uses                                               |
+| `zod`                         | 4.6.7         | Verify runtime validation at untrusted boundaries                                                             |
+| `@tanstack/react-virtual`     | 3.14.31       | Rendering strategy for large lists/tables, not a state or data layer                                          |
+
+Do not report a version as "outdated" solely because a newer release exists. Report it only when the gap causes a supported-operation, security, compatibility or measurable performance problem.
 
 ### Linting & Static Analysis
 
@@ -164,7 +185,6 @@ Before auditing:
 - Identify disabled, missing, conflicting or overly permissive rules.
 - Do not recommend running two overlapping linters without a clear reason.
 - Never replace or modify the existing lint configuration during an audit.
--
 
 ## 1.1. Mandatory MCP Discovery & Documentation Verification
 
@@ -182,7 +202,7 @@ Prioritize:
 
 - Laravel 13 and Wayfinder.
 - Inertia.js v3.
-- React 19 and React Compiler.
+- React 19.3 (including 19.2 Activity and 19.3 View Transitions) and React Compiler 1.x.
 - TypeScript 7.
 - TanStack Table v8/v9.
 - shadcn/ui.
@@ -251,6 +271,10 @@ Apply rules only when relevant to the detected stack.
 - Verify actual React Compiler configuration before evaluating manual memoization.
 - Review `useActionState`, `useOptimistic`, `useEffectEvent`, `useTransition`, `useDeferredValue`, and `use()` where applicable.
 - Evaluate `forwardRef`, `displayName`, `memo`, `useMemo`, and `useCallback` contextually. Never flag them automatically.
+- For React 19.2+, audit `<Activity>` for hidden or off-screen trees, Performance Tracks usage, and `useEffectEvent` for non-reactive effect logic. Verify `useSyncExternalStore` behavior around hidden Activity trees.
+- For React 19.3+, audit `<ViewTransition>`/`addTransitionType`, Fragment refs, `browser()`/`onBrowserBailout` for browser-only subtrees, Trusted Types integration, and independent transition rendering. Do not require these APIs; verify the installed version and that they solve a real problem.
+- Prefer React 19.3.1 over 19.3.0: 19.3.1 is the current patch release. Do not recommend a version solely because it is newer.
+- React Compiler: verify the compiler runtime and `babel-plugin-react-compiler` version. Do not recommend manual memoization that duplicates compiler output, and do not assume the compiler optimized code it skipped.
 
 ### Laravel & Inertia.js
 
@@ -265,10 +289,14 @@ Apply rules only when relevant to the detected stack.
 ### TanStack Table
 
 - Detect v8 versus v9 before applying architecture-specific recommendations.
-- For v9, evaluate `useTable`, `tableFeatures`, feature registration, subscriptions, store/atoms, and granular reactivity.
+- For v9 (current stable `@tanstack/react-table` 9.3.1), evaluate `useTable`, `tableFeatures`, feature registration, `create*RowModel`, `sortFns`/`filterFns`, `FlexRender`/`flexRender`, `createTableHook`, `tableOptions`, `stockFeatures`, `metaHelper`, and `Subscribe`/selector subscriptions.
+- `useReactTable` and the `get*RowModel` options do not exist in v9. Never apply v9 APIs or migration rules to v8 projects, or v8 examples to v9 projects.
+- Register only the features used; `stockFeatures` reproduces v8-like behavior at a larger bundle cost. Measure the chunk delta.
+- v9 state is backed by TanStack Store. Verify controlled state, atoms, selector subscriptions and granular reactivity instead of assuming every consumer re-renders.
+- Treat worker row models (`@tanstack/react-table/experimental-worker-plugin`) as experimental; verify version, bundle impact, SSR and fallback.
+- Devtools (`@tanstack/react-table-devtools` 9.3.2) are development-only; verify they do not enter the production bundle.
 - For v8, evaluate `useReactTable`, React Compiler compatibility, and stable references.
 - Audit server-side pagination, sorting, filtering, row identity, selection, column metadata, and typed schemas.
-- Never apply v9 APIs or migration rules to v8 projects automatically.
 
 ### shadcn/ui & Tailwind CSS
 
@@ -290,6 +318,9 @@ Audit:
 - Dynamic imports for heavy exports and optional features.
 - Bundle size, duplicate dependencies, barrel imports, and unnecessary client-side code.
 - SSR hydration, loading states, and layout shifts when applicable.
+- Measure INP in the field with `web-vitals/attribution` and attribute long tasks with the Long Animation Frames API; React 19.2+ Performance Tracks help in development.
+- Verify the production bundle: no React DevTools or development build, intentional `define` flags, and source maps handled per the error-reporting strategy.
+- Use Lighthouse CI and a bundle-size gate when already configured; do not install tooling during a read-only audit.
 
 ### Exports
 
@@ -309,9 +340,73 @@ When applicable, audit:
 - Forms: validation, server errors, submission states, duplicate submissions, and usability.
 - Core Web Vitals: LCP, INP, CLS, code splitting, and rendering bottlenecks.
 
-## 5. Architecture & Code Quality
+## 5. Software Engineering Principles, Architecture & Code Quality
 
-Evaluate SOLID, DRY, KISS, and YAGNI.
+Evaluate the principles below as decision tools, not as a scorecard. Every finding must tie a principle violation to a concrete cost in correctness, testability, security, performance or maintenance. A principle is never a reason to demand an abstraction the code does not need.
+
+The repository's own principles skill takes precedence when present (for example `.opencode/skills/PRINCIPLES/SKILL.md`); read it before applying this section.
+
+### 5.1 Core principles
+
+- **SOLID:** apply each principle only where it improves maintainability, testability or extensibility. Flag god components, leaky contracts and dependency direction that blocks testing. Do not demand interfaces, factories or base classes for a single implementation.
+- **DRY:** demand a single source of truth for genuinely shared knowledge — domain rules, validation, query keys, formatting, permissions. Do not flag similar JSX or coincidental duplication; two things that change for different reasons are not duplicates.
+- **KISS:** prefer the simplest solution that satisfies the requirement. A state machine, plugin system or generic layer needs a current, evidenced need.
+- **YAGNI:** flag speculative configuration, unused feature flags, extension points, unused props and infrastructure with no current consumer. Do not flag a used public API merely because it has one caller today.
+- **Clean Code:** readability, explicit intent, predictable behavior. Measure by whether a new team member can change the code safely, not by line count.
+- **Separation of Concerns:** presentation, domain rules, transport, validation and state ownership must be distinguishable. Flag business rules in JSX, HTTP orchestration in presentational components, and authorization logic in the client.
+- **High cohesion / low coupling:** a module should have one focused responsibility and minimal unnecessary dependencies. Flag circular imports, hidden singletons and modules that know about unrelated features.
+- **Composition over inheritance:** React composition (`children`, render props, typed variants), custom hooks and small functions before class hierarchies or rigid base components.
+- **Fail fast:** invalid props, configuration and untrusted external data must fail at the boundary with an actionable message. Flag silent fallbacks that hide contract violations. Do not confuse fail-fast with crashing the UI for expected validation errors.
+- **Least astonishment:** behavior, naming and defaults must match project conventions and caller expectations. Flag surprising mutation, inconsistent loading semantics and APIs that silently change meaning.
+- **Boy Scout rule:** safe, in-scope improvements to touched code are welcome. Flag drive-by refactors that expand the diff without evidence.
+
+### 5.2 SOLID in React and TypeScript
+
+- **SRP (Single Responsibility):** one coherent reason to change per component, hook, store or module. A component that renders, validates, orchestrates requests and owns domain rules is a finding; a component that merely uses several hooks is not.
+- **OCP (Open/Closed):** extend through composition, `children`, render props, typed variants and adapters. Flag prop branching that grows with every new variant; do not demand a plugin system for a second case.
+- **LSP (Liskov Substitution):** component variants and hook implementations must preserve the contract's behavior, not just its TypeScript shape. Flag optional props that change meaning, callbacks that fire inconsistently, and implementations that throw where the contract promises a result.
+- **ISP (Interface Segregation):** props, hook return values and interfaces should be narrow. Flag "options" objects that force consumers to know unrelated fields.
+- **DIP (Dependency Inversion):** high-level domain behavior should not depend on a concrete transport, storage or third-party SDK when a boundary is genuinely needed for testing or replacement. Do not demand an interface for every function or API call.
+
+### 5.3 Clean Code rules
+
+- Descriptive names for components, hooks, functions, variables, types and query keys.
+- Focused functions; avoid excessive positional parameters. Prefer a typed options object or a narrower function when the contract grows.
+- Guard clauses and early returns instead of deeply nested conditionals.
+- No boolean flags that switch unrelated behaviors in one function or component.
+- No magic numbers or unexplained strings; centralize values that are genuinely shared concepts.
+- No hidden side effects, prop mutation or surprising hook side effects.
+- Handle errors explicitly; never swallow failures. Distinguish expected validation or cancellation from unexpected errors.
+- Remove dead code, unused imports, obsolete comments and unreachable branches.
+- Comments explain intent, constraints or non-obvious decisions, not the code.
+- Explicit and readable over clever or excessively compact code.
+- Types must match runtime behavior; no assertions used to silence uncertainty.
+
+### 5.4 React-specific application
+
+- Keep components focused; extract a custom hook only when it provides meaningful reuse, lifecycle ownership, isolation or testability. Do not create a hook for every piece of component logic.
+- Choose `useState`, `useReducer`, `useRef`, `useMemo` and `useSyncExternalStore` from actual requirements. Do not store derived values in state.
+- Do not duplicate state or synchronize it with effects; derive values during render.
+- Use effects to synchronize with external systems, not for ordinary derivation or logic that belongs in an event handler. Use `useEffectEvent` for non-reactive effect logic where supported.
+- Clean up subscriptions, listeners, timers, observers and external resources in effect cleanup.
+- No global state unless multiple independent consumers genuinely need it.
+- Do not introduce service, repository or factory layers without a concrete reason.
+- React Compiler: do not add manual memoization pre-emptively. Verify compiler coverage, keep components pure and follow the Rules of React.
+- Prefer composition over configuration flags and inheritance; do not build a generic component system for one use case.
+
+### 5.5 Architecture decision test
+
+Before accepting or recommending an abstraction, answer:
+
+1. Does it solve an actual current problem?
+2. Does it reduce complexity rather than move it elsewhere?
+3. Is there real reuse or a meaningful responsibility boundary?
+4. Does it improve testing or isolate a dependency?
+5. Would a simpler implementation be easier to understand and maintain?
+
+If the answer does not justify the abstraction, do not introduce it. The same test applies to refactor recommendations: an abstraction that merely relocates complexity is a finding, not a fix.
+
+### 5.6 Architecture map and structural smells
 
 Identify:
 
@@ -352,6 +447,9 @@ Classify recommendations as MANDATORY, RECOMMENDED, CONDITIONAL, or NOT APPLICAB
 - Never flag valid code based exclusively on personal preferences.
 - If no issues are found, explicitly say so.
 - Distinguish verified facts from assumptions and limitations.
+- A missing interface, factory or abstraction when a single concrete implementation is sufficient and no replacement boundary is required.
+- Duplication that is coincidental: similar JSX or logic that changes for different reasons.
+- Manual memoization as a default recommendation when React Compiler is configured and covers the component.
 
 ## 7. Required Audit Report
 
@@ -364,10 +462,11 @@ Overall health and assessment of:
 - TypeScript and type safety.
 - React and React Compiler.
 - Laravel and Inertia.
-- TanStack Table.
+- TanStack Query and TanStack Table.
 - shadcn/ui and Tailwind.
 - Performance and concurrency.
 - Accessibility, security, and testing.
+- Clean Code and architecture principles: SOLID, DRY, KISS and YAGNI applied pragmatically, with no speculative abstraction.
 - Architecture and maintainability.
 
 Include compliance with project rules and consulted skills/documentation.
@@ -390,7 +489,7 @@ For each finding:
 Separate:
 
 1. Quick Wins.
-2. Structural Refactors.
+2. Structural Refactors (only when a principle violation has measurable cost).
 3. Security and Reliability.
 4. Optional Improvements.
 
@@ -408,7 +507,7 @@ Provide:
 
 End by asking:
 
-"¿Quieres que aplique las correcciones fase por fase?"
+"Would you like me to apply the fixes phase by phase?"
 
 ---
 

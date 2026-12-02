@@ -3774,6 +3774,101 @@
                 }
             }
         },
+        "/contact-supports": {
+            "post": {
+                "operationId": "contact-supports.store",
+                "summary": "Accept a public contact message. Fetch the challenge first: a request\nwithout the hidden fields gets 422; a filled or tampered trap gets the\nsame 201 receipt as success without creating a record",
+                "tags": [
+                    "ContactSupport"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreContactSupportRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`ContactSupportReceiptData`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ContactSupportReceiptData"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                },
+                "security": []
+            }
+        },
+        "/contact-supports/honeypot": {
+            "get": {
+                "operationId": "contact-supports.honeypot",
+                "summary": "Issue the hidden anti-spam fields. Call this before POSTing the contact\nform and send `name_field_name` (empty) plus `valid_from_field_name`\n(the `encrypted_valid_from` value) with the message",
+                "tags": [
+                    "ContactSupport"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`HoneypotData`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HoneypotData"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            }
+        },
         "/v1/leads": {
             "get": {
                 "operationId": "v1.leads.index",
@@ -8589,6 +8684,22 @@
                 },
                 "title": "CompanySocialsDto"
             },
+            "ContactSupportReceiptData": {
+                "type": "object",
+                "properties": {
+                    "reference": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "reference",
+                    "status"
+                ],
+                "title": "ContactSupportReceiptData"
+            },
             "GenerateCampaignData": {
                 "type": "object",
                 "description": "Input for Step 2 (quality-loop campaign generation). One instance is\nreused across every iteration of the Infrastructure quality-loop Job;\nonly the previous-scores/weaknesses feedback (passed separately to the\nport) changes between iterations.",
@@ -9096,6 +9207,38 @@
                     "skipped"
                 ],
                 "title": "HolidaySyncResultData"
+            },
+            "HoneypotData": {
+                "type": "object",
+                "properties": {
+                    "enabled": {
+                        "type": "boolean"
+                    },
+                    "name_field_name": {
+                        "type": "string"
+                    },
+                    "unrandomized_name_field_name": {
+                        "type": "string"
+                    },
+                    "valid_from_field_name": {
+                        "type": "string"
+                    },
+                    "encrypted_valid_from": {
+                        "type": "string"
+                    },
+                    "with_csp": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "enabled",
+                    "name_field_name",
+                    "unrandomized_name_field_name",
+                    "valid_from_field_name",
+                    "encrypted_valid_from",
+                    "with_csp"
+                ],
+                "title": "HoneypotData"
             },
             "InspectionStatus": {
                 "type": "string",
@@ -10970,6 +11113,50 @@
                     "blog_category_name"
                 ],
                 "title": "StoreBlogCategoryRequest"
+            },
+            "StoreContactSupportRequest": {
+                "type": "object",
+                "description": "Public contact form. Delivery metadata (uuid, readed, is_spam, spam_score,\nspam_reasons) is never accepted from the client; the model's fillable\nallowlist is the second line of defence. The honeypot fields are\nintentionally absent from `rules()`: SpamProtection reads the whole request\nand a submitted trap must stay out of `validated()`.",
+                "properties": {
+                    "first_name": {
+                        "type": "string",
+                        "maxLength": 255
+                    },
+                    "last_name": {
+                        "type": "string",
+                        "maxLength": 255
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "maxLength": 255
+                    },
+                    "phone": {
+                        "type": "string",
+                        "pattern": "^\\+?[0-9\\s().-]{7,20}$",
+                        "maxLength": 20
+                    },
+                    "subject": {
+                        "type": "string",
+                        "maxLength": 150
+                    },
+                    "message": {
+                        "type": "string",
+                        "maxLength": 5000
+                    },
+                    "sms_consent": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "first_name",
+                    "last_name",
+                    "email",
+                    "phone",
+                    "subject",
+                    "message"
+                ],
+                "title": "StoreContactSupportRequest"
             },
             "StoreLeadRequest": {
                 "type": "object",
