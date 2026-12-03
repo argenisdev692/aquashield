@@ -665,7 +665,7 @@ export default function SocialMediaIndex() {
                                         {row.all_scores_pass && !row.is_suspended ? (
                                             <Tag variant="success">Scores passed</Tag>
                                         ) : null}
-                                        <span className="text-xs text-surface-500 dark:text-surface-400">
+                                        <span className="text-xs text-surface-500 dark:text-surface-300">
                                             {row.funnel_stage.toUpperCase()} · {row.language}
                                         </span>
                                         {canSelectRows ? (
@@ -687,7 +687,7 @@ export default function SocialMediaIndex() {
                                     >
                                         {row.topic}
                                     </CardTitle>
-                                    <p className="text-xs text-surface-500 dark:text-surface-400">
+                                    <p className="text-xs text-surface-500 dark:text-surface-300">
                                         {row.overall_score_avg === null
                                             ? 'Not scored yet'
                                             : `Score ${row.overall_score_avg}/100`}
@@ -695,7 +695,7 @@ export default function SocialMediaIndex() {
                                     </p>
                                 </CardHeader>
                                 <CardContent className="mt-auto flex flex-col gap-3">
-                                    <div className="flex items-center gap-2 text-xs text-surface-500 dark:text-surface-400">
+                                    <div className="flex items-center gap-2 text-xs text-surface-500 dark:text-surface-300">
                                         <CalendarClock className="size-3.5" aria-hidden="true" />
                                         {row.published_at !== null
                                             ? `Published ${formatDateTime(row.published_at)}`

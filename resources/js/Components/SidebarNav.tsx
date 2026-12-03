@@ -169,7 +169,7 @@ export default function SidebarNav({
                                     onClick={() => setSectionOpen(label, !isOpen)}
                                     aria-expanded={isOpen}
                                     aria-controls={panelId}
-                                    className="mb-0.5 flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-[10px] font-semibold tracking-[0.16em] text-surface-600 uppercase transition-colors duration-150 hover:bg-surface-100 hover:text-surface-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none dark:text-surface-300 dark:hover:bg-surface-800 dark:hover:text-surface-0"
+                                    className="mb-0.5 flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-xs font-semibold tracking-wider text-surface-600 uppercase transition-colors duration-150 hover:bg-surface-100 hover:text-surface-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none dark:text-surface-300 dark:hover:bg-surface-800 dark:hover:text-surface-0"
                                 >
                                     <span>{label}</span>
 
@@ -193,7 +193,7 @@ export default function SidebarNav({
                             ) : (
                                 <p
                                     className={cn(
-                                        'px-2.5 pb-1.5 text-[10px] font-semibold tracking-[0.16em] text-surface-600 uppercase dark:text-surface-300',
+                                        'px-2.5 pb-1.5 text-xs font-semibold tracking-wider text-surface-600 uppercase dark:text-surface-300',
                                         collapsed && 'sr-only',
                                     )}
                                 >

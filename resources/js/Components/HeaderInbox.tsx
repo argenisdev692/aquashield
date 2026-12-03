@@ -63,7 +63,7 @@ export default function HeaderInbox({ kind, items = [] }: HeaderInboxProps) {
                 <Icon className="size-4" aria-hidden="true" />
                 {unread > 0 && (
                     <span
-                        className="absolute top-1 right-1 grid size-4 place-items-center rounded-full bg-aq-accent text-[10px] font-semibold text-aq-void"
+                        className="absolute top-0.5 right-0.5 grid size-5 place-items-center rounded-full bg-aq-accent text-xs font-semibold text-aq-void"
                         aria-hidden="true"
                     >
                         {badge}
@@ -114,7 +114,7 @@ export default function HeaderInbox({ kind, items = [] }: HeaderInboxProps) {
                                                 {item.body}
                                             </span>
                                         )}
-                                        <span className="mt-1 block text-[11px] text-surface-500 dark:text-surface-300">
+                                        <span className="mt-1 block text-xs text-surface-500 dark:text-surface-300">
                                             {item.time}
                                         </span>
                                     </span>

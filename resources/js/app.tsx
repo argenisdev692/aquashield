@@ -1,61 +1,38 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { createInertiaApp, router } from '@inertiajs/react';
+import { createInertiaApp } from '@inertiajs/react';
 import { createRoot } from 'react-dom/client';
-import { useEffect } from 'react';
 import type { ComponentType } from 'react';
+import ConnectionNotice from '@/Components/ConnectionNotice';
 import ErrorBoundary from '@/Components/ErrorBoundary';
+import RouteAnnouncer from '@/Components/RouteAnnouncer';
 import { Button } from '@/Components/ui/button';
+import { installClientErrorReporting } from '@/lib/client-log';
 import { getCspNonce } from '@/lib/csp';
+import { pageTitle } from '@/lib/page-title';
+import { queryRetryDelay, shouldRetryQuery } from '@/lib/query-retry';
 
 /**
  * One cache for the whole app. The per-module hooks still declare their own
  * `staleTime`/`gcTime`; these defaults stop an unconfigured query from
  * refetching on every mount and keep a page's cache alive across a visit.
+ * Mutations keep TanStack's zero retries: replaying a write duplicates it.
  */
 const queryClient = new QueryClient({
     defaultOptions: {
         queries: {
             staleTime: 30_000,
             gcTime: 300_000,
-            retry: 1,
+            retry: shouldRetryQuery,
+            retryDelay: queryRetryDelay,
         },
     },
 });
 
+installClientErrorReporting();
+
 type InertiaPageModule = { default: ComponentType };
 
 const cspNonce = getCspNonce();
-
-/**
- * One place that turns an Inertia transport failure into a diagnostic line.
- * The default modal still owns the user-facing copy; this only records what the
- * browser knew (status, route, field names — never values or payloads).
- */
-function InertiaErrorReporting() {
-    useEffect(() => {
-        const offHttpException = router.on('httpException', (event) => {
-            console.error('[inertia] http exception', {
-                status: event.detail.response.status,
-            });
-        });
-
-        const offNetworkError = router.on('networkError', (event) => {
-            console.error('[inertia] network error', event.detail.error);
-        });
-
-        const offError = router.on('error', (event) => {
-            console.error('[inertia] request errors', Object.keys(event.detail.errors));
-        });
-
-        return () => {
-            offHttpException();
-            offNetworkError();
-            offError();
-        };
-    }, []);
-
-    return null;
-}
 
 function AppErrorFallback({ reset }: { reset: () => void }) {
     return (
@@ -92,6 +69,7 @@ if (cspNonce) {
 
 createInertiaApp({
     nonce: cspNonce,
+    title: pageTitle,
     resolve: (name) => {
         // Test modules live beside pages for Vitest, but they are not Inertia
         // entry points and must never become production chunks.
@@ -111,7 +89,8 @@ createInertiaApp({
     setup({ el, App, props }) {
         createRoot(el).render(
             <QueryClientProvider client={queryClient}>
-                <InertiaErrorReporting />
+                <ConnectionNotice />
+                <RouteAnnouncer />
                 <ErrorBoundary fallback={({ reset }) => <AppErrorFallback reset={reset} />}>
                     <App {...props} />
                 </ErrorBoundary>

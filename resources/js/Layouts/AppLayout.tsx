@@ -221,7 +221,7 @@ export default function AppLayout({ title, subtitle, actions, children }: AppLay
                         >
                             <Search className="size-4 shrink-0" aria-hidden="true" />
                             <span className="truncate">Search…</span>
-                            <kbd className="ml-auto inline-flex h-5 shrink-0 items-center rounded border border-surface-200 bg-surface-50 px-1.5 font-sans text-[10px] font-medium text-surface-600 dark:border-surface-700 dark:bg-surface-900 dark:text-surface-300">
+                            <kbd className="ml-auto inline-flex h-5 shrink-0 items-center rounded border border-surface-200 bg-surface-50 px-1.5 font-sans text-xs font-medium text-surface-600 dark:border-surface-700 dark:bg-surface-900 dark:text-surface-300">
                                 Ctrl K
                             </kbd>
                         </button>
@@ -261,7 +261,8 @@ export default function AppLayout({ title, subtitle, actions, children }: AppLay
                     page-wide scrollbar a wide TanStack table used to create. */}
                 <main
                     id="main"
-                    className="mx-auto w-full max-w-7xl min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-8"
+                    tabIndex={-1}
+                    className="mx-auto focus:outline-none w-full max-w-7xl min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-8"
                 >
                     <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 sm:items-center">
                         <div className="min-w-0">

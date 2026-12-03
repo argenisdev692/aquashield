@@ -29,7 +29,7 @@ export default function ForgotPassword() {
 
     return (
         <AuthLayout title="Reset password" subtitle="We'll email you a reset link" width="sm">
-            <Head title="Reset password" />
+            <Head title="Forgot password" />
 
             {status ? (
                 <p

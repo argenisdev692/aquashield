@@ -6,10 +6,12 @@ use App\Http\Controllers\Auth\AuthenticatorLoginController;
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Auth\KeepSessionAliveController;
 use App\Http\Controllers\Auth\OneTimePasswordLoginController;
+use App\Http\Controllers\ClientErrorController;
 use App\Http\Controllers\SavedViewController;
 use App\Http\Controllers\Settings\PasskeyPromptController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\ProfilePhotoController;
+use App\Http\Middleware\EnforceIdleSession;
 use Illuminate\Support\Facades\Route;
 use Modules\CompanyData\Data\CompanyBrandingDto;
 use Shared\Domain\Ports\CompanyBrandingPort;
@@ -140,3 +142,13 @@ Route::middleware(['auth', 'throttle:60,1'])
 Route::post('/cookie-consent', AcceptCookieConsentController::class)
     ->middleware('throttle:30,1')
     ->name('cookie-consent.accept');
+
+/*
+ * Browser error sink. Public so a failing sign-in screen can report, throttled
+ * because anyone can call it, and outside the idle-session middleware so an
+ * error loop never counts as user activity.
+ */
+Route::post('/client-errors', ClientErrorController::class)
+    ->middleware('throttle:20,1')
+    ->withoutMiddleware(EnforceIdleSession::class)
+    ->name('client-errors.store');

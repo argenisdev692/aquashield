@@ -138,7 +138,7 @@ export default function KpiCard({
 
             <div className="mt-auto flex items-center justify-between gap-2 pt-3">
                 {chipLabel !== null ? (
-                    <span className="inline-flex min-w-0 items-center gap-1 rounded-full border border-aq-content-line bg-surface-50 px-2 py-0.5 text-[11px] font-medium text-surface-600 dark:bg-aq-card-hover dark:text-surface-200">
+                    <span className="inline-flex min-w-0 items-center gap-1 rounded-full border border-aq-content-line bg-surface-50 px-2 py-0.5 text-xs font-medium text-surface-600 dark:bg-aq-card-hover dark:text-surface-200">
                         <svg
                             aria-hidden="true"
                             viewBox="0 0 24 24"

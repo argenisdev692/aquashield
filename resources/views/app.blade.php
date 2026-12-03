@@ -31,7 +31,7 @@
         Inertia SSR is off: a non-JS crawler (and every link preview) would
         otherwise read the framework default. `noindex` is the audience
         decision, and it is the one meta tag that must survive without JS. --}}
-    <title inertia>AquaShield Operations</title>
+    <title data-inertia>AquaShield Operations</title>
     <meta name="robots" content="noindex, nofollow, noarchive" />
 
     {{-- Vite's dev client looks up this meta tag and copies the nonce onto

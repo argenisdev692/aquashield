@@ -107,7 +107,7 @@ export default function WelcomeHeader({ company }: WelcomeHeaderProps) {
                             {first}
                         </span>
                         {rest ? (
-                            <span className="mt-0.5 text-[0.625rem] font-medium tracking-[0.16em] text-aq-ink-muted uppercase">
+                            <span className="mt-0.5 text-xs font-medium tracking-wider text-aq-ink-muted uppercase">
                                 {rest}
                             </span>
                         ) : null}

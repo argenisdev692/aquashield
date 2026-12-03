@@ -7,6 +7,7 @@ namespace Shared\Infrastructure\Research;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
+use Shared\Infrastructure\Http\ConnectionRetry;
 use Shared\Infrastructure\Resilience\CircuitBreaker\CircuitBreakerInterface;
 use Throwable;
 
@@ -115,7 +116,7 @@ final readonly class TavilyResearchAdapter implements TavilyClientInterface
 
                 $response = Http::withToken($apiKey)
                     ->timeout(self::TIMEOUT_SECONDS)
-                    ->retry(1, 500)
+                    ->retry(ConnectionRetry::ATTEMPTS, 500, ConnectionRetry::neverSent(...), throw: false)
                     ->post((string) config('services.tavily.url'), $payload);
 
                 if ($response->failed()) {

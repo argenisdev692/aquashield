@@ -131,7 +131,8 @@ const user = use(userPromise); // only for a promise already in flight
 The compiler is enabled in `vite.config.js`:
 
 ```js
-react({ babel: { plugins: ['babel-plugin-react-compiler'] } });
+// plugin-react v6 ignores a `babel` option on react(): the compiler is its own pass.
+plugins: [react(), babel({ presets: [reactCompilerPreset()] })];
 ```
 
 - It memoises components and hooks automatically. **Do not add `useMemo` / `useCallback` by

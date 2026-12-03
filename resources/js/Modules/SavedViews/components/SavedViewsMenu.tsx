@@ -80,7 +80,7 @@ export default function SavedViewsMenu({ resource, state, onApply }: SavedViewsM
                         {activeView !== null ? activeView.name : 'Views'}
                     </span>
                     {controller.views.length > 0 ? (
-                        <span className="rounded-full bg-surface-100 px-1.5 py-0.5 text-[11px] font-semibold text-surface-600 tabular-nums dark:bg-surface-800 dark:text-surface-300">
+                        <span className="rounded-full bg-surface-100 px-1.5 py-0.5 text-xs font-semibold text-surface-600 tabular-nums dark:bg-surface-800 dark:text-surface-300">
                             {controller.views.length}
                         </span>
                     ) : null}

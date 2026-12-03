@@ -200,12 +200,12 @@ export default function SocialMediaEdit({
                             {content.all_scores_pass ? (
                                 <Tag variant="success">Scores passed</Tag>
                             ) : null}
-                            <span className="text-xs text-surface-500 dark:text-surface-400">
+                            <span className="text-xs text-surface-500 dark:text-surface-300">
                                 {content.provider} · {content.language} ·{' '}
                                 {content.funnel_stage.toUpperCase()}
                             </span>
                             {content.overall_score_avg !== null ? (
-                                <span className="text-xs text-surface-500 dark:text-surface-400">
+                                <span className="text-xs text-surface-500 dark:text-surface-300">
                                     Score {content.overall_score_avg}/100
                                 </span>
                             ) : null}
@@ -246,7 +246,7 @@ export default function SocialMediaEdit({
                                                 {score.value}/{score.threshold}
                                             </Tag>
                                         </div>
-                                        <p className="mt-1 line-clamp-2 text-xs text-surface-500 dark:text-surface-400">
+                                        <p className="mt-1 line-clamp-2 text-xs text-surface-500 dark:text-surface-300">
                                             {score.explanation}
                                         </p>
                                     </div>
@@ -380,7 +380,7 @@ export default function SocialMediaEdit({
                                             <h3 className="text-sm font-semibold text-surface-900 dark:text-surface-0">
                                                 Per-platform copy
                                             </h3>
-                                            <p className="text-xs text-surface-500 dark:text-surface-400">
+                                            <p className="text-xs text-surface-500 dark:text-surface-300">
                                                 Edit the adapted copy for each network. Images and
                                                 image prompts are preserved unless you regenerate
                                                 one.
@@ -447,7 +447,7 @@ export default function SocialMediaEdit({
                                                         </h3>
                                                         <span
                                                             className={cn(
-                                                                'text-xs tabular-nums text-surface-500 dark:text-surface-400',
+                                                                'text-xs tabular-nums text-surface-500 dark:text-surface-300',
                                                                 overLimit &&
                                                                     'font-medium text-aq-danger-strong',
                                                             )}

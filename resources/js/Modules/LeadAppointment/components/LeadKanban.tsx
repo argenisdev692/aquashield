@@ -245,7 +245,7 @@ export default function LeadKanban({
                                         {column.label}
                                     </h2>
                                 </div>
-                                <span className="min-w-6 rounded-full bg-surface-200/80 px-1.5 py-px text-center text-[11px] font-semibold text-surface-600 tabular-nums dark:bg-surface-800 dark:text-surface-300">
+                                <span className="min-w-6 rounded-full bg-surface-200/80 px-1.5 py-px text-center text-xs font-semibold text-surface-600 tabular-nums dark:bg-surface-800 dark:text-surface-300">
                                     {column.total}
                                 </span>
                             </header>
@@ -311,7 +311,7 @@ export default function LeadKanban({
                                                         {card.is_spam && (
                                                             <Tag
                                                                 variant="outline"
-                                                                className="px-1.5 py-px text-[10px]"
+                                                                className="px-1.5 py-px text-xs"
                                                             >
                                                                 Spam
                                                             </Tag>
@@ -319,7 +319,7 @@ export default function LeadKanban({
                                                         {card.is_emergency && (
                                                             <Tag
                                                                 variant="destructive"
-                                                                className="px-1.5 py-px text-[10px]"
+                                                                className="px-1.5 py-px text-xs"
                                                             >
                                                                 Emergency
                                                             </Tag>
@@ -327,7 +327,7 @@ export default function LeadKanban({
                                                     </span>
                                                 </div>
 
-                                                <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-surface-600 dark:text-surface-300">
+                                                <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-surface-600 dark:text-surface-300">
                                                     <span className="inline-flex items-center gap-1">
                                                         <Phone
                                                             className="size-3"
@@ -353,7 +353,7 @@ export default function LeadKanban({
                                                 </p>
 
                                                 <div className="mt-2.5 flex items-center justify-between gap-2">
-                                                    <span className="inline-flex min-w-0 items-center gap-1.5 rounded-md bg-surface-100 px-1.5 py-0.5 text-[10px] font-medium text-surface-600 dark:bg-surface-800 dark:text-surface-300">
+                                                    <span className="inline-flex min-w-0 items-center gap-1.5 rounded-md bg-surface-100 px-1.5 py-0.5 text-xs font-medium text-surface-600 dark:bg-surface-800 dark:text-surface-300">
                                                         <span
                                                             aria-hidden="true"
                                                             className="size-1 shrink-0 rounded-full bg-aq-accent/70"
@@ -363,7 +363,7 @@ export default function LeadKanban({
                                                         </span>
                                                     </span>
                                                     <span
-                                                        className="shrink-0 text-[10px] text-surface-600 tabular-nums dark:text-surface-300"
+                                                        className="shrink-0 text-xs text-surface-600 tabular-nums dark:text-surface-300"
                                                         title={`Created ${ageInDays(card.created_at, now)}`}
                                                     >
                                                         {ageInDays(card.created_at, now)}
@@ -371,7 +371,7 @@ export default function LeadKanban({
                                                 </div>
 
                                                 {card.inspection_at !== null && (
-                                                    <p className="mt-2.5 flex items-center gap-1.5 rounded-md border border-aq-accent/15 bg-aq-accent/[0.04] px-2 py-1 text-[11px] font-medium text-surface-700 tabular-nums dark:border-aq-accent/20 dark:bg-aq-accent/[0.06] dark:text-surface-200">
+                                                    <p className="mt-2.5 flex items-center gap-1.5 rounded-md border border-aq-accent/15 bg-aq-accent/[0.04] px-2 py-1 text-xs font-medium text-surface-700 tabular-nums dark:border-aq-accent/20 dark:bg-aq-accent/[0.06] dark:text-surface-200">
                                                         <CalendarClock
                                                             className="size-3 shrink-0 text-aq-accent"
                                                             aria-hidden="true"
@@ -409,7 +409,7 @@ export default function LeadKanban({
                                                                         );
                                                                     }
                                                                 }}
-                                                                className="h-7 w-full rounded-md border border-transparent bg-surface-50 px-2 text-[11px] font-medium text-surface-600 transition-colors duration-150 hover:border-surface-200 hover:bg-surface-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus disabled:opacity-60 dark:bg-surface-800/60 dark:text-surface-300 dark:hover:border-surface-700 dark:hover:bg-surface-800 motion-reduce:transition-none"
+                                                                className="h-7 w-full rounded-md border border-transparent bg-surface-50 px-2 text-xs font-medium text-surface-600 transition-colors duration-150 hover:border-surface-200 hover:bg-surface-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus disabled:opacity-60 dark:bg-surface-800/60 dark:text-surface-300 dark:hover:border-surface-700 dark:hover:bg-surface-800 motion-reduce:transition-none"
                                                             >
                                                                 <option value="">Move to…</option>
                                                                 {(
@@ -432,7 +432,7 @@ export default function LeadKanban({
                             )}
 
                             {column.leads.length === 0 && (
-                                <p className="rounded-lg border border-dashed border-aq-content-line/80 px-3 py-6 text-center text-[11px] leading-relaxed text-surface-600 dark:text-surface-300">
+                                <p className="rounded-lg border border-dashed border-aq-content-line/80 px-3 py-6 text-center text-xs leading-relaxed text-surface-600 dark:text-surface-300">
                                     {droppable ? (
                                         'Drop a card here'
                                     ) : (
@@ -451,7 +451,7 @@ export default function LeadKanban({
                             )}
 
                             {column.total > column.leads.length && (
-                                <p className="px-2 pt-2 text-center text-[10px] text-surface-600 dark:text-surface-300">
+                                <p className="px-2 pt-2 text-center text-xs text-surface-600 dark:text-surface-300">
                                     Showing the newest {column.leads.length} of {column.total}. Open
                                     the table view to filter the rest.
                                 </p>
@@ -479,7 +479,7 @@ export default function LeadKanban({
                                             rangeFrom,
                                             rangeTo,
                                         )}
-                                        className="flex items-center justify-between gap-2 rounded-md px-1.5 py-1 text-[11px] font-medium text-surface-600 transition-colors duration-150 hover:bg-surface-0 hover:text-surface-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus dark:text-surface-300 dark:hover:bg-surface-800 dark:hover:text-surface-0 motion-reduce:transition-none"
+                                        className="flex items-center justify-between gap-2 rounded-md px-1.5 py-1 text-xs font-medium text-surface-600 transition-colors duration-150 hover:bg-surface-0 hover:text-surface-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus dark:text-surface-300 dark:hover:bg-surface-800 dark:hover:text-surface-0 motion-reduce:transition-none"
                                     >
                                         <span className="flex min-w-0 items-center gap-2">
                                             <span
@@ -497,7 +497,7 @@ export default function LeadKanban({
                             ))}
                         </ul>
 
-                        <p className="px-1.5 pt-2 text-[10px] text-surface-600 dark:text-surface-300">
+                        <p className="px-1.5 pt-2 text-xs text-surface-600 dark:text-surface-300">
                             Open a stage in the table view.
                         </p>
                     </section>

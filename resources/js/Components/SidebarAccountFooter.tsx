@@ -168,7 +168,7 @@ export default function SidebarAccountFooter({ collapsed = false }: SidebarAccou
                         {user.name}
                     </span>
                     <span
-                        className="mt-0.5 block truncate text-[11px] leading-tight text-surface-600 dark:text-surface-300"
+                        className="mt-0.5 block truncate text-xs leading-tight text-surface-600 dark:text-surface-300"
                         title={user.email}
                     >
                         {user.email}

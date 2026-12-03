@@ -15,6 +15,7 @@
  * safe — the copy belongs to the caller's fallback.
  */
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { reportClientError } from '@/lib/client-log';
 
 export interface ErrorBoundaryFallback {
     error: Error;
@@ -41,9 +42,10 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
     }
 
     componentDidCatch(error: Error, info: ErrorInfo): void {
-        // The browser console is the only sink: this app has no client error
-        // reporting endpoint, and a stack trace must never reach the DOM.
+        // The full stack stays in the console and never reaches the DOM; the
+        // server log gets the error name and message only.
         console.error('Unhandled render error', error, info.componentStack);
+        reportClientError({ kind: 'render', message: `${error.name}: ${error.message}` });
     }
 
     private readonly reset = (): void => {

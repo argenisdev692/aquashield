@@ -30,7 +30,7 @@ export default function ActivityLogShow() {
 
     return (
         <AppLayout title="Activity entry">
-            <Head title={activity.event} />
+            <Head title={`Activity: ${activity.event}`} />
 
             <nav aria-label="Breadcrumb" className="mb-4">
                 <ol className="flex flex-wrap items-center gap-1.5 text-sm text-surface-600 dark:text-surface-300">
@@ -43,9 +43,7 @@ export default function ActivityLogShow() {
                         </Link>
                     </li>
                     <li aria-hidden="true">
-                        <span className="text-[10px] text-surface-400 dark:text-surface-300">
-                            ›
-                        </span>
+                        <span className="text-xs text-surface-400 dark:text-surface-300">›</span>
                     </li>
                     <li
                         className="truncate font-medium text-surface-900 dark:text-surface-0"
@@ -74,7 +72,7 @@ export default function ActivityLogShow() {
 
                 <dl className="mt-5 grid gap-x-6 gap-y-4 sm:grid-cols-2">
                     <div>
-                        <dt className="text-[11px] font-semibold tracking-wide text-aq-ink-soft uppercase">
+                        <dt className="text-xs font-semibold tracking-wide text-aq-ink-soft uppercase">
                             Recorded
                         </dt>
                         <dd className="mt-0.5 text-sm text-aq-ink tabular-nums">
@@ -82,7 +80,7 @@ export default function ActivityLogShow() {
                         </dd>
                     </div>
                     <div>
-                        <dt className="text-[11px] font-semibold tracking-wide text-aq-ink-soft uppercase">
+                        <dt className="text-xs font-semibold tracking-wide text-aq-ink-soft uppercase">
                             Causer
                         </dt>
                         <dd className="mt-0.5 text-sm text-aq-ink">
@@ -90,7 +88,7 @@ export default function ActivityLogShow() {
                         </dd>
                     </div>
                     <div>
-                        <dt className="text-[11px] font-semibold tracking-wide text-aq-ink-soft uppercase">
+                        <dt className="text-xs font-semibold tracking-wide text-aq-ink-soft uppercase">
                             Subject
                         </dt>
                         <dd className="mt-0.5 text-sm text-aq-ink">
@@ -98,7 +96,7 @@ export default function ActivityLogShow() {
                         </dd>
                     </div>
                     <div>
-                        <dt className="text-[11px] font-semibold tracking-wide text-aq-ink-soft uppercase">
+                        <dt className="text-xs font-semibold tracking-wide text-aq-ink-soft uppercase">
                             Entry ID
                         </dt>
                         <dd className="mt-0.5 truncate font-mono text-xs text-aq-ink">

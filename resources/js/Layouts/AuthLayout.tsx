@@ -58,7 +58,10 @@ export default function AuthLayout({
 
     return (
         <main
+            id="main"
+            tabIndex={-1}
             className={cn(
+                'focus:outline-none',
                 'dark relative isolate flex min-h-svh w-full flex-col items-center overflow-x-hidden overflow-y-auto bg-aq-void px-6 scheme-dark',
                 shell,
             )}

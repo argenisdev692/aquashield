@@ -410,7 +410,7 @@ export default function AddressAutocompleteField({
                                     </button>
                                 ))}
 
-                            <div className="border-t border-aq-shell-line px-3 py-1.5 text-end text-[10px] font-medium tracking-wide text-surface-500 dark:text-surface-300">
+                            <div className="border-t border-aq-shell-line px-3 py-1.5 text-end text-xs font-medium tracking-wide text-surface-500 dark:text-surface-300">
                                 Powered by Google
                             </div>
                         </div>

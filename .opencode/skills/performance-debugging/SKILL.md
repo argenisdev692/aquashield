@@ -81,8 +81,12 @@ Never log secrets or PII, and never silence the error to close the ticket.
 
 ## 8. What this repo has, and what it lacks (checked 2026-12-03)
 
-- **Available:** Telescope, Pail, `laravel-query-detector`, `Components/ErrorBoundary.tsx`.
-- **Gaps:** client errors only reach the browser console (no reporting endpoint), production source
-  maps are off, and no `web-vitals` or bundle analyser is installed. So a browser-only production
-  failure may not be diagnosable from what exists. Say so. Adding tooling is a dependency decision
-  that needs approval.
+- **Available:** Telescope, Pail, `laravel-query-detector`, `Components/ErrorBoundary.tsx`, and
+  browser failures in the Laravel log as `client.error` (`lib/client-log.ts` → `POST
+  /client-errors`).
+- **Gaps:** `client.error` carries no stack trace, production source maps are off, and no
+  `web-vitals` or bundle analyser is installed. So some browser-only production failures may still
+  not be diagnosable. Say so. Adding tooling is a dependency decision that needs approval.
+- **React Compiler** runs through `@rolldown/plugin-babel`. It skips some functions (for example a
+  `try … finally` body), and Vitest runs without it, so profile before assuming a component is
+  memoised.

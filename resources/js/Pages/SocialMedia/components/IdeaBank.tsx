@@ -92,7 +92,7 @@ export default function IdeaBank({
                 <CardTitle role="heading" aria-level={2} className="flex items-center gap-2">
                     <Lightbulb className="size-4 text-aq-accent" aria-hidden="true" />
                     Idea Bank
-                    <span className="text-sm font-normal text-surface-500 dark:text-surface-400">
+                    <span className="text-sm font-normal text-surface-500 dark:text-surface-300">
                         {ideas.length}
                     </span>
                 </CardTitle>
@@ -169,12 +169,12 @@ export default function IdeaBank({
                                                     <Tag variant="success">Selected</Tag>
                                                 ) : null}
                                                 {idea.platform !== null ? (
-                                                    <span className="text-xs text-surface-500 dark:text-surface-400">
+                                                    <span className="text-xs text-surface-500 dark:text-surface-300">
                                                         {platformLabel(idea.platform)}
                                                     </span>
                                                 ) : null}
                                                 {idea.funnel_stage !== null ? (
-                                                    <span className="text-xs text-surface-500 dark:text-surface-400">
+                                                    <span className="text-xs text-surface-500 dark:text-surface-300">
                                                         {idea.funnel_stage.toUpperCase()}
                                                     </span>
                                                 ) : null}

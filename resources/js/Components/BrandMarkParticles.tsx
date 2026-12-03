@@ -5,7 +5,7 @@
  * The cycle is deliberately slow: assemble, hold, drain, rest. A logo that
  * never stops moving is a distraction in a CRM; this is one quiet brand beat.
  */
-import { useRef, useMemo, useEffect, useState } from 'react';
+import { useRef, useMemo, useEffect, useState, useEffectEvent } from 'react';
 import {
     Points,
     BufferGeometry,
@@ -110,6 +110,8 @@ export default function BrandMarkParticles({ onReady }: BrandMarkParticlesProps)
         };
     }, []);
 
+    const notifyReady = useEffectEvent((): void => onReady?.());
+
     useEffect(() => {
         const { image } = build;
 
@@ -201,10 +203,13 @@ export default function BrandMarkParticles({ onReady }: BrandMarkParticlesProps)
             points.frustumCulled = false;
             ref.current = points;
             setReady(true);
-            onReady?.();
+            notifyReady();
         };
 
         return () => {
+            // A late load must not build geometry nothing will ever dispose.
+            image.onload = null;
+
             if (ref.current) {
                 ref.current.geometry.dispose();
                 if (ref.current.material instanceof PointsMaterial) {
@@ -214,7 +219,7 @@ export default function BrandMarkParticles({ onReady }: BrandMarkParticlesProps)
                 ref.current = null;
             }
         };
-    }, [build, onReady]);
+    }, [build]);
 
     useFrame((state) => {
         const posAttr = build.getPositionAttribute();

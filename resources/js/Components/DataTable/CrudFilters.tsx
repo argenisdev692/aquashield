@@ -905,7 +905,7 @@ export default function CrudFilters({
                     />
                     Filters
                     {activeCount > 0 ? (
-                        <span className="rounded-full bg-aq-accent/15 px-1.5 py-0.5 text-[11px] font-semibold text-aq-accent tabular-nums">
+                        <span className="rounded-full bg-aq-accent/15 px-1.5 py-0.5 text-xs font-semibold text-aq-accent tabular-nums">
                             {activeCount}
                         </span>
                     ) : null}

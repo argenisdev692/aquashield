@@ -38,6 +38,59 @@ export class HttpRequestError extends Error {
     }
 }
 
+/** `fetch` rejected: the request never produced a response. */
+export class NetworkError extends HttpRequestError {
+    constructor(message = 'The server could not be reached. Check your connection and try again.') {
+        super(message, 0);
+        this.name = 'NetworkError';
+    }
+}
+
+/**
+ * Fire-and-forget JSON POST that survives the page being closed. The browser
+ * error reporter uses it; it deliberately announces no failure of its own.
+ */
+export const postKeepalive = (path: string, body: string): Promise<Response> =>
+    fetch(path, {
+        method: 'POST',
+        credentials: 'same-origin',
+        keepalive: true,
+        headers: {
+            Accept: 'application/json',
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-XSRF-TOKEN': xsrfToken(),
+        },
+        body,
+    });
+
+/** Name of the DOM event that carries a failed request to the reporter. */
+export const REQUEST_FAILED_EVENT = 'aq:request-failed';
+
+/**
+ * Failures worth a server log line. Announced as a DOM event so the transport
+ * does not depend on the reporter (see `lib/client-log.ts`).
+ */
+const announceFailure = (
+    kind: 'network' | 'http',
+    path: string,
+    status: number,
+    requestId: string | null = null,
+): void => {
+    if (typeof window === 'undefined') {
+        return;
+    }
+
+    const route = path.split('?')[0] ?? path;
+    const cause = kind === 'network' ? 'No response from' : `HTTP ${status} from`;
+
+    window.dispatchEvent(
+        new CustomEvent(REQUEST_FAILED_EVENT, {
+            detail: { kind, message: `${cause} ${route}`, status, requestId },
+        }),
+    );
+};
+
 export interface JsonRequestOptions {
     method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
     body?: unknown;
@@ -127,7 +180,17 @@ export async function requestJson(
         });
     } catch (caught) {
         if (caught instanceof DOMException && caught.name === 'TimeoutError') {
+            announceFailure('network', path, 0);
+
             throw new HttpRequestError('The request timed out. Try again.', 0);
+        }
+
+        // `fetch` signals a dropped connection with a TypeError. An abort stays
+        // an abort so the caller can ignore it.
+        if (caught instanceof TypeError) {
+            announceFailure('network', path, 0);
+
+            throw new NetworkError();
         }
 
         throw caught;
@@ -161,6 +224,11 @@ export async function requestJson(
          * confirmation), so those keep the server's wording.
          */
         const serverMessage = response.status >= 500 ? null : messageFrom(payload);
+
+        if (response.status >= 500) {
+            const requestId = response.headers?.get('X-Request-Id') ?? null;
+            announceFailure('http', path, response.status, requestId);
+        }
 
         throw new HttpRequestError(
             serverMessage ?? 'The request could not be completed. Try again.',

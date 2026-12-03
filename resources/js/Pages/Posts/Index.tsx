@@ -69,11 +69,11 @@ const columns: SimpleColumn<Post>[] = [
                         {row.title}
                     </span>
                     <span className="flex items-center gap-2">
-                        <span className="truncate font-mono text-[11px] text-surface-500 dark:text-surface-400">
+                        <span className="truncate font-mono text-xs text-surface-500 dark:text-surface-300">
                             {row.slug}
                         </span>
                         {row.is_ai_generated ? (
-                            <Tag variant="default" className="shrink-0 px-1.5 py-0 text-[10px]">
+                            <Tag variant="default" className="shrink-0 px-1.5 py-0 text-xs">
                                 <Sparkles className="mr-1 size-2.5" aria-hidden="true" />
                                 AI
                             </Tag>

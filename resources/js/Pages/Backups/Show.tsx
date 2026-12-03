@@ -145,7 +145,7 @@ export default function BackupsShow() {
                         </Link>
                     </li>
                     <li aria-hidden="true">
-                        <span className="text-[10px] text-surface-400">›</span>
+                        <span className="text-xs text-surface-400">›</span>
                     </li>
                     <li
                         className="truncate font-medium text-surface-900 dark:text-surface-0"
@@ -245,7 +245,7 @@ export default function BackupsShow() {
                         </h2>
                         <dl className="mt-4 grid gap-x-6 gap-y-4 sm:grid-cols-2">
                             <div>
-                                <dt className="text-[11px] font-semibold tracking-wide text-surface-600 uppercase dark:text-surface-300">
+                                <dt className="text-xs font-semibold tracking-wide text-surface-600 uppercase dark:text-surface-300">
                                     Filename
                                 </dt>
                                 <dd className="mt-0.5 truncate font-mono text-sm text-surface-900 dark:text-surface-0">
@@ -253,7 +253,7 @@ export default function BackupsShow() {
                                 </dd>
                             </div>
                             <div>
-                                <dt className="text-[11px] font-semibold tracking-wide text-surface-600 uppercase dark:text-surface-300">
+                                <dt className="text-xs font-semibold tracking-wide text-surface-600 uppercase dark:text-surface-300">
                                     Destination
                                 </dt>
                                 <dd className="mt-0.5 text-sm text-surface-900 dark:text-surface-0">
@@ -261,7 +261,7 @@ export default function BackupsShow() {
                                 </dd>
                             </div>
                             <div>
-                                <dt className="text-[11px] font-semibold tracking-wide text-surface-600 uppercase dark:text-surface-300">
+                                <dt className="text-xs font-semibold tracking-wide text-surface-600 uppercase dark:text-surface-300">
                                     Taken
                                 </dt>
                                 <dd className="mt-0.5 text-sm text-surface-900 tabular-nums dark:text-surface-0">
@@ -271,7 +271,7 @@ export default function BackupsShow() {
                                 </dd>
                             </div>
                             <div>
-                                <dt className="text-[11px] font-semibold tracking-wide text-surface-600 uppercase dark:text-surface-300">
+                                <dt className="text-xs font-semibold tracking-wide text-surface-600 uppercase dark:text-surface-300">
                                     Size
                                 </dt>
                                 <dd className="mt-0.5 text-sm text-surface-900 tabular-nums dark:text-surface-0">
@@ -279,7 +279,7 @@ export default function BackupsShow() {
                                 </dd>
                             </div>
                             <div>
-                                <dt className="text-[11px] font-semibold tracking-wide text-surface-600 uppercase dark:text-surface-300">
+                                <dt className="text-xs font-semibold tracking-wide text-surface-600 uppercase dark:text-surface-300">
                                     Age
                                 </dt>
                                 <dd className="mt-0.5 text-sm text-surface-900 tabular-nums dark:text-surface-0">
@@ -287,7 +287,7 @@ export default function BackupsShow() {
                                 </dd>
                             </div>
                             <div>
-                                <dt className="text-[11px] font-semibold tracking-wide text-surface-600 uppercase dark:text-surface-300">
+                                <dt className="text-xs font-semibold tracking-wide text-surface-600 uppercase dark:text-surface-300">
                                     Archive ID
                                 </dt>
                                 <dd className="mt-0.5 truncate font-mono text-xs text-surface-700 dark:text-surface-200">

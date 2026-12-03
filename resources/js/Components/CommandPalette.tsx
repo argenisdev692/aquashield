@@ -19,7 +19,7 @@ interface CommandPaletteProps {
 }
 
 const KBD =
-    'inline-flex h-5 min-w-5 items-center justify-center rounded border border-surface-200 bg-surface-50 px-1 font-sans text-[10px] font-medium text-surface-600 dark:border-surface-700 dark:bg-surface-800 dark:text-surface-300';
+    'inline-flex h-5 min-w-5 items-center justify-center rounded border border-surface-200 bg-surface-50 px-1 font-sans text-xs font-medium text-surface-600 dark:border-surface-700 dark:bg-surface-800 dark:text-surface-300';
 
 export default function CommandPalette({ open, onOpenChange, commands }: CommandPaletteProps) {
     const [query, setQuery] = useState('');
@@ -189,7 +189,7 @@ export default function CommandPalette({ open, onOpenChange, commands }: Command
                             <div key={group.label} role="group" aria-label={group.label}>
                                 <p
                                     aria-hidden="true"
-                                    className="px-3 pt-2 pb-1 text-[11px] font-semibold tracking-[0.14em] text-surface-500 uppercase dark:text-surface-300"
+                                    className="px-3 pt-2 pb-1 text-xs font-semibold tracking-wider text-surface-500 uppercase dark:text-surface-300"
                                 >
                                     {group.label}
                                 </p>
@@ -225,7 +225,7 @@ export default function CommandPalette({ open, onOpenChange, commands }: Command
                         ))}
                     </div>
 
-                    <div className="flex items-center gap-4 border-t border-surface-200 px-4 py-2.5 text-[11px] text-surface-500 dark:border-surface-700 dark:text-surface-300">
+                    <div className="flex items-center gap-4 border-t border-surface-200 px-4 py-2.5 text-xs text-surface-500 dark:border-surface-700 dark:text-surface-300">
                         <span className="flex items-center gap-1">
                             <kbd className={KBD}>↑</kbd>
                             <kbd className={KBD}>↓</kbd>

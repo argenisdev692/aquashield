@@ -62,7 +62,7 @@ export default function DataTableColumns<TData extends RowData>({
                 />
                 Columns
                 {hiddenCount > 0 ? (
-                    <span className="rounded-full bg-surface-100 px-1.5 py-0.5 text-[11px] font-semibold text-surface-600 tabular-nums dark:bg-surface-800 dark:text-surface-300">
+                    <span className="rounded-full bg-surface-100 px-1.5 py-0.5 text-xs font-semibold text-surface-600 tabular-nums dark:bg-surface-800 dark:text-surface-300">
                         {hiddenCount}
                     </span>
                 ) : null}
@@ -73,7 +73,7 @@ export default function DataTableColumns<TData extends RowData>({
                     <PopoverTitle className="text-sm font-semibold text-surface-900 dark:text-surface-0">
                         Columns
                     </PopoverTitle>
-                    <span className="text-[11px] text-surface-500 tabular-nums dark:text-surface-300">
+                    <span className="text-xs text-surface-500 tabular-nums dark:text-surface-300">
                         {visibleCount} of {leafColumns.length}
                     </span>
                 </div>

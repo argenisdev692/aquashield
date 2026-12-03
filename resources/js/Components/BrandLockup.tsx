@@ -49,7 +49,7 @@ export default function BrandLockup({
                     <span className="truncate text-[0.8125rem] font-bold tracking-tight text-surface-900 dark:text-surface-0">
                         AquaShield
                     </span>
-                    <span className="mt-0.5 truncate text-[0.625rem] font-medium tracking-[0.14em] text-surface-500 uppercase dark:text-surface-300">
+                    <span className="mt-0.5 truncate text-xs font-medium tracking-wider text-surface-500 uppercase dark:text-surface-300">
                         Restoration LLC
                     </span>
                 </span>

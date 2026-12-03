@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support;
 
 use Illuminate\Support\Facades\Http;
+use Shared\Infrastructure\Http\ConnectionRetry;
 use Throwable;
 
 /**
@@ -46,7 +47,7 @@ final class ClientLocation
                 ->withOptions(['allow_redirects' => false])
                 ->connectTimeout(max(1, (int) config('services.geolocation.connect_timeout', 1)))
                 ->timeout(max(1, (int) config('services.geolocation.timeout', 2)))
-                ->retry(1, 100, throw: false)
+                ->retry(ConnectionRetry::ATTEMPTS, 100, ConnectionRetry::neverSent(...), throw: false)
                 ->get(rtrim($endpoint, '/').'/'.rawurlencode($ip));
 
             if (! $response->successful()) {

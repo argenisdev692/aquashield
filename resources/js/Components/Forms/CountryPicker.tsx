@@ -161,7 +161,7 @@ export default function CountryPicker({
 
                                 <span className="min-w-0 flex-1 truncate">{option.name}</span>
 
-                                <span className="shrink-0 font-mono text-[11px] tracking-wide text-surface-500 uppercase dark:text-surface-300">
+                                <span className="shrink-0 font-mono text-xs tracking-wide text-surface-500 uppercase dark:text-surface-300">
                                     {option.code}
                                 </span>
 
@@ -172,7 +172,7 @@ export default function CountryPicker({
                         ))}
                     </CommandList>
 
-                    <div className="-mx-1 -mb-1 flex items-center justify-between rounded-b-xl border-t border-surface-200/80 px-3 py-2 text-[11px] text-surface-500 dark:border-surface-700 dark:text-surface-300">
+                    <div className="-mx-1 -mb-1 flex items-center justify-between rounded-b-xl border-t border-surface-200/80 px-3 py-2 text-xs text-surface-500 dark:border-surface-700 dark:text-surface-300">
                         <span>{COUNTRY_OPTIONS.length} countries</span>
                         <span aria-hidden="true">↑↓ move · ↵ select · esc close</span>
                     </div>
