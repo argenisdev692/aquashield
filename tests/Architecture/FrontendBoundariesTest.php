@@ -198,6 +198,26 @@ it('server state lives in module hooks', function () use ($appTsx, $projectPath)
     expect($hits)->toBe([], "Server state belongs in Modules/{context}/hooks/ — pages and components never reach into @tanstack directly:\n  ".implode("\n  ", $hits));
 });
 
+it('module components import only QueryErrorResetBoundary from TanStack', function () use ($modulesPath, $projectPath) {
+    // The declared exception to invariant 2: a module-private boundary may reset
+    // its own module's failed queries. Anything else belongs in a hook.
+    $components = array_values(array_filter(
+        tsxFilesIn($modulesPath, $projectPath),
+        fn (string $rel) => str_contains($rel, '/components/') && ! str_ends_with($rel, '.test.tsx'),
+    ));
+
+    expect($components)->not->toBe([], 'No module components found — this check is vacuous.');
+
+    $hits = array_values(array_filter($components, function (string $rel) use ($projectPath) {
+        $source = (string) file_get_contents("$projectPath/$rel");
+        $source = preg_replace('~import\s*\{\s*QueryErrorResetBoundary\s*\}\s*from\s+[\'"]@tanstack/react-query[\'"]~', '', $source);
+
+        return preg_match('~from\s+[\'"]@tanstack/(?:react-query|react-table)[\'"]~', (string) $source) === 1;
+    }));
+
+    expect($hits)->toBe([], "Module components may import only QueryErrorResetBoundary from TanStack:\n  ".implode("\n  ", $hits));
+});
+
 it('documents the only lib modules that know about TanStack', function () use ($projectPath) {
     /*
      * The same blind spot as invariant 1: `lib/` is outside the tsx glob, so a

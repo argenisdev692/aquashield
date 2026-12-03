@@ -1,71 +1,48 @@
 ---
-description: Audits frontend code against the token, TanStack Query/Table, shadcn/Base UI, TypeScript, accessibility and security rules. Produces a PASS/FAIL/WARN checklist with file:line, fixes what is unambiguous, re-verifies. The rules live in the skills — this command is only the report format and the loop.
+description: Read-only audit of frontend code against the architecture, React, TypeScript, accessibility, performance and security rules. Produces a PASS/FAIL/WARN checklist with file:line and a prioritised plan. Never modifies project files.
 ---
 
 # FRONTEND AUDIT
 
-## 1. Read the rules first
+**Target:** `$ARGUMENTS`. If empty, audit `resources/js/` and `resources/css/`.
 
-| Scope                                   | Read                                                     |
-| --------------------------------------- | -------------------------------------------------------- |
-| APIs, TanStack, table, tokens, a11y     | `.opencode/skills/frontend/SKILL.md`                     |
-| File placement + the 5 layer invariants | `.opencode/skills/frontend/SKILL-ARCHITECTURE.md` §3, §4 |
-| Security                                | `.opencode/skills/owasp/SKILL.md` §12, §14, §15.5        |
+**Mode: READ-ONLY.** Follow the audit contract in `.opencode/rules/rules.md` (allowed commands,
+finding format, severity). Do not fix anything, even if the fix looks obvious.
 
-The checklist is generated from the skills, not from memory. If a rule is not in a skill, it is not a
-checklist item — unless you are proposing a new rule, marked `PROPOSED` separately.
+## 1. Orient
 
-## 2. Establish the truth of the repo first
+Follow `.opencode/rules/rules.md` §E1–E5 (mandatory). Confirm installed versions in
+`package.json`; never report a version as outdated just because a newer one exists.
 
-```bash
-npm ls react @inertiajs/react @tanstack/react-query @tanstack/react-table @base-ui/react shadcn
-ls resources/js/Components/ui        # the primitives that actually exist
-```
+## 2. Read — the checklist is generated from these, not from memory
 
-`resources/js/Pages/` holds the Auth set, Dashboard, Welcome, Users, Backups, Settings, CompanyData
-and ActivityLog. **An audit with no module in scope is a shell audit** — say so rather than
-reporting a vacuous pass.
+| Scope                                 | Source                                               |
+| ------------------------------------- | ---------------------------------------------------- |
+| React, Inertia, TanStack, forms, a11y | `.opencode/skills/frontend/SKILL.md`                 |
+| Placement and invariants              | `.opencode/skills/frontend/SKILL-ARCHITECTURE.md`    |
+| Security                              | `.opencode/skills/owasp/SKILL.md` + `owasp/STACK.md` |
+| Rendering, bundle, leaks, races       | `.opencode/skills/performance-debugging/SKILL.md`    |
+| Abstraction and clean code            | `.opencode/skills/PRINCIPLES/SKILL.md`               |
 
-## 3. Produce the checklist
+A rule that is in no skill is not a checklist item. Report it separately as `PROPOSED`.
 
-Per applicable rule: `PASS` · `FAIL` (`file:line`, one sentence) · `WARN` (state the judgement) ·
-`N/A` (state why). Always include the five layer invariants from `SKILL-ARCHITECTURE.md` §4 with
-their enforcement status.
+## 3. Check, in this order
 
-The failures that matter most on this stack:
+1. **Security** — unsafe HTML, client-only permission checks, secrets or raw errors in the UI.
+2. **Correctness** — stale responses, duplicate submissions, effect and cleanup bugs, state with
+   two owners.
+3. **Accessibility** — keyboard path, focus management, labels, announcements, contrast.
+4. **Architecture and types** — the five invariants, generated types, zero `any`.
+5. **Performance** — measured re-renders and bundle cost. Without a measurement, report a **risk**,
+   not a defect, and say how to measure it.
+6. **Doc drift** — a skill claiming what the code does not do is a `FAIL` against the skill.
 
-- **`any` / `as any` / `@ts-ignore` anywhere** — hard fail, no exceptions
-- a hand-written interface mirroring a backend `Data` class — hard fail, it is the source of the `any`s
-- a **TanStack Table v8** API in the v9 codebase: `useReactTable`, `get*RowModel()` options,
-  `sortingFn`, `table.getState()` — v9 requires `useTable` + `features` + `table.state`
-- a table sorting, filtering or paginating client-side when the endpoint is paginated
-- missing `staleTime` or `gcTime` on a query; a paginated list without `placeholderData`
-- a query defined inline instead of a `queryOptions()` factory, or a suspense panel with no
-  `<Suspense>`/`Skeleton` fallback
-- a page that receives a list as an Inertia prop **and** queries the same endpoint with TanStack Query
-- TanStack Query imported by a page or component instead of `Modules/{ctx}/hooks/`
-- a hardcoded colour (hex, `bg-red-600`, `bg-[#…]`) in markup, a variant, or JS
-- `dangerouslySetInnerHTML` on user input; a secret or raw error text reaching the client
-- a Radix import or a second UI library; a call-site `className` war against a shadcn primitive
-- a client-side-only authorisation check (the server must re-check)
-- only delete, without restore, on a row-selectable screen
-- a `hover:` / `focus-visible:` state with no `transition-*`
+Do not recommend memoisation, an abstraction or a refactor without a concrete cost it removes.
 
-## 4. Fix only what is unambiguous
+## 4. Report
 
-Auto-fix: a missing `staleTime`/`gcTime`, a missing `<label for>` or `aria-describedby`, a
-hardcoded colour replaced by its token, a `radix-ui` import replaced by the installed Base UI
-primitive, a `window.confirm()` replaced by the kit's `Dialog`.
+Checklist (`PASS` · `FAIL` · `WARN` · `N/A` with reason), findings by severity, prioritised plan,
+what is already good, what needs a browser or production data to verify, real command output, graph
+tier and tools used.
 
-Never auto-fix: a component split, a table rewritten to TanStack Table, a schema changed, an API call
-added or moved, a `useMemo` deleted purely on compiler theory. Propose those with a diff.
-
-## 5. Re-verify and report
-
-```bash
-npm run module:done
-```
-
-Report: score, the `FAIL` list with `file:line`, what you fixed, what you propose and did not do, and
-the real gate output. Note explicitly if `resources/js/generated/generated.d.ts` is still a stub — the
-whole generated-types rule is unverifiable until the first module exists.
+End with: "Do you want me to apply the fixes phase by phase?"

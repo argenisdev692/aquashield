@@ -12,7 +12,7 @@ description: Directory tree, layer boundaries and file placement for the React 1
 
 ```
 src/
-├── Modules/                 backend modules (empty today)
+├── Modules/                 backend modules
 └── Shared/                  PHP only: ports, adapters, DTOs
                              (see backend-php/SKILL-ARCHITECTURE.md §5)
 
@@ -98,7 +98,7 @@ directory.
 | `Pages/`                    | everything                                                      | —                      |
 | `Modules/{ctx}/hooks/`      | `@/lib`, its own `schemas`, `@/generated`                       | `Pages/`, Components   |
 | `Modules/{ctx}/schemas/`    | Zod, generated types                                            | React, network, UI     |
-| `Modules/{ctx}/components/` | `ui/`, `@/lib`, its own hooks/schemas                           | `Pages/`               |
+| `Modules/{ctx}/components/` | `ui/`, app `Components/`, `@/lib`, its own hooks/schemas        | `Pages/`               |
 | `lib/`                      | framework-agnostic helpers, generated types                     | `Pages/`, `Components` |
 
 Pages are the top of the stack. Nothing imports them.
@@ -134,7 +134,9 @@ empty, and the guard-rail test fails if the globs break — so a skipped suite n
    `@tanstack/react-query` or `@tanstack/react-table` directly — the hook owns the `queryOptions`
    factory, the key, the fetcher, the cache policy and the table instance. `app.tsx` is the single
    exception: it owns the `QueryClientProvider`. A screen must not fetch the same endpoint through
-   both Inertia props and a query.
+   both Inertia props and a query. One declared exception: a component in `Modules/{ctx}/components/`
+   may import `QueryErrorResetBoundary`, and nothing else from `@tanstack`, to reset its own
+   module's failed queries.
 3. **Token discipline.** No hex, no `bg-[#…]`, no colour function inside an arbitrary value, and no
    raw Tailwind palette class (`text-red-600`, `bg-slate-900`, `border-white`). Use the `aq-*`
    scale, `surface-*` or `var(--token)`. The palette check exists because a literal palette class

@@ -9,7 +9,7 @@
 
 - `rules/rules.md` — always-on invariants (`trigger: always_on`), the stack of record and the closing gate.
 - `skills/**` — domain skills: `owasp` (always-on, + `STACK.md`), `backend-php` (+ `SKILL-ARCHITECTURE.md`),
-  `frontend` (+ `SKILL-ARCHITECTURE.md`), `SSD`, `PRINCIPLES`.
+  `frontend` (+ `SKILL-ARCHITECTURE.md`), `performance-debugging`, `SSD`, `PRINCIPLES`.
   Canonical names are lowercase where the mirror is SCREAMING_CASE — the map lives in
   `scripts/ai-config-sync.mjs` (`SKILL_NAME_MAP`): `backend-php` → `BACKEND-PHP`,
   `frontend` → `FRONTEND`, `owasp` → `OWASP`; `SSD` and `PRINCIPLES` keep their names everywhere.

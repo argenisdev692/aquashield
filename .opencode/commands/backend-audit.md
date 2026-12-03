@@ -1,59 +1,49 @@
 ---
-description: Audits a module or the whole app against the architecture, security, audit-trail and test rules. Produces a PASS/FAIL/WARN checklist with file:line, fixes what is safely fixable, then re-verifies. The rules live in the skills — this command is only the report format and the loop.
+description: Read-only audit of a backend module or the whole backend against the architecture, security, performance, audit-trail and test rules. Produces a PASS/FAIL/WARN checklist with file:line and a prioritised plan. Never modifies project files.
 ---
 
 # BACKEND AUDIT
 
-## 1. Read the rules first — the checklist is generated from them, not remembered
+**Target:** `$ARGUMENTS`. If empty, audit `src/`, `app/`, `routes/`, `database/`, `config/` and
+`tests/`.
 
-| Scope                        | Read                                                                    |
-| ---------------------------- | ----------------------------------------------------------------------- |
-| Language / framework         | `.opencode/skills/backend-php/SKILL.md`                                 |
-| Layers, invariants, triggers | `.opencode/skills/backend-php/SKILL-ARCHITECTURE.md` §2, §3, §5, §6     |
-| Security                     | `.opencode/skills/owasp/SKILL.md` (all 17 items) + `owasp/STACK.md` §17 |
+**Mode: READ-ONLY.** Follow the audit contract in `.opencode/rules/rules.md` (allowed commands,
+finding format, severity). Do not fix anything, even if the fix looks obvious.
 
-Do not paste a checklist from memory. If a rule exists in a skill, it is a checklist item; if it does
-not, it is not — unless you are proposing a new rule, in which case mark it `PROPOSED` separately.
+## 1. Orient
 
-## 2. Establish the truth of the repo first
+Follow `.opencode/rules/rules.md` §E1–E5 (mandatory). List the modules in scope from the disk and
+the graph, not from a document.
 
-```bash
-composer show laravel/framework spatie/laravel-data   # installed, not declared
-```
+## 2. Read — the checklist is generated from these, not from memory
 
-`src/Modules/` holds `ActivityLog`, `Backups`, `CompanyData`, `Users` and `LeadAppointment` today, so
-name the module in scope. An audit that only covers the `app/` + `src/Shared/` shell must say so
-rather than reporting a vacuous pass.
+| Scope                         | Source                                               |
+| ----------------------------- | ---------------------------------------------------- |
+| Language and framework        | `.opencode/skills/backend-php/SKILL.md`              |
+| Layers, invariants, triggers  | `.opencode/skills/backend-php/SKILL-ARCHITECTURE.md` |
+| Security                      | `.opencode/skills/owasp/SKILL.md` + `owasp/STACK.md` |
+| Performance, concurrency, ops | `.opencode/skills/performance-debugging/SKILL.md`    |
+| Abstraction and clean code    | `.opencode/skills/PRINCIPLES/SKILL.md`               |
 
-## 3. Produce the checklist
+A rule that is in no skill is not a checklist item. Report it separately as `PROPOSED`.
 
-For every applicable rule: `PASS` · `FAIL` (with `file:line` and one sentence) · `WARN` (judgement
-call, state it) · `N/A` (state why). Include the invariant registry rows from
-`SKILL-ARCHITECTURE.md` §3 with their declared enforcement — a row marked `review` that nobody
-reviewed is a `FAIL`, not a `PASS`.
+## 3. Check, in this order
 
-Weights that matter most here:
+1. **Security** — authorisation (object, function, property), mass assignment, raw SQL and sort or
+   filter allowlists, uploads, exports, secrets and PII in logs.
+2. **Data integrity and concurrency** — constraints, transaction scope, races, idempotency,
+   after-commit side effects.
+3. **Performance** — N+1, indexes against real queries, unbounded datasets, queues, cache.
+4. **Architecture** — declared mode against the tree, boundary matrix, invariant registry rows
+   (a `review` row nobody reviewed is a `FAIL`).
+5. **Tests** — 401, 403, 422, happy path, DB-free handler test where PROGRESSIVE.
+6. **Doc drift** — a skill claiming what the code does not do is a `FAIL` against the skill.
 
-- **Security items are never `WARN`.** Missing authorisation, missing 403 coverage, a `JsonResource`
-  bypassing the generated types, secrets in logs — these are `FAIL` or the audit did not happen.
-- **An architecture invariant with no enforcing test** is a `WARN` at best, per the no-lock rule.
-- **Doc-vs-code drift counts.** If a skill claims something the generator or the code does not do,
-  that is a `FAIL` against the skill, and the skill is what needs fixing.
+Security items are never `WARN`. An invariant with no enforcing test is `WARN` at best.
 
-## 4. Fix only what is unambiguous
+## 4. Report
 
-Auto-fix: wrong namespaces, missing `declare(strict_types=1)`, a `with()` missing explicit columns, a
-missing `whereUuid`, a deprecated API, a formatting issue.
+Checklist (`PASS` · `FAIL` · `WARN` · `N/A` with reason), findings by severity, prioritised plan,
+what is already good, what you could not verify, real command output, graph tier and tools used.
 
-Never auto-fix: a mode change, a layer added or removed, a test deleted or weakened, an authorisation
-decision. Those are decisions — propose them with a diff and let the human choose.
-
-## 5. Re-verify and report
-
-```bash
-npm run module:done     # or module:codegen if a Data/enum/model/controller changed
-```
-
-Report: score, the `FAIL` list with `file:line`, what you fixed, what you propose and did not do, and
-the real gate output. If any step failed, say so with the output — never report a module clean on a
-partial run.
+End with: "Do you want me to apply the fixes phase by phase?"

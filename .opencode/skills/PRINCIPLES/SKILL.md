@@ -1,9 +1,9 @@
 ---
 name: principles
-description: When to abstract, when to extract, and when duplication is correct. Covers the Rule of Three, knowledge-vs-code duplication (Hunt & Thomas, Henney), Fowler's cost of a presumptive feature, the OCP bet that FLAT-vs-PROGRESSIVE actually is, deep-vs-shallow modules (Ousterhout), SRP/LSP/ISP stated so SOLID is not just a logo, proportionality to artifact lifespan, and locality of behavior as the tie-breaker against over-separation.
+description: Software engineering principles and clean code for backend and frontend (SOLID, DRY, KISS, YAGNI, fail fast, composition), and when to abstract, extract or duplicate. Covers the Rule of Three, knowledge-vs-code duplication (Hunt & Thomas, Henney), Fowler's cost of a presumptive feature, the OCP bet that FLAT-vs-PROGRESSIVE actually is, deep-vs-shallow modules (Ousterhout), SRP/LSP/ISP stated so SOLID is not just a logo, proportionality to artifact lifespan, and locality of behavior as the tie-breaker against over-separation.
 ---
 
-# PRINCIPLES — when to abstract, when to duplicate
+# PRINCIPLES — clean code, and when to abstract
 
 > The rules that constrain _your_ judgment calls, not the code you write. Load this before
 > extracting something, creating an interface, or deciding a duplication is acceptable.
@@ -232,7 +232,37 @@ Both antidotes are already in this repo. What was missing is the diagnosis, so:
 
 ---
 
-## 10. Before you abstract — six questions
+## 10. Clean code — backend and frontend
+
+Decision tools, not a scorecard: cite a principle only with the concrete cost it removes. §1–§5 cover
+DRY, YAGNI, OCP, depth and SOLID.
+
+- **KISS:** the simplest solution that correctly meets the requirement.
+- **Separation of concerns:** presentation, domain rules, data access and state are distinguishable.
+- **High cohesion, low coupling:** one focused responsibility, few dependencies.
+- **Composition over inheritance.**
+- **Fail fast:** reject invalid state and contract violations at the boundary. Expected validation
+  errors are handled, not crashes.
+- **Least astonishment:** behave the way project conventions lead a caller to expect.
+- **Boy Scout rule:** improve nearby code only when safe **and** in scope. Scope wins.
+- Descriptive names, focused functions, few parameters, guard clauses over nesting.
+- No boolean flag that switches unrelated behaviour. No magic numbers or unexplained strings.
+- No hidden side effects or surprise mutation. Never swallow an error.
+- Delete dead code and obsolete comments. Comments explain why, not what.
+
+### In React and TypeScript
+
+- SRP: one reason to change per component or hook. OCP: composition, `children` and typed variants,
+  not plugin systems. LSP: variants keep the contract's behaviour. ISP: narrow props and hook
+  results. DIP: a boundary only where testing or replacement needs it.
+- Extract a custom hook for real reuse, lifecycle ownership or isolation — not for every piece of
+  logic.
+- Pick `useState`, `useReducer`, `useRef` or `useSyncExternalStore` from the actual need.
+- Derive during render; do not store or synchronise derived values with effects.
+- Effects synchronise with external systems and clean up after themselves.
+- No global state without several independent consumers.
+
+## 11. Before you abstract — seven questions
 
 1. **What is the knowledge?** Name the rule this abstraction carries. If you cannot name it in one
    sentence, there is no knowledge to share and the abstraction is a rename.
@@ -244,3 +274,4 @@ Both antidotes are already in this repo. What was missing is the diagnosis, so:
 5. **What breaks if this is wrong?** An OCP bet costs build + delay. A wrong helper costs a rename.
    Match the commitment to the reversibility.
 6. **Can you name the boundary?** If not, keep it local and move on.
+7. **Is the simpler version easier to understand and maintain?** If yes, write that one.

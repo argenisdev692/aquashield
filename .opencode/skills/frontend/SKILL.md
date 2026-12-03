@@ -8,14 +8,9 @@ description: React 19.3 + Inertia v3 + strict TypeScript rules — React Compile
 > File placement and layers → `frontend/SKILL-ARCHITECTURE.md`.
 > Security → `owasp/SKILL.md`.
 
-**Stack (verified 2026-11-18 — installed pins, all on the current release):** React **19.3.1** (latest stable 19.x) ·
-React DOM 19.3.1 · Inertia **3.11.0** client / **3.4.0** server · TypeScript **7.0.2** strict (`tsc`, native
-Go — see §4) · Tailwind **4.3.5** (`@tailwindcss/vite`, no config file) · shadcn CLI **4.23.0** with
-**Base UI 1.9.0** (`components.json` style `base-nova`) · TanStack Query **5.108.0** · TanStack Table **9.3.1** ·
-React Compiler **1.0.0** (`babel-plugin-react-compiler`) · Zod **4.6.7** · FullCalendar React **7.1.5** ·
-Motion for React (`framer-motion`) **14.14.0** · Vite **8.3.8** · lucide-react **1.74.0**.
+**Pinned versions** → the Stack table in `.opencode/rules/rules.md`; installed ones → `package.json`.
 
-> Patch/minor drift on 2026-11-18 is a dependency-upgrade task, not a docs edit. Bump deliberately
+> Patch/minor drift is a dependency-upgrade task, not a docs edit. Bump deliberately
 > (`npm update <pkg>` + `npm run module:done`), never as a side effect of a feature change.
 
 > **React version policy.** 19.3 is the current stable line and the 19.x API set is mandatory. 19.2
@@ -56,6 +51,8 @@ mapping.
 utility. A call site that needs a new elevation, glow or mix gets a token there — not a bracket in
 a component.
 
+Every component is mobile-first and uses `font-family: var(--font-sans)`.
+
 ## 1. Dark mode
 
 The `.dark` class on `<html>`, and nothing else. No `data-theme`, no `.light`.
@@ -70,9 +67,28 @@ The `.dark` class on `<html>`, and nothing else. No `data-theme`, no `.light`.
 
 ## 2. Accessibility — WCAG 2.2 AA
 
-Every interactive element reachable by keyboard, with a visible focus ring that is never removed.
-Every image has alt text. Every form field has a `<label for>`. Every icon-only control has
-`aria-label`. Dialogs trap focus and restore it on close. Colour contrast ≥ 4.5:1 for body text.
+Accessibility is part of the feature, not a label pass at the end.
+
+**Baseline.** Every interactive element is reachable by keyboard with a visible focus ring that is
+never removed. Images have alt text, fields have a `<label for>`, icon-only controls have
+`aria-label`. Body text contrast ≥ 4.5:1. Native elements before ARIA.
+
+**Behaviour.**
+
+- **Focus:** dialogs trap and restore it. After a delete, a route change or a failed submit, focus
+  lands somewhere meaningful, never lost on `<body>`.
+- **Announcements:** async results the user cannot see happen (saved, failed, result count) go to a
+  live region (`role="status"`; `role="alert"` for errors).
+- **Busy state:** a loading region exposes `aria-busy`; a disabled control says why in text.
+- **WCAG 2.2 additions:** targets at least 24×24 px, sticky bars never hide the focused element,
+  every drag action has a keyboard or button alternative, no re-entry of data already given.
+- **Motion:** honour `prefers-reduced-motion`.
+
+**Verification.**
+
+- Each page has an automated check with `a11yViolations()` from `resources/js/test/a11y.ts`. It is
+  structural only: it cannot judge contrast, focus order or layout.
+- Walk the main flow by keyboard only. If you did not run it in a browser, say so.
 
 `useId()` generates any id used in an `aria-*` relationship — never a random string, never an array
 index. Base UI primitives already implement focus management; do not re-implement it around them.
@@ -86,7 +102,10 @@ const onConnected = useEffectEvent(() => notify(theme)); // latest values, not a
 const user = use(userPromise); // only for a promise already in flight
 ```
 
-- **Function components only.** No class components, no legacy lifecycles.
+- **"Mandatory" means:** when the situation arises, use the 19.x API instead of the older pattern.
+  Never add one just to use it.
+- **Function components only.** No class components, no legacy lifecycles. The single exception is
+  `Components/ErrorBoundary.tsx`: React has no hook for `componentDidCatch`.
 - **`ref` is a prop.** Do not write `forwardRef` in new code. A callback ref may return a cleanup
   function.
 - **`useEffectEvent`** separates an event from the effect that subscribes to it. Never put the
@@ -146,9 +165,11 @@ export const listQuery = (params: URLSearchParams) =>
     gcTime: 300_000,
   });
 
-// Page — the hook owns the key and the fetcher; the page owns only the boundary.
+export const useListPanel = (params: URLSearchParams) => useSuspenseQuery(listQuery(params));
+
+// Page — imports the hook, never @tanstack; it owns only the boundary.
 function UsersPanel({ params }: { params: URLSearchParams }) {
-  const { data } = useSuspenseQuery(usersListQuery(params));
+  const { data } = useListPanel(params);
   return <UserTable rows={data.rows} total={data.total} />;
 }
 
@@ -164,16 +185,18 @@ function UsersPanel({ params }: { params: URLSearchParams }) {
   No spinner-only full page, and no layout shift when the real content replaces the placeholder.
 - **`useSuspenseQuery` has no `enabled`.** Data is `T`, never `T | undefined`, and errors go to the
   nearest error boundary. Compose a child component instead of disabling the query.
-- **Prefetch before the boundary, not inside it.** `usePrefetchQuery(options)` during render of the
-  parent, or `queryClient.prefetchQuery(options)` on hover/navigation. Inertia page props are
-  already server-rendered; prefetch only the follow-up reads.
+- **Prefetch before the boundary, not inside it.** A module hook calls `usePrefetchQuery(options)`
+  for the parent to use during render, or exposes `queryClient.prefetchQuery(options)` for
+  hover/navigation. Pages never import `@tanstack`. Inertia page props are already server-rendered;
+  prefetch only the follow-up reads.
 - **Do not wrap a filter change in Suspense.** Use `useQuery` + `placeholderData` and
   `startTransition` for the state update, so the current rows stay visible while the next page
   loads.
 - **Errors need a boundary, not `throwOnError`.** `useSuspenseQuery` has no `throwOnError` option in
   v5 (`UseSuspenseQueryOptions` omits `throwOnError`, `enabled` and `placeholderData`); its errors
   always propagate to the nearest error boundary. Wrap the panel in one and use
-  `QueryErrorResetBoundary` to reset a failed query. `retry: 1` is the global default; do not retry
+  `QueryErrorResetBoundary`, from a module-private component (`Modules/{ctx}/components/`), to
+  reset a failed query. `retry: 1` is the global default; do not retry
   a 4xx. `throwOnError` applies only to non-suspense `useQuery`.
 - **Never mirror query data into `useState`.** Suspense, `placeholderData` and the cache already
   cover loading, stale and error states.
@@ -335,7 +358,8 @@ the matching **prefix** on `onSettled`, so every cached page and filter combinat
 - **Use `useSuspenseQuery` when the panel needs data to exist**, with a `Skeleton` fallback (§3.1).
   Use `useQuery` + `isPending` for the first load of a panel that can render its own empty state.
 - **Prefetch with the same factory:** `queryClient.prefetchQuery(usersListQuery(params))` or
-  `usePrefetchQuery(usersListQuery(params))`. Never duplicate a key or fetcher at a call site.
+  `usePrefetchQuery(usersListQuery(params))`, from inside a module hook. Never duplicate a key or
+  fetcher at a call site.
 - **Seed Inertia's first render with `initialData`**, not a render-time `setQueryData`: a write
   during render is a side effect and React Compiler/Strict Mode will expose it. `initialData` plus
   `initialDataUpdatedAt` keeps the server-rendered row fresh for `staleTime`, then refetches.
@@ -588,4 +612,5 @@ flashes.
 - [ ] Uploads use the dropzone kit; object URLs are revoked; reorder is keyboard reachable
 - [ ] No hardcoded colours and no raw Tailwind palette classes
 - [ ] Keyboard reachable, labelled, focus ring intact
+- [ ] Focus restored and async results announced (§2); the page has an `a11yViolations()` test
 - [ ] `npm run lint`, `npm run types:check` and `npm run format:check` clean

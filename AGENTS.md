@@ -19,15 +19,16 @@ TypeScript 7. Native Windows (Herd). No Docker, no Sail, no WSL.
 Always-on: `.opencode/skills/owasp/SKILL.md` (portable core) + `.opencode/skills/owasp/STACK.md`
 (this stack's bindings). Applies to **every** backend and frontend change.
 
-| Task                                               | Read                                                       |
-| -------------------------------------------------- | ---------------------------------------------------------- |
-| PHP / Laravel / business logic                     | `.opencode/skills/backend-php/SKILL.md`                    |
-| Directory structure, layers, FLAT vs PROGRESSIVE   | `.opencode/skills/backend-php/SKILL-ARCHITECTURE.md`       |
-| React / Inertia / TanStack / shadcn / Tailwind     | `.opencode/skills/frontend/SKILL.md`                       |
-| Frontend file placement and layer boundaries       | `.opencode/skills/frontend/SKILL-ARCHITECTURE.md`          |
-| New feature, non-trivial or ambiguous scope        | `.opencode/skills/SSD/SKILL.md` (7-phase spec-driven flow) |
-| Simple FLAT CRUD scaffolding                       | `GUIDE/module-make.md` + `stubs/architecture/`             |
-| Deciding whether to extract, abstract or duplicate | `.opencode/skills/PRINCIPLES/SKILL.md`                     |
+| Task                                             | Read                                                       |
+| ------------------------------------------------ | ---------------------------------------------------------- |
+| PHP / Laravel / business logic                   | `.opencode/skills/backend-php/SKILL.md`                    |
+| Directory structure, layers, FLAT vs PROGRESSIVE | `.opencode/skills/backend-php/SKILL-ARCHITECTURE.md`       |
+| React / Inertia / TanStack / shadcn / Tailwind   | `.opencode/skills/frontend/SKILL.md`                       |
+| Frontend file placement and layer boundaries     | `.opencode/skills/frontend/SKILL-ARCHITECTURE.md`          |
+| New feature, non-trivial or ambiguous scope      | `.opencode/skills/SSD/SKILL.md` (7-phase spec-driven flow) |
+| Simple FLAT CRUD scaffolding                     | `GUIDE/module-make.md` + `stubs/architecture/`             |
+| Principles, clean code, extract or duplicate     | `.opencode/skills/PRINCIPLES/SKILL.md`                     |
+| Performance, deep debugging, races, leaks, jobs  | `.opencode/skills/performance-debugging/SKILL.md`          |
 
 If a skill covers the task, read it first. The **stack of record** (pinned versions, the closing
 gate, `laravel/doctor` / `laravel/vet` / `laravel/pao` notes) is `.opencode/rules/rules.md` — read it
@@ -40,41 +41,25 @@ npm run module:done      # Tier 1: every module, every refactor
 npm run module:codegen   # Tier 2: only when a Data class, enum, model or controller changed
 ```
 
-`module:done` = `config:clear` → `doctor` → Prettier → `syn` → `tsc --noEmit` → Vite build → PHPStan (L5) →
-`pint --blade --test` → Pest. Details, the `laravel/doctor` exclusion, the ide-helper/Pint ordering
-constraint and the graph re-index rule live in `.opencode/rules/rules.md`.
+The step list, the `laravel/doctor` exclusions, the ide-helper/Pint ordering constraint and the graph
+re-index rule live in `.opencode/rules/rules.md`. Read-only audits do not run the gate (same file,
+"Audit contract").
 
 **Never report a module complete on a partial run.** If a step fails, say so with the real output.
 
-## 4. Codebase exploration
+## 4. Codebase exploration — mandatory
 
-`codebase-memory-mcp` is the primary structural navigation tool. Check the graph before introducing
-anything new; delegate the exploration to a subagent (`codebase-memory-scout` for orientation,
-`codebase-memory` for task-directed, `codebase-memory-auditor` for impact) so only the conclusion
-returns.
+`codebase-memory-mcp` is the primary structural navigation tool. This repo's graph project is
+`C-Users-Lenovo-Herd-aquashield`; other indexed checkouts are not this tree.
 
-Retrieve by symbol: `search_graph` → `trace_path` → `get_code_snippet`. `Read` is for a file you are
-about to edit or one the graph cannot address (Blade, `routes/*.php`, config, `.md`) — never to confirm
-what the graph already answered, and never as a way to find a symbol. `.cbmignore` (repo root) keeps
-generated output and superseded docs out of the graph; exactly one graph project per repository.
-Full rules: `.opencode/rules/rules.md` §E1–E4.
+- Before opening source: `index_status` → `get_architecture` → `search_graph` for the named symbols.
+- Retrieve by symbol: `search_graph` → `trace_path` → `get_code_snippet`.
+- `check_index_coverage` for every cited path; `grep` before any negative claim. Never invent modules,
+  files, classes or routes.
+- Report the tier and the graph tools actually used.
 
-**Session start — orient from the graph before you open a file.** The first request of a session
-("ingresa a X", "haz fix de Y", "revisa Z") is an _orientation_ request, not a blind-edit request:
-confirm the graph project and generation (`index_status`), the module layout (`get_architecture`) and
-the symbols named (`search_graph`) before reading or editing anything. Pick a tier (Scout / Verify /
-Auditor) and report which graph tools you used. Full call sequence: `.opencode/rules/rules.md` §E4.
-
-Never invent modules, files, classes or routes. Coverage is best-effort — call
-`check_index_coverage` for every cited path and re-verify with `grep` before any negative claim.
-Routes are runtime closures the indexer cannot resolve: read `routes/*.php` directly. A Blade view is
-not evidence of a backend feature. `vendor/` and `node_modules/` are never the answer to a question
-about this app.
-
-`parse_partial` on this repo is a **parser limit, not a defect** — PHP 8.5 `clone($obj, [...])`, a
-call inside a Blade directive argument and Tailwind v4 `@source`/`@custom-variant` are all valid and
-all reported. Never rewrite working source to quiet the indexer; the constructs and the `metadata_changed`
-readout are explained in `.opencode/rules/rules.md`.
+**Read `.opencode/rules/rules.md` before changing or auditing code:** the full workflow (§E1–E5),
+research, the audit contract and the closing gate are there and may not be loaded automatically.
 
 ## 5. Current state (read before assuming a module exists)
 

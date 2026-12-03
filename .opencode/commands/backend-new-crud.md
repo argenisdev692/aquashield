@@ -2,7 +2,7 @@
 description: Generates a simple FLAT CRUD module (1 aggregate, 3-8 fields) from a JSON spec via `npm run module:make`, then verifies it against the rules. Not for anything with invariants — use /backend-new or /ssd-artifact.
 ---
 
-# BACKEND NEW — simple FLAT CRUD
+# BACKEND NEW CRUD — simple FLAT CRUD
 
 Not an agent that writes files. The **generator** writes files; this command produces the spec,
 reviews the result and runs the gate.
@@ -20,10 +20,13 @@ seeder, this generator is the wrong tool and the spec's `lifespan: one-shot` mak
 guidance. The full ceremony — Data, FilterData, ownership, 401/403/422, bulk pair — is the price of
 code that lasts. `PRINCIPLES/SKILL.md` §6.
 
-Anything else → `/backend-new` (PROGRESSIVE) or `/ssd-artifact` (scope not agreed). The generator
+Anything else → `/backend-new` (hand-built; the triggers decide the mode) or `/ssd-artifact` (scope not
+agreed). The generator
 prints a STOP warning of its own; obey it rather than working around it.
 
 ## 2. Read, in this order
+
+Orient from the graph first (`.opencode/rules/rules.md` §E1–E5, mandatory).
 
 1. `GUIDE/module-make.md` — the spec schema and the exact file list
 2. `.opencode/skills/backend-php/SKILL.md` — PHP 8.6 + Laravel 13 rules

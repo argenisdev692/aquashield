@@ -139,6 +139,7 @@ Post::withWhereHas('author', fn ($q) => $q->where('active', true))->get();
 ```
 
 Never a bare `with('posts')` on a list endpoint — it loads every column of every related row.
+Aggregates go through `withCount` / `withSum` / `withAvg`, not loaded relations.
 
 **Queued credential links.** A job that mails a signed link or a password reset re-checks its
 terminal states after `fresh()` — `trashed()`, the lifecycle status and the single-use marker.
@@ -195,6 +196,8 @@ public function getActivitylogOptions(): LogOptions
 }
 ```
 
+List fields explicitly: never `logAll()`, never log secrets or PII.
+
 **Permission** — check with `permission:*` middleware on routes and `@can` in Blade. The frontend
 receives `permissions`, never `roles`, and hides UI accordingly.
 
@@ -220,6 +223,10 @@ Export must apply the **same** filters and the **same** permission check as the 
 export that ignores authorisation is a data leak, and it is the most common one in this stack. The
 generator encodes this as a contract: the export reads the same `{Entity}FilterData` and the same
 `permission:EXPORT_*` family as `index`.
+
+Every spreadsheet cell goes through `Shared\Support\SpreadsheetCell::sanitise()` (formula injection).
+Date-range filters validate `from <= to`, state the timezone, and compare with `>= start` and
+`< next day` so the column stays indexable.
 
 ## 8. OpenAPI — `dedoc/scramble`
 
