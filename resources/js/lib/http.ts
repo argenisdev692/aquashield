@@ -70,23 +70,22 @@ export const REQUEST_FAILED_EVENT = 'aq:request-failed';
 /**
  * Failures worth a server log line. Announced as a DOM event so the transport
  * does not depend on the reporter (see `lib/client-log.ts`).
+ *
+ * Only the first path segment travels: later ones carry record ids and tokens.
  */
-const announceFailure = (
-    kind: 'network' | 'http',
-    path: string,
-    status: number,
-    requestId: string | null = null,
-): void => {
+const announceFailure = (path: string, status: number): void => {
     if (typeof window === 'undefined') {
         return;
     }
 
-    const route = path.split('?')[0] ?? path;
-    const cause = kind === 'network' ? 'No response from' : `HTTP ${status} from`;
+    const resource = /^\/([A-Za-z-]+)/.exec(path)?.[1] ?? 'unknown';
 
     window.dispatchEvent(
         new CustomEvent(REQUEST_FAILED_EVENT, {
-            detail: { kind, message: `${cause} ${route}`, status, requestId },
+            detail: {
+                kind: status === 0 ? 'network' : 'query',
+                info: `request /${resource} status ${status}`,
+            },
         }),
     );
 };
@@ -180,7 +179,7 @@ export async function requestJson(
         });
     } catch (caught) {
         if (caught instanceof DOMException && caught.name === 'TimeoutError') {
-            announceFailure('network', path, 0);
+            announceFailure(path, 0);
 
             throw new HttpRequestError('The request timed out. Try again.', 0);
         }
@@ -188,7 +187,7 @@ export async function requestJson(
         // `fetch` signals a dropped connection with a TypeError. An abort stays
         // an abort so the caller can ignore it.
         if (caught instanceof TypeError) {
-            announceFailure('network', path, 0);
+            announceFailure(path, 0);
 
             throw new NetworkError();
         }
@@ -226,8 +225,7 @@ export async function requestJson(
         const serverMessage = response.status >= 500 ? null : messageFrom(payload);
 
         if (response.status >= 500) {
-            const requestId = response.headers?.get('X-Request-Id') ?? null;
-            announceFailure('http', path, response.status, requestId);
+            announceFailure(path, response.status);
         }
 
         throw new HttpRequestError(

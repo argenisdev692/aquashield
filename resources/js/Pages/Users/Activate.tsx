@@ -9,11 +9,11 @@
 import { Head, Link } from '@inertiajs/react';
 import { CheckCircle2, Circle, ShieldCheck } from 'lucide-react';
 import AppButton from '@/Components/Forms/AppButton';
-import FormErrorSummary from '@/Components/Forms/FormErrorSummary';
+import FormAlert from '@/Components/Forms/FormAlert';
 import PasswordField from '@/Components/Forms/PasswordField';
 import AuthLayout from '@/Layouts/AuthLayout';
 import { PASSWORD_HINT, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@/lib/auth';
-import { useZodForm } from '@/lib/forms';
+import { useFocusFirstInvalid, useZodForm } from '@/lib/forms';
 import { cn } from '@/lib/utils';
 import { activateAccountSchema } from '@/Modules/Users/schemas/activation';
 
@@ -77,6 +77,7 @@ export default function Activate({
         initial: { password: '', password_confirmation: '' },
         schema: activateAccountSchema,
     });
+    useFocusFirstInvalid(submitAttempts, errors);
 
     const strength = strengthOf(form.data.password);
     const matches =
@@ -141,15 +142,8 @@ export default function Activate({
                 className="flex flex-col gap-4"
                 noValidate
             >
-                <FormErrorSummary
-                    errors={errors}
-                    labels={{
-                        password: 'Password',
-                        password_confirmation: 'Confirm password',
-                        invitation: 'Invitation',
-                    }}
-                    submitAttempts={submitAttempts}
-                />
+                {/* The invitation has no field of its own. */}
+                <FormAlert message={errors.invitation} />
 
                 <PasswordField
                     label="Password"

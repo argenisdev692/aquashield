@@ -28,6 +28,9 @@ mode: PROGRESSIVE
 - Public web/JSON admin surface: leads, appointments, calendar feed,
   availability, reports and exports, all session-authenticated and
   permission-gated.
+- `GET /leads/new-summary` (web only, `VIEW_ANY_LEAD`) feeds the header bell:
+  how many non-spam leads sit in `new`, and the five latest by name. It has its
+  own rate limit and does not count as activity for the idle timeout.
 - Ports other modules may use: none. This module consumes
   `Shared\Domain\Ports\ExportPort`, `AuditPort`, `Shared\Infrastructure\Mail\MailInterface`,
   `Shared\Application\DTOs\BulkUuidsData`, `Shared\Support\SpreadsheetCell`,

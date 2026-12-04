@@ -275,11 +275,9 @@ function AssetCard({
                 </>
             )}
 
-            {notice !== null && (
-                <p role="status" className="text-xs text-aq-success">
-                    {notice}
-                </p>
-            )}
+            <p role="status" className={notice === null ? 'sr-only' : 'text-xs text-aq-success'}>
+                {notice}
+            </p>
         </div>
     );
 }
@@ -328,11 +326,9 @@ export default function CompanyBrandingPanel({
                 </p>
             )}
 
-            {notice !== null && (
-                <p role="status" className="text-sm text-aq-success">
-                    {notice}
-                </p>
-            )}
+            <p role="status" className={notice === null ? 'sr-only' : 'text-sm text-aq-success'}>
+                {notice}
+            </p>
 
             <div className="grid gap-4 lg:grid-cols-2">
                 {ASSETS.map((definition) => (

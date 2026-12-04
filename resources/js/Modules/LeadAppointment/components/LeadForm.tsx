@@ -11,7 +11,7 @@ import TextField from '@/Components/Forms/TextField';
 import TextareaField from '@/Components/Forms/TextareaField';
 import type { FormErrorMap } from '@/lib/forms';
 import type { AddressSelection } from '@/lib/google-maps';
-import { PERSON_NAME_MAX, filterPersonNameInput, normalizePersonName } from '@/lib/names';
+import PersonNameField from '@/Components/Forms/PersonNameField';
 import { regionForAddress, regionLabel } from '@/lib/regions';
 import type { LeadFormValues } from '@/Modules/LeadAppointment/schemas/lead';
 
@@ -88,47 +88,27 @@ export default function LeadForm({
             <section className="grid gap-4 md:grid-cols-2">
                 <h2 className={`${sectionTitle} md:col-span-2`}>Contact</h2>
 
-                <TextField
+                <PersonNameField
                     label="First name"
                     name="first_name"
                     value={values.first_name}
-                    onChange={(value) => update({ first_name: filterPersonNameInput(value) })}
-                    onBlur={() => {
-                        const normalized = normalizePersonName(values.first_name);
-
-                        if (normalized !== values.first_name) {
-                            update({ first_name: normalized });
-                        }
-
-                        onBlur('first_name', { ...values, first_name: normalized });
-                    }}
+                    onChange={(value) => update({ first_name: value })}
+                    onBlur={(first_name) => onBlur('first_name', { ...values, first_name })}
                     error={errors.first_name}
                     required
                     autoFocus
                     autocomplete="given-name"
-                    autoCapitalize="words"
-                    maxLength={PERSON_NAME_MAX}
                 />
 
-                <TextField
+                <PersonNameField
                     label="Last name"
                     name="last_name"
                     value={values.last_name}
-                    onChange={(value) => update({ last_name: filterPersonNameInput(value) })}
-                    onBlur={() => {
-                        const normalized = normalizePersonName(values.last_name);
-
-                        if (normalized !== values.last_name) {
-                            update({ last_name: normalized });
-                        }
-
-                        onBlur('last_name', { ...values, last_name: normalized });
-                    }}
+                    onChange={(value) => update({ last_name: value })}
+                    onBlur={(last_name) => onBlur('last_name', { ...values, last_name })}
                     error={errors.last_name}
                     required
                     autocomplete="family-name"
-                    autoCapitalize="words"
-                    maxLength={PERSON_NAME_MAX}
                 />
 
                 {showCompany && (

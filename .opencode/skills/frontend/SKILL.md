@@ -445,10 +445,11 @@ filtered export exports exactly what is on screen. Validate `date_from <= date_t
 
 ## 10. Feedback and notifications
 
-There is no second notification system. Use inline `FormErrorSummary` / field errors for form
-failures and a Base UI `Dialog` for destructive confirmation. If a screen genuinely needs toasts,
-that is a dependency decision (see `rules.md`): mount **one** provider in `AppLayout` and never a
-second. Never use `window.confirm()` or `window.alert()`.
+Redirect-flashed status and errors are toasts (Base UI Toast): `Components/Toaster.tsx` is the one
+region, mounted at the app root, and `FlashToasts` in `AppLayout` feeds it. Never add a second
+provider. Long forms use `FormErrorSummary`; short ones (the auth screens) use field errors with
+`useFocusFirstInvalid` and `FormAlert`. Use a Base UI `Dialog` for destructive confirmation. Never
+use `window.confirm()` or `window.alert()`.
 
 ## 11. Forms
 

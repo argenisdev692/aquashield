@@ -8,6 +8,7 @@ const { editor, options } = vi.hoisted(() => {
         getText: () => '   ',
         getHTML: () => '<p>   </p>',
         setEditable: vi.fn<() => void>(),
+        commands: { setContent: vi.fn<() => void>() },
         isActive: () => false,
         getAttributes: () => ({}),
         can: () => ({ undo: () => false, redo: () => false }),

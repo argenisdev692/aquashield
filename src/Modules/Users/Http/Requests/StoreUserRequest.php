@@ -13,6 +13,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Shared\Application\Rules\ExistingPermissionNames;
 use Shared\Application\Rules\ExistingRoleNames;
+use Shared\Application\Rules\PersonName;
 
 final class StoreUserRequest extends FormRequest
 {
@@ -29,8 +30,8 @@ final class StoreUserRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'first_name' => ['required', 'string', 'max:255'],
-            'last_name' => ['nullable', 'string', 'max:255'],
+            'first_name' => ['required', 'string', new PersonName],
+            'last_name' => ['nullable', 'string', new PersonName],
             'username' => [
                 'nullable',
                 'string',

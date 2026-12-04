@@ -5,6 +5,7 @@
  * the same filter DTO to the rows and to the export. Soft-deleted rows are
  * restorable from the row menu, and bulk delete keeps its Base UI confirmation.
  */
+import { writeFailureHandlers } from '@/lib/inertia-errors';
 import { useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { CalendarCheck, CalendarPlus, Eye, Pencil, RotateCcw, Trash2 } from 'lucide-react';
@@ -241,6 +242,7 @@ export default function AppointmentsIndex() {
                 setPendingDelete(null);
                 invalidateLeadAppointment();
             },
+            ...writeFailureHandlers(setDeleteError),
             onError: (errors) => {
                 setDeleteError(
                     errors.date ??
@@ -342,6 +344,9 @@ export default function AppointmentsIndex() {
                                                                   setRestoreError(null);
                                                                   invalidateLeadAppointment();
                                                               },
+                                                              ...writeFailureHandlers(
+                                                                  setRestoreError,
+                                                              ),
                                                               onError: (nextErrors) => {
                                                                   setRestoreError(
                                                                       nextErrors.starts_at ??

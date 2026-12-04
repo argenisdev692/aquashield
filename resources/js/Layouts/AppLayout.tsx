@@ -20,8 +20,8 @@ import AppFooter from '@/Components/AppFooter';
 import BrandLockup from '@/Components/BrandLockup';
 import CookieConsentBanner from '@/Components/CookieConsentBanner';
 import CursorOrb from '@/Components/CursorOrb';
-import FlashBanner from '@/Components/FlashBanner';
-import HeaderInbox from '@/Components/HeaderInbox';
+import FlashToasts from '@/Components/FlashToasts';
+import HeaderFeeds from '@/Components/HeaderFeeds';
 import CommandPalette from '@/Components/CommandPalette';
 import ThemeToggle from '@/Components/ThemeToggle';
 import {
@@ -42,12 +42,20 @@ interface AppLayoutProps {
     subtitle?: string;
     /** Page-level primary actions, aligned with the title on desktop. */
     actions?: React.ReactNode;
+    /** Decoration painted behind the title and the content. */
+    backdrop?: React.ReactNode;
     children: React.ReactNode;
 }
 
 type IdleSessionConfig = App.Data.Auth.IdleSessionData;
 
-export default function AppLayout({ title, subtitle, actions, children }: AppLayoutProps) {
+export default function AppLayout({
+    title,
+    subtitle,
+    actions,
+    backdrop,
+    children,
+}: AppLayoutProps) {
     const page = usePage<{
         authPermissions?: string[];
         authIdle?: IdleSessionConfig | null;
@@ -237,8 +245,7 @@ export default function AppLayout({ title, subtitle, actions, children }: AppLay
                                 <Search className="size-4" aria-hidden="true" />
                             </button>
 
-                            <HeaderInbox kind="notifications" />
-                            <HeaderInbox kind="messages" />
+                            <HeaderFeeds />
 
                             <ThemeToggle />
                         </div>
@@ -264,26 +271,29 @@ export default function AppLayout({ title, subtitle, actions, children }: AppLay
                     tabIndex={-1}
                     className="mx-auto focus:outline-none w-full max-w-7xl min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-8"
                 >
-                    <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 sm:items-center">
-                        <div className="min-w-0">
-                            <h1 className="text-2xl font-bold tracking-tight text-surface-900 dark:text-surface-0">
-                                {title}
-                            </h1>
-                            {subtitle !== undefined && (
-                                <p className="mt-1 max-w-prose text-sm text-surface-600 dark:text-surface-300">
-                                    {subtitle}
-                                </p>
+                    {/* The stacking context keeps the backdrop behind this page and above the shell. */}
+                    <div className="relative isolate">
+                        {backdrop}
+                        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 sm:items-center">
+                            <div className="min-w-0">
+                                <h1 className="text-2xl font-bold tracking-tight text-surface-900 dark:text-surface-0">
+                                    {title}
+                                </h1>
+                                {subtitle !== undefined && (
+                                    <p className="mt-1 max-w-prose text-sm text-surface-600 dark:text-surface-300">
+                                        {subtitle}
+                                    </p>
+                                )}
+                            </div>
+
+                            {actions !== undefined && (
+                                <div className="flex shrink-0 flex-wrap items-center gap-2">
+                                    {actions}
+                                </div>
                             )}
                         </div>
-
-                        {actions !== undefined && (
-                            <div className="flex shrink-0 flex-wrap items-center gap-2">
-                                {actions}
-                            </div>
-                        )}
+                        <div className="mt-6 min-w-0">{children}</div>
                     </div>
-                    <FlashBanner className="mt-4" />
-                    <div className="mt-6 min-w-0">{children}</div>
                 </main>
 
                 <AppFooter social />
@@ -302,6 +312,7 @@ export default function AppLayout({ title, subtitle, actions, children }: AppLay
 
             <CookieConsentBanner />
             <CursorOrb />
+            <FlashToasts />
         </div>
     );
 }

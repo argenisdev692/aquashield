@@ -23,6 +23,7 @@ import { Skeleton } from '@/Components/ui/skeleton';
 import { Sheet, SheetContent } from '@/Components/ui/sheet';
 import type { CrudFilterDef } from '@/Components/DataTable/CrudFilters';
 import AppLayout from '@/Layouts/AppLayout';
+import AqWaveBackground from '@/Pages/Dashboard/components/AqWaveBackground';
 import { usePasskeyPrompt } from '@/Modules/Auth/hooks/usePasskeyPrompt';
 import LeadKanban from '@/Modules/LeadAppointment/components/LeadKanban';
 import { useAppointmentDetail } from '@/Modules/LeadAppointment/hooks/useAppointmentDetail';
@@ -33,6 +34,12 @@ import {
 } from '@/Modules/LeadAppointment/hooks/useCalendarEvents';
 import { type TableFilters, type TableState } from '@/lib/table';
 import { useTheme } from '@/lib/theme';
+import {
+    beginTableVisit,
+    cancelPendingReload,
+    endTableVisit,
+    reloadCurrentPage,
+} from '@/lib/visits';
 import AppointmentDetailSheet from '@/Pages/Dashboard/components/AppointmentDetailSheet';
 import KpiRow from '@/Pages/Dashboard/components/KpiRow';
 import LeadDetailSheet from '@/Pages/Dashboard/components/LeadDetailSheet';
@@ -174,6 +181,8 @@ export default function Dashboard() {
     const [scheduleOpen, setScheduleOpen] = useState(false);
     const [scheduleDate, setScheduleDate] = useState('');
     const [scheduleLead, setScheduleLead] = useState<ScheduleLead | null>(null);
+    // A visit would cancel the stage write in flight, so the scope waits for it.
+    const [moving, setMoving] = useState(false);
     const [calendarRange, setCalendarRange] = useState<{ from: string; to: string } | null>(null);
 
     /*
@@ -186,10 +195,18 @@ export default function Dashboard() {
         url,
         range,
         visit: (target, options) => {
+            // A scope visit supersedes a reload of the old scope, and a reload
+            // requested during the visit waits for it.
+            cancelPendingReload('/dashboard');
+            beginTableVisit();
             router.visit(target, {
                 preserveScroll: true,
                 preserveState: true,
-                ...options,
+                onCancel: options.onCancel,
+                onFinish: () => {
+                    endTableVisit();
+                    options.onFinish();
+                },
             });
         },
     });
@@ -267,6 +284,7 @@ export default function Dashboard() {
         <AppLayout
             title="Dashboard"
             subtitle="Your lead pipeline and scheduled inspections."
+            backdrop={<AqWaveBackground />}
             actions={
                 canCreate ? (
                     <Button
@@ -329,7 +347,7 @@ export default function Dashboard() {
                             filterDefs={boardFilterDefs}
                             filterState={filterState}
                             onFiltersChange={(patch) => scope.commit(scope.range, patch)}
-                            disabled={scope.pending}
+                            disabled={scope.pending || moving}
                         />
                     )}
 
@@ -360,6 +378,7 @@ export default function Dashboard() {
                                             rangeFrom={rangeFrom}
                                             rangeTo={rangeTo}
                                             disabled={scope.pending}
+                                            onMovingChange={setMoving}
                                             onSelect={(lead) => {
                                                 setSelectedLead(lead);
                                                 setSelectedEvent(null);
@@ -540,7 +559,7 @@ export default function Dashboard() {
                         options={leadOptions}
                         googleMapsApiKey={googleMapsApiKey}
                         onCreated={() => {
-                            router.reload({ only: ['columns', 'stats'] });
+                            reloadCurrentPage({ only: ['columns', 'stats'] });
                         }}
                     />
                 </Suspense>
@@ -565,7 +584,7 @@ export default function Dashboard() {
                         lead={scheduleLead}
                         onScheduled={() => {
                             invalidateCalendar();
-                            router.reload({ only: ['columns', 'stats'] });
+                            reloadCurrentPage({ only: ['columns', 'stats'] });
                         }}
                     />
                 </Suspense>

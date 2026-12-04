@@ -43,7 +43,7 @@ final readonly class UserAccessController
         $user = $this->assignRoles->execute($user, $this->actor($request), $data->roles);
 
         if (! $this->wantsJson($request)) {
-            return to_route('users.show', ['user' => $user->uuid]);
+            return to_route('users.show', ['user' => $user->uuid])->with('status', __('Roles updated.'));
         }
 
         return response()->json(ManagedUserData::fromModel($user));
@@ -56,7 +56,7 @@ final readonly class UserAccessController
         $user = $this->assignPermissions->execute($user, $this->actor($request), $data->permissions);
 
         if (! $this->wantsJson($request)) {
-            return to_route('users.show', ['user' => $user->uuid]);
+            return to_route('users.show', ['user' => $user->uuid])->with('status', __('Permissions updated.'));
         }
 
         return response()->json(ManagedUserData::fromModel($user));

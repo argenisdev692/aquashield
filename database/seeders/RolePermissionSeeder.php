@@ -181,6 +181,22 @@ class RolePermissionSeeder extends Seeder
     ];
 
     /**
+     * The public contact form inbox. Staff read and triage what visitors sent;
+     * there is no create or edit capability. ADMIN holds the same set.
+     *
+     * @var list<string>
+     */
+    private const array INBOX_ACTIONS = [
+        'VIEW_ANY',
+        'VIEW',
+        'UPDATE',
+        'DELETE',
+        'RESTORE',
+        'BULK_DELETE',
+        'BULK_RESTORE',
+    ];
+
+    /**
      * Access-management permissions on the USERS module.
      *
      * @var list<string>
@@ -267,8 +283,8 @@ class RolePermissionSeeder extends Seeder
      * and must not overwrite a role matrix that was edited through the
      * AccessControl UI. Permissions **introduced by this run** (a module added
      * after the install) are granted to SUPER_ADMIN, so the bootstrap account
-     * can reach the new surface without a manual matrix edit. Existing
-     * grants are never restored.
+     * can reach the new surface without a manual matrix edit; new contact
+     * inbox permissions also go to ADMIN. Existing grants are never restored.
      */
     public function run(): void
     {
@@ -288,6 +304,10 @@ class RolePermissionSeeder extends Seeder
             $this->grantSelfServiceModules();
         } else {
             $this->grantNewPermissionsToSuperAdmin($newPermissions);
+            $this->grant(
+                RoleName::Admin->value,
+                array_values(array_intersect($newPermissions, $this->inboxPermissionNames())),
+            );
         }
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();
@@ -312,6 +332,7 @@ class RolePermissionSeeder extends Seeder
         $names = [
             ...$this->matrix(self::MODULES, self::MODULES_ACTIONS),
             ...$this->matrix(self::SINGLETON_MODULES, self::SINGLETON_ACTIONS),
+            ...$this->inboxPermissionNames(),
             ...$this->matrix(['USER'], self::USER_ACCESS_ACTIONS),
             ...$this->matrix(['SOCIAL_MEDIA'], self::SOCIAL_MEDIA_PUBLISH_ACTIONS),
             ...$this->matrix(['CAMPAIGNS'], self::CAMPAIGN_PUBLISH_ACTIONS),
@@ -323,6 +344,12 @@ class RolePermissionSeeder extends Seeder
         ];
 
         return array_values(array_unique($names));
+    }
+
+    /** @return list<string> */
+    private function inboxPermissionNames(): array
+    {
+        return $this->matrix(['CONTACT_SUPPORT'], self::INBOX_ACTIONS);
     }
 
     /**
@@ -459,6 +486,7 @@ class RolePermissionSeeder extends Seeder
             ...$this->matrix(['CAMPAIGNS'], self::CAMPAIGN_PUBLISH_ACTIONS),
             ...$this->matrix(['CAMPAIGNS'], self::CAMPAIGN_GENERATE_ACTIONS),
             ...$this->matrix(['USER'], ['VIEW_ANY', 'VIEW']),
+            ...$this->inboxPermissionNames(),
             // Least privilege for the operational panels: ADMIN can inspect and
             // export backup metadata and the audit trail, but cannot download a
             // full database copy, quarantine/restore an archive, or start a dump.

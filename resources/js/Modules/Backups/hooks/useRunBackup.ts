@@ -101,6 +101,7 @@ export function useRunBackup(): RunBackup {
     const [status, setStatus] = useState<RunBackupStatus>(initiallyActive ? initialStatus : 'idle');
     const [error, setError] = useState<string | null>(null);
     const inFlight = useRef(false);
+    const disposed = useRef(false);
     const pollingRef = useRef(initiallyActive);
     const pollTimer = useRef<number | null>(null);
     const pollDeadline = useRef<number | null>(null);
@@ -226,7 +227,10 @@ export function useRunBackup(): RunBackup {
     }, []);
 
     useEffect(() => {
+        disposed.current = false;
+
         return () => {
+            disposed.current = true;
             pollingRef.current = false;
             pollAbort.current?.abort();
 
@@ -254,6 +258,13 @@ export function useRunBackup(): RunBackup {
                 method: 'POST',
                 signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
             });
+
+            // The page left while the request was in flight: nothing would clear
+            // the timers a poll creates now.
+            if (disposed.current) {
+                return true;
+            }
+
             setStatus('queued');
             startPolling();
             reloadCurrentPage({ only: TABLE_PROPS });

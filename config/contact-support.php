@@ -11,9 +11,10 @@ declare(strict_types=1);
 | reload the form and fetch a fresh challenge several times.
 |
 | `enabled` is the operational kill switch and defaults to false (fail
-| closed): with no operator inbox or notification yet, an unconfigured
-| deployment returns 404 on both routes instead of collecting messages nobody
-| reads. `.env.example` turns it on for local development.
+| closed): an unconfigured deployment returns 404 on both routes instead of
+| collecting messages nobody expects. The staff inbox is not affected. Each
+| stored message e-mails the Company Data address through the `emails` queue.
+| `.env.example` turns it on for local development.
 */
 
 return [

@@ -33,6 +33,7 @@ class DatabaseSeeder extends Seeder
             }
 
             $this->call([
+                CatalogSeeder::class,
                 CompanyDataSeeder::class,
                 LeadAppointmentSeeder::class,
             ]);

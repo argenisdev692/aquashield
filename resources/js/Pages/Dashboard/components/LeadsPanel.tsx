@@ -70,9 +70,12 @@ export default function LeadsPanel({
      * Activity pane, so `local.page` would otherwise stay on page 3 and the
      * first request would ask for a page the new window may not have.
      */
+    // The scope can also change from the dashboard toolbar or the URL.
+    const scopeKey = JSON.stringify(filters);
+
     useEffect(() => {
         setLocal((current) => (current.page === 1 ? current : { ...current, page: 1 }));
-    }, [rangeFrom, rangeTo]);
+    }, [rangeFrom, rangeTo, scopeKey]);
 
     const resetPage = (): void => {
         setLocal((current) => (current.page === 1 ? current : { ...current, page: 1 }));

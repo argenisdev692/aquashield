@@ -71,7 +71,8 @@ class HandleInertiaRequests extends Middleware
             'canManageStaff' => $user instanceof User && $user->can('manage-staff'),
             'canManageAccess' => $user instanceof User && $user->can('manage-access'),
             'flash' => [
-                'status' => session('status'),
+                // Modules flash success under either key; the screen reads one.
+                'status' => session('status') ?? session('success'),
                 'error' => session('error'),
             ],
             // null whenever the visitor owes no decision, which is the common

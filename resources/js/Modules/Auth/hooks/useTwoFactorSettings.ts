@@ -233,8 +233,12 @@ export function useTwoFactorSettings({
              * The POST returns no body; the refetch is the only source of the
              * new codes. Await it (and fail the mutation if it fails) so the
              * screen never announces success while the revoked codes remain
-             * on screen.
+             * on screen. They are cleared first, so a failed refetch cannot
+             * leave them there either.
              */
+            await queryClient.resetQueries({
+                queryKey: twoFactorRecoveryCodesQuery().queryKey,
+            });
             const result = await recovery.refetch();
 
             if (result.error !== null) {

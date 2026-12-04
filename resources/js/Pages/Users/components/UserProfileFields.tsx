@@ -5,6 +5,7 @@
  * module hook owns the availability request. That keeps the two pages from
  * drifting while avoiding a second form engine.
  */
+import PersonNameField from '@/Components/Forms/PersonNameField';
 import AddressAutocompleteField from '@/Components/Forms/AddressAutocompleteField';
 import DateField from '@/Components/Forms/DateField';
 import PhoneField from '@/Components/Forms/PhoneField';
@@ -76,7 +77,7 @@ export default function UserProfileFields({
 
     return (
         <div className="grid gap-4 sm:grid-cols-2">
-            <TextField
+            <PersonNameField
                 label="First name"
                 name="first_name"
                 value={data.first_name}
@@ -88,7 +89,7 @@ export default function UserProfileFields({
                 disabled={disabled}
             />
 
-            <TextField
+            <PersonNameField
                 label="Last name"
                 name="last_name"
                 value={data.last_name}

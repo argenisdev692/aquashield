@@ -42,6 +42,14 @@ enum Permission: string
     case ViewActivityLog = 'VIEW_ACTIVITY_LOGS';
     case ExportActivityLog = 'EXPORT_ACTIVITY_LOGS';
 
+    case ViewAnyContactSupport = 'VIEW_ANY_CONTACT_SUPPORT';
+    case ViewContactSupport = 'VIEW_CONTACT_SUPPORT';
+    case UpdateContactSupport = 'UPDATE_CONTACT_SUPPORT';
+    case DeleteContactSupport = 'DELETE_CONTACT_SUPPORT';
+    case RestoreContactSupport = 'RESTORE_CONTACT_SUPPORT';
+    case BulkDeleteContactSupport = 'BULK_DELETE_CONTACT_SUPPORT';
+    case BulkRestoreContactSupport = 'BULK_RESTORE_CONTACT_SUPPORT';
+
     case ViewAnyBlogCategory = 'VIEW_ANY_BLOG_CATEGORY';
     case ViewBlogCategory = 'VIEW_BLOG_CATEGORY';
     case CreateBlogCategory = 'CREATE_BLOG_CATEGORY';

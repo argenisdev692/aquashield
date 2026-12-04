@@ -7,7 +7,6 @@ namespace Shared\Infrastructure\Speech;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Shared\Domain\Ports\SpeechSynthesizerPort;
-use Shared\Infrastructure\Http\ConnectionRetry;
 use Throwable;
 
 /**
@@ -51,7 +50,7 @@ final readonly class ElevenLabsSpeechSynthesizer implements SpeechSynthesizerPor
                 'Accept' => 'audio/mpeg',
             ])
                 ->timeout($timeout)
-                ->retry(ConnectionRetry::ATTEMPTS, 500, ConnectionRetry::neverSent(...), throw: false)
+                ->retry(1, 500, throw: false)
                 ->post(
                     rtrim($baseUrl === '' ? 'https://api.elevenlabs.io/v1' : $baseUrl, '/')
                         .'/text-to-speech/'.rawurlencode($voiceId),

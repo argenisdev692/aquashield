@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace Modules\LeadAppointment\Domain\ValueObjects;
 
+use Shared\Domain\Services\UsPhoneNormalizer;
+
 /**
- * US phone normalisation at the domain boundary. Ten digits become +1XXXXXXXXXX;
- * an existing +1 number is kept; anything unrecognised is returned trimmed so a
- * lead is never lost because of a formatting preference.
+ * A lead's phone number, normalised at the domain boundary. A blank value is no
+ * phone at all.
  */
 final readonly class PhoneNumber
 {
@@ -19,22 +20,8 @@ final readonly class PhoneNumber
             return null;
         }
 
-        $trimmed = trim($raw);
+        $normalized = UsPhoneNormalizer::normalize($raw);
 
-        if ($trimmed === '') {
-            return null;
-        }
-
-        $digits = (string) preg_replace('/\D+/', '', $trimmed);
-
-        if (strlen($digits) === 10) {
-            return new self('+1'.$digits);
-        }
-
-        if (strlen($digits) === 11 && str_starts_with($digits, '1')) {
-            return new self('+'.$digits);
-        }
-
-        return new self($trimmed);
+        return $normalized === '' ? null : new self($normalized);
     }
 }

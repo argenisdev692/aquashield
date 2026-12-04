@@ -56,14 +56,14 @@ const DetailRow = ({
     label: string;
     children: React.ReactNode;
 }) => (
-    <div className="flex items-start gap-3">
-        <span className="mt-0.5 text-surface-400" aria-hidden="true">
-            {icon}
-        </span>
-        <div className="min-w-0">
-            <dt className="text-xs font-medium text-surface-500 dark:text-surface-300">{label}</dt>
-            <dd className="truncate text-sm text-surface-900 dark:text-surface-0">{children}</dd>
-        </div>
+    <div className="min-w-0">
+        <dt className="flex items-center gap-3 text-xs font-medium text-surface-500 dark:text-surface-300">
+            <span className="text-surface-400" aria-hidden="true">
+                {icon}
+            </span>
+            {label}
+        </dt>
+        <dd className="truncate ps-7 text-sm text-surface-900 dark:text-surface-0">{children}</dd>
     </div>
 );
 
@@ -112,7 +112,7 @@ export default function UsersShow({
 
     return (
         <AppLayout title="User profile">
-            <Head title={user.name} />
+            <Head title={`${user.name} · User`} />
 
             {/* No `mx-auto`: same left-edge alignment as the "User profile" title. */}
             <div className="flex max-w-4xl flex-col gap-6">

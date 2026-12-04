@@ -385,7 +385,7 @@ export default function CampaignStudio({
                 </div>
             }
         >
-            <Head title={campaign.topic} />
+            <Head title={`${campaign.topic} · Campaign`} />
 
             <div className="flex flex-col gap-6">
                 {actionError !== null ? (
@@ -609,7 +609,9 @@ export default function CampaignStudio({
 
                     <Card>
                         <CardHeader>
-                            <CardTitle className="text-base">Estimated video generation</CardTitle>
+                            <CardTitle as="h3" className="text-base">
+                                Estimated video generation
+                            </CardTitle>
                             <CardDescription>
                                 {estimate.scene_count} scenes · {estimate.total_seconds}s total ·{' '}
                                 {estimate.model} · {estimate.resolution}

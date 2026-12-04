@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
+use Shared\Application\Rules\PersonName;
 use Shared\Domain\Enums\Permission as PermissionName;
 
 class CreateNewUser implements CreatesNewUsers
@@ -34,8 +35,8 @@ class CreateNewUser implements CreatesNewUsers
         $input = $this->normalise($input);
 
         $rules = [
-            'first_name' => ['required', 'string', 'max:255'],
-            'last_name' => ['nullable', 'string', 'max:255'],
+            'first_name' => ['required', 'string', new PersonName],
+            'last_name' => ['nullable', 'string', new PersonName],
             'username' => [
                 'nullable',
                 'string',

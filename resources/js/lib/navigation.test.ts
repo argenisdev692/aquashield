@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { dashboardGroups, groupedPrimaryNav, visiblePrimaryNav } from './navigation';
+import { groupedPrimaryNav, visiblePrimaryNav } from './navigation';
 
 const accessPaths = ['/roles', '/permissions'];
 
 const allPermissions = [
     'VIEW_ANY_LEAD',
+    'VIEW_ANY_CONTACT_SUPPORT',
     'VIEW_ANY_APPOINTMENT',
     'VIEW_ANY_AVAILABILITY_EXCEPTION',
     'VIEW_ANY_BLOG_CATEGORY',
@@ -62,6 +63,7 @@ describe('groupedPrimaryNav', () => {
         expect(groups[0].items.map((item) => item.href)).toEqual(['/dashboard']);
         expect(groups[1].items.map((item) => item.href)).toEqual([
             '/leads',
+            '/contact-supports',
             '/appointments',
             '/availability',
         ]);
@@ -88,19 +90,13 @@ describe('groupedPrimaryNav', () => {
     });
 });
 
-describe('dashboardGroups', () => {
-    it('closes the rail with the account group and no duplicate page anchors', () => {
-        const groups = dashboardGroups('/dashboard', allPermissions, manageBoth);
+describe('the rail', () => {
+    it('has no Settings row or page anchors: the account block opens settings', () => {
+        const hrefs = groupedPrimaryNav(allPermissions, manageBoth).flatMap((group) =>
+            group.items.map((item) => item.href),
+        );
 
-        expect(groups.map((group) => group.label)).toEqual([
-            undefined,
-            'Workspace',
-            'Content',
-            'Organization',
-            'System',
-            'Account',
-        ]);
-        expect(groups.some((group) => group.label === 'On this page')).toBe(false);
-        expect(groups.at(-1)?.items.map((item) => item.href)).toEqual(['/settings/profile']);
+        expect(hrefs).not.toContain('/settings/profile');
+        expect(hrefs.some((href) => href.startsWith('#'))).toBe(false);
     });
 });

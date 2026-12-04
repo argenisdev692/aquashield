@@ -73,26 +73,25 @@ export default function ConnectionNotice() {
                     ? { kind: 'write' }
                     : { kind: 'read', url: read.url },
             );
-            reportClientError({ kind: 'network', message: event.detail.error.message });
+            reportClientError(
+                'network',
+                event.detail.error,
+                hasWrite ? 'visit write' : 'visit read',
+            );
         });
 
         const offHttpException = router.on('httpException', (event) => {
-            const { status, headers } = event.detail.response;
+            const { status } = event.detail.response;
 
             // Inertia still shows its own response modal; this only records it.
             if (status >= 500) {
-                reportClientError({
-                    kind: 'http',
-                    message: `Inertia visit failed with HTTP ${status}`,
-                    status,
-                    requestId: headers['x-request-id'] ?? null,
-                });
+                reportClientError('network', { name: 'HttpException' }, `visit status ${status}`);
             }
         });
 
-        const onPreloadError = (): void => {
+        const onPreloadError = (event: Event): void => {
             setFailure({ kind: 'asset' });
-            reportClientError({ kind: 'asset', message: 'A lazy chunk could not be loaded' });
+            reportClientError('chunk', 'payload' in event ? event.payload : null);
         };
 
         window.addEventListener('vite:preloadError', onPreloadError);

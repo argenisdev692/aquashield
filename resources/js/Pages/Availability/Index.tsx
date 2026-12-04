@@ -7,6 +7,8 @@
  * refresh when a weekly rule changes. The weekly hours panel is Inertia state
  * with dialog writes, so a calendar day and its source never disagree.
  */
+import { reloadCurrentPage } from '@/lib/visits';
+import { writeFailureHandlers } from '@/lib/inertia-errors';
 import { useState, useTransition } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
@@ -242,7 +244,7 @@ export default function AvailabilityIndex() {
 
     const refresh = (): void => {
         invalidateCalendar();
-        router.reload({
+        reloadCurrentPage({
             only: ['rows', 'total', 'currentPage', 'perPage', 'rules', 'trashedRules'],
         });
     };
@@ -295,6 +297,7 @@ export default function AvailabilityIndex() {
             // The dialog stays open on failure: the message below it is the
             // only feedback the operator gets, and closing it would throw the
             // reason away (onFinish runs after onError, always).
+            ...writeFailureHandlers(setDeleteError),
             onError: (errors) => {
                 setDeleteError(errors.date ?? 'The day could not be removed. Try again.');
             },
@@ -386,14 +389,16 @@ export default function AvailabilityIndex() {
                     </div>
                 </div>
 
-                {syncMessage !== null && (
-                    <p
-                        role="status"
-                        className="rounded-lg border border-aq-success/40 bg-aq-success/5 px-3 py-2 text-sm text-surface-700 dark:text-surface-200"
-                    >
-                        {syncMessage}
-                    </p>
-                )}
+                <p
+                    role="status"
+                    className={
+                        syncMessage === null
+                            ? 'sr-only'
+                            : 'rounded-lg border border-aq-success/40 bg-aq-success/5 px-3 py-2 text-sm text-surface-700 dark:text-surface-200'
+                    }
+                >
+                    {syncMessage}
+                </p>
 
                 {syncError !== null && (
                     <p
@@ -592,6 +597,9 @@ export default function AvailabilityIndex() {
                                                                   setRestoreError(null);
                                                                   invalidateCalendar();
                                                               },
+                                                              ...writeFailureHandlers(
+                                                                  setRestoreError,
+                                                              ),
                                                               onError: (nextErrors) => {
                                                                   setRestoreError(
                                                                       nextErrors.date ??

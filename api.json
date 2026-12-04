@@ -3777,16 +3777,37 @@
         "/contact-supports": {
             "post": {
                 "operationId": "contact-supports.store",
-                "summary": "Accept a public contact message. Fetch the challenge first: a request\nwithout the hidden fields gets 422; a filled or tampered trap gets the\nsame 201 receipt as success without creating a record",
+                "description": "Fetch the challenge when the form loads, not when it is submitted: a post\nmade within about one second of issuing it is treated as spam. A request\nwithout the hidden fields gets 422; a filled, early or tampered trap gets\nthe same 201 receipt as success without creating a record.",
+                "summary": "Accept a public contact message",
                 "tags": [
                     "ContactSupport"
                 ],
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/StoreContactSupportRequest"
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/StoreContactSupportRequest"
+                                    },
+                                    {
+                                        "type": "object",
+                                        "properties": {
+                                            "my_name": {
+                                                "type": "string",
+                                                "description": "Hidden trap field. Use `name_field_name` from the challenge as the key and leave it empty."
+                                            },
+                                            "valid_from": {
+                                                "type": "string",
+                                                "description": "The `encrypted_valid_from` value from the challenge."
+                                            }
+                                        },
+                                        "required": [
+                                            "my_name",
+                                            "valid_from"
+                                        ]
+                                    }
+                                ]
                             }
                         }
                     }
@@ -3823,6 +3844,24 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "description": "The contact intake is switched off.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
                     }
                 },
                 "security": []
@@ -3831,7 +3870,8 @@
         "/contact-supports/honeypot": {
             "get": {
                 "operationId": "contact-supports.honeypot",
-                "summary": "Issue the hidden anti-spam fields. Call this before POSTing the contact\nform and send `name_field_name` (empty) plus `valid_from_field_name`\n(the `encrypted_valid_from` value) with the message",
+                "description": "Call this when the form loads and send `name_field_name` (empty) plus\n`valid_from_field_name` (the `encrypted_valid_from` value) with the\nmessage.",
+                "summary": "Issue the hidden anti-spam fields",
                 "tags": [
                     "ContactSupport"
                 ],
@@ -3856,6 +3896,24 @@
                                         "message": {
                                             "type": "string",
                                             "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The contact intake is switched off.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
                                         }
                                     },
                                     "required": [
@@ -11116,7 +11174,7 @@
             },
             "StoreContactSupportRequest": {
                 "type": "object",
-                "description": "Public contact form. Delivery metadata (uuid, readed, is_spam, spam_score,\nspam_reasons) is never accepted from the client; the model's fillable\nallowlist is the second line of defence. The honeypot fields are\nintentionally absent from `rules()`: SpamProtection reads the whole request\nand a submitted trap must stay out of `validated()`.",
+                "description": "Public contact form. Delivery metadata (uuid, readed, is_spam, spam_score,\nspam_reasons) is never accepted from the client. The form must also send the\nhoneypot fields issued by GET /contact-supports/honeypot.",
                 "properties": {
                     "first_name": {
                         "type": "string",
@@ -11133,7 +11191,8 @@
                     },
                     "phone": {
                         "type": "string",
-                        "pattern": "^\\+?[0-9\\s().-]{7,20}$",
+                        "description": "At least seven digits. Ten-digit US numbers are stored as +1XXXXXXXXXX.",
+                        "pattern": "^(?=(?:\\D*\\d){7})\\+?[0-9\\s().-]{7,20}$",
                         "maxLength": 20
                     },
                     "subject": {

@@ -1,23 +1,18 @@
 /**
- * HeaderInbox — notifications / messages indicator in header.
- *
- * The bell and the envelope share one panel recipe (Base UI Popover): same
- * shell, same empty state. The list is data-driven and defaults to empty: this
- * app has no notifications or messages table yet, so the panel shows an honest
- * empty state rather than a fabricated unread count. When a backend starts
- * passing `items`, the badge and rows appear with no layout change.
+ * One header popover: a badge, the latest records and a link to the full list.
+ * The bell and the inbox share this recipe (Base UI Popover).
  */
 import { useId, useState } from 'react';
-import { Bell, Mail } from 'lucide-react';
+import { Bell, Inbox } from 'lucide-react';
 import { Link } from '@inertiajs/react';
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@/Components/ui/popover';
 import { cn } from '@/lib/utils';
 
-interface InboxItem {
+export interface InboxItem {
     id: string;
     title: string;
     body?: string;
-    /** Pre-formatted relative time, e.g. "2 min ago". */
+    /** Pre-formatted time. */
     time: string;
     /** In-app destination; omit for a non-navigable entry. */
     href?: string;
@@ -25,32 +20,35 @@ interface InboxItem {
 }
 
 interface HeaderInboxProps {
-    kind: 'notifications' | 'messages';
+    kind: 'leads' | 'contacts';
     items?: readonly InboxItem[];
+    /** The total waiting, which can exceed the items listed. */
+    count?: number;
+    footer?: { label: string; href: string };
 }
 
-export default function HeaderInbox({ kind, items = [] }: HeaderInboxProps) {
+const COPY = {
+    leads: {
+        label: 'New leads',
+        icon: Bell,
+        countWord: 'new',
+        emptyTitle: 'No new leads',
+        emptyBody: 'Leads still in the New stage appear here.',
+    },
+    contacts: {
+        label: 'Contact inbox',
+        icon: Inbox,
+        countWord: 'unread',
+        emptyTitle: 'No unread messages',
+        emptyBody: 'Messages from the website contact form appear here.',
+    },
+} as const;
+
+export default function HeaderInbox({ kind, items = [], count = 0, footer }: HeaderInboxProps) {
     const [open, setOpen] = useState(false);
     const triggerId = useId();
-
-    const copy =
-        kind === 'notifications'
-            ? {
-                  label: 'Notifications',
-                  icon: Bell,
-                  emptyTitle: "You're all caught up",
-                  emptyBody: 'Pipeline alerts, mentions and task reminders will land here.',
-              }
-            : {
-                  label: 'Messages',
-                  icon: Mail,
-                  emptyTitle: 'No messages yet',
-                  emptyBody: 'Client replies and teammate threads will land here.',
-              };
-
+    const copy = COPY[kind];
     const Icon = copy.icon;
-    const unread = items.filter((item) => item.unread).length;
-    const badge = unread > 9 ? '9+' : String(unread);
 
     return (
         <Popover open={open} onOpenChange={(next) => setOpen(next)} triggerId={triggerId}>
@@ -58,15 +56,15 @@ export default function HeaderInbox({ kind, items = [] }: HeaderInboxProps) {
                 id={triggerId}
                 type="button"
                 className="relative grid size-9 place-items-center rounded-lg text-surface-600 transition-colors duration-150 hover:bg-surface-100 hover:text-surface-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none dark:text-surface-300 dark:hover:bg-surface-800 dark:hover:text-surface-0"
-                aria-label={unread > 0 ? `${copy.label}, ${unread} unread` : copy.label}
+                aria-label={count > 0 ? `${copy.label}, ${count} ${copy.countWord}` : copy.label}
             >
                 <Icon className="size-4" aria-hidden="true" />
-                {unread > 0 && (
+                {count > 0 && (
                     <span
-                        className="absolute top-0.5 right-0.5 grid size-5 place-items-center rounded-full bg-aq-accent text-xs font-semibold text-aq-void"
+                        className="absolute top-0.5 right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-aq-accent px-0.5 text-xs font-semibold text-aq-void"
                         aria-hidden="true"
                     >
-                        {badge}
+                        {count > 9 ? '9+' : count}
                     </span>
                 )}
             </PopoverTrigger>
@@ -80,9 +78,9 @@ export default function HeaderInbox({ kind, items = [] }: HeaderInboxProps) {
                     <PopoverTitle className="text-sm font-semibold text-surface-900 dark:text-surface-0">
                         {copy.label}
                     </PopoverTitle>
-                    {items.length > 0 && (
+                    {count > 0 && (
                         <span className="text-xs text-surface-500 dark:text-surface-300">
-                            {items.length}
+                            {count}
                         </span>
                     )}
                 </div>
@@ -157,6 +155,17 @@ export default function HeaderInbox({ kind, items = [] }: HeaderInboxProps) {
                         <p className="mt-1 text-xs leading-relaxed text-surface-500 dark:text-surface-300">
                             {copy.emptyBody}
                         </p>
+                    </div>
+                )}
+                {footer && (
+                    <div className="border-t border-aq-content-line p-2">
+                        <Link
+                            href={footer.href}
+                            onClick={() => setOpen(false)}
+                            className="block rounded-lg px-2 py-2 text-center text-sm font-medium text-surface-900 transition-colors duration-150 hover:bg-surface-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none dark:text-surface-0 dark:hover:bg-surface-800"
+                        >
+                            {footer.label}
+                        </Link>
                     </div>
                 )}
             </PopoverContent>

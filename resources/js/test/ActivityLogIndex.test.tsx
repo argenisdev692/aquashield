@@ -45,6 +45,9 @@ vi.mock('@inertiajs/react', () => ({
     useHttp: () => ({ processing: false, post: () => Promise.resolve() }),
 }));
 
+vi.mock('@/Modules/Shell/hooks/useHeaderFeed', () => ({
+    useHeaderFeed: () => ({ allowed: false, count: 0, latest: [] }),
+}));
 vi.mock('@/lib/visits', () => ({ useVisitPending: () => false }));
 vi.mock('@/lib/auth', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@/lib/auth')>()),

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support;
 
 use Illuminate\Support\Str;
+use Shared\Application\Rules\PersonName;
 
 /**
  * Canonical normalisation for user profile input.
@@ -45,6 +46,11 @@ final class UserProfileInput
             }
 
             $value = trim((string) $input[$key]);
+
+            if ($key === 'first_name' || $key === 'last_name') {
+                $value = PersonName::normalize($value);
+            }
+
             $input[$key] = $value === '' ? null : $value;
         }
 

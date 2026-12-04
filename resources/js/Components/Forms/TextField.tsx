@@ -13,6 +13,8 @@ interface TextFieldProps {
     value: string;
     onChange: (value: string) => void;
     onBlur?: () => void;
+    /** Shapes the text as it is typed; the caret stays where the user is editing. */
+    format?: (value: string) => string;
     error?: string;
     hint?: string;
     required?: boolean;
@@ -41,6 +43,7 @@ export default function TextField({
     value,
     onChange,
     onBlur,
+    format,
     error,
     hint,
     required = false,
@@ -68,7 +71,24 @@ export default function TextField({
                     name={name}
                     type={type}
                     value={value}
-                    onChange={(e) => onChange(e.target.value)}
+                    onChange={(e) => {
+                        const input = e.currentTarget;
+                        const typed = input.value;
+                        const next = format ? format(typed) : typed;
+
+                        if (next !== typed) {
+                            const caret = input.selectionStart;
+                            input.value = next;
+
+                            // Rewriting the value sends the caret to the end: put it back.
+                            if (caret !== null) {
+                                const at = Math.max(0, caret - (typed.length - next.length));
+                                input.setSelectionRange(at, at);
+                            }
+                        }
+
+                        onChange(next);
+                    }}
                     onBlur={onBlur}
                     autoComplete={autocomplete}
                     placeholder={placeholder}

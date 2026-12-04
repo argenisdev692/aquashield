@@ -7,6 +7,7 @@ use Modules\LeadAppointment\Http\Controllers\AppointmentController;
 use Modules\LeadAppointment\Http\Controllers\AvailabilityPageController;
 use Modules\LeadAppointment\Http\Controllers\DashboardController;
 use Modules\LeadAppointment\Http\Controllers\LeadController;
+use Modules\LeadAppointment\Http\Controllers\NewLeadSummaryController;
 use Shared\Domain\Enums\Permission;
 
 /*
@@ -31,6 +32,10 @@ Route::middleware('web')->group(function (): void {
         Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
         Route::prefix('leads')->name('leads.')->group(function (): void {
+            // Polled by the header bell, so it has its own rate budget.
+            Route::get('/new-summary', NewLeadSummaryController::class)
+                ->middleware(['throttle:30,1,lead-new-summary', 'permission:'.Permission::ViewAnyLead->value])
+                ->name('new-summary');
             Route::get('/board', [LeadController::class, 'board'])
                 ->middleware('permission:'.Permission::ViewAnyLead->value)->name('board');
             Route::get('/create', [LeadController::class, 'create'])

@@ -202,7 +202,7 @@ export default function SceneCard({
         <Card>
             <CardHeader className="gap-3">
                 <div className="flex flex-wrap items-start justify-between gap-2">
-                    <CardTitle className="text-base">
+                    <CardTitle as="h3" className="text-base">
                         Scene {scene.sceneNumber}
                         <span className="ml-2 text-xs font-normal text-surface-500 dark:text-surface-300">
                             {scene.startTime}s–{scene.endTime}s · {scene.duration}s

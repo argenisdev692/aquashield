@@ -7,7 +7,6 @@ namespace Shared\Infrastructure\Research;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
-use Shared\Infrastructure\Http\ConnectionRetry;
 use Shared\Infrastructure\Resilience\CircuitBreaker\CircuitBreakerInterface;
 use Throwable;
 use Uri\Rfc3986\Uri;
@@ -47,7 +46,7 @@ final readonly class FirecrawlScrapeAdapter implements FirecrawlClientInterface
 
                 $response = Http::withToken($apiKey)
                     ->timeout((int) config('services.firecrawl.timeout', 30))
-                    ->retry(ConnectionRetry::ATTEMPTS, 500, ConnectionRetry::neverSent(...), throw: false)
+                    ->retry(1, 500)
                     ->post(rtrim((string) config('services.firecrawl.base_url'), '/').'/scrape', $payload);
 
                 if ($response->failed()) {

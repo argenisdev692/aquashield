@@ -2,6 +2,7 @@
  * Leads/Show — the lead file: identity, property, insurance, inspection,
  * activity timeline and the audited stage control.
  */
+import { writeFailureHandlers } from '@/lib/inertia-errors';
 import { useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ArrowLeft, Pencil, Phone, RotateCcw, Trash2 } from 'lucide-react';
@@ -70,6 +71,7 @@ export default function LeadsShow({
     const [deleteOpen, setDeleteOpen] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const [actionError, setActionError] = useState<string | null>(null);
+    const [deleteError, setDeleteError] = useState<string | null>(null);
     const [stageError, setStageError] = useState<string | null>(null);
     const [stage, setStage] = useState<string | null>(null);
     const [stagePending, setStagePending] = useState(false);
@@ -103,6 +105,7 @@ export default function LeadsShow({
                     invalidateLeadAppointment();
                     setStage(null);
                 },
+                ...writeFailureHandlers(setStageError),
                 onError: (errors) => {
                     setStageError(errors.status ?? 'That stage change is not allowed.');
                 },
@@ -127,6 +130,7 @@ export default function LeadsShow({
             {
                 preserveScroll: true,
                 onSuccess: invalidateLeadAppointment,
+                ...writeFailureHandlers(setActionError),
                 onError: (errors) => {
                     setActionError(errors.lead ?? 'The lead could not be restored. Try again.');
                 },
@@ -137,7 +141,7 @@ export default function LeadsShow({
 
     const destroy = (): void => {
         setDeleting(true);
-        setActionError(null);
+        setDeleteError(null);
 
         router.delete(`/leads/${lead.uuid}`, {
             preserveScroll: true,
@@ -145,16 +149,14 @@ export default function LeadsShow({
                 invalidateLeadAppointment();
                 setDeleteOpen(false);
             },
-            onError: (errors) => {
-                setActionError(errors.lead ?? 'The lead could not be deleted. Try again.');
-            },
+            ...writeFailureHandlers(setDeleteError, 'The lead could not be deleted. Try again.'),
             onFinish: () => setDeleting(false),
         });
     };
 
     return (
         <AppLayout title={lead.full_name}>
-            <Head title={lead.full_name} />
+            <Head title={`${lead.full_name} · Lead`} />
 
             <div className="flex flex-col gap-6">
                 {actionError !== null && (
@@ -537,7 +539,7 @@ export default function LeadsShow({
                     setDeleteOpen(open);
 
                     if (open) {
-                        setActionError(null);
+                        setDeleteError(null);
                     }
                 }}
             >
@@ -549,6 +551,11 @@ export default function LeadsShow({
                             list filters; the name and contact details stay in the audit trail.
                         </DialogDescription>
                     </DialogHeader>
+                    {deleteError !== null && (
+                        <p role="alert" className="text-sm font-medium text-aq-danger-strong">
+                            {deleteError}
+                        </p>
+                    )}
                     <DialogFooter>
                         <Button
                             variant="outline"

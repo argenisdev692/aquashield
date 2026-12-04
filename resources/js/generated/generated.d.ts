@@ -698,17 +698,65 @@ declare namespace Modules {
     }
     namespace ContactSupport {
         namespace Data {
+            export type ContactSupportCollectionData = {
+                data: Modules.ContactSupport.Data.ContactSupportData[];
+                current_page: number;
+                per_page: number;
+                total: number;
+            };
+            export type ContactSupportData = {
+                uuid: string;
+                full_name: string;
+                email: string;
+                subject: string;
+                is_read: boolean;
+                created_at: string | null;
+                deleted_at: string | null;
+            };
+            export type ContactSupportDetailData = {
+                uuid: string;
+                full_name: string;
+                email: string;
+                phone: string;
+                subject: string;
+                message: string;
+                is_read: boolean;
+                sms_consent: boolean;
+                sms_consent_at: string | null;
+                sms_consent_source: string | null;
+                consent_text_version: string | null;
+                created_at: string | null;
+                deleted_at: string | null;
+            };
+            export type ContactSupportFilterData = {
+                search: string | null;
+                status: string | null;
+                trashed: boolean;
+                sort: string;
+                page: number;
+                perPage: number;
+            };
+            export type ContactSupportPreviewData = {
+                uuid: string;
+                full_name: string;
+                subject: string;
+                created_at: string | null;
+            };
             export type ContactSupportReceiptData = {
-                reference: string;
-                status: string;
+                readonly reference: string;
+                readonly status: string;
+            };
+            export type ContactSupportUnreadData = {
+                count: number;
+                latest: Modules.ContactSupport.Data.ContactSupportPreviewData[];
             };
             export type HoneypotData = {
-                enabled: boolean;
-                name_field_name: string;
-                unrandomized_name_field_name: string;
-                valid_from_field_name: string;
-                encrypted_valid_from: string;
-                with_csp: boolean;
+                readonly enabled: boolean;
+                readonly name_field_name: string;
+                readonly unrandomized_name_field_name: string;
+                readonly valid_from_field_name: string;
+                readonly encrypted_valid_from: string;
+                readonly with_csp: boolean;
             };
         }
     }
@@ -1068,6 +1116,15 @@ declare namespace Modules {
                     formId: string | null;
                     pageId: string | null;
                     fieldData: Record<string, string>;
+                };
+                export type NewLeadPreviewData = {
+                    uuid: string;
+                    full_name: string;
+                    created_at: string | null;
+                };
+                export type NewLeadSummaryData = {
+                    count: number;
+                    latest: Modules.LeadAppointment.Application.Dtos.NewLeadPreviewData[];
                 };
                 export type RescheduleAppointmentData = {
                     startsAt: string;
@@ -1879,6 +1936,13 @@ declare namespace Shared {
             export type BulkUuidsData = {
                 uuids: string[];
             };
+            export type ClientErrorReportData = {
+                kind: Shared.Domain.Enums.ClientErrorKind;
+                name: string;
+                path: string;
+                info: string | null;
+                source: string | null;
+            };
             export type CookieConsentData = {
                 readonly message: string;
                 readonly acceptLabel: string;
@@ -1899,6 +1963,8 @@ declare namespace Shared {
     namespace Domain {
         namespace Enums {
             export type BillingUnit = 'UNIT' | 'HOUR' | 'SESSION' | 'DAY' | 'MONTH';
+            export type ClientErrorKind =
+                'render' | 'script' | 'promise' | 'chunk' | 'query' | 'network';
             export type Currency = 'EUR' | 'USD' | 'GBP';
             export type Permission =
                 | 'VIEW_ANY_USER'
@@ -1925,6 +1991,13 @@ declare namespace Shared {
                 | 'VIEW_ANY_ACTIVITY_LOGS'
                 | 'VIEW_ACTIVITY_LOGS'
                 | 'EXPORT_ACTIVITY_LOGS'
+                | 'VIEW_ANY_CONTACT_SUPPORT'
+                | 'VIEW_CONTACT_SUPPORT'
+                | 'UPDATE_CONTACT_SUPPORT'
+                | 'DELETE_CONTACT_SUPPORT'
+                | 'RESTORE_CONTACT_SUPPORT'
+                | 'BULK_DELETE_CONTACT_SUPPORT'
+                | 'BULK_RESTORE_CONTACT_SUPPORT'
                 | 'VIEW_ANY_BLOG_CATEGORY'
                 | 'VIEW_BLOG_CATEGORY'
                 | 'CREATE_BLOG_CATEGORY'

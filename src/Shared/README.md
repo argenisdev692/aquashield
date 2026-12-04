@@ -10,7 +10,7 @@ Full rules → `.opencode/skills/backend-php/SKILL-ARCHITECTURE.md` §5.
 
 | Folder            | Holds                                                                                                                 |
 | ----------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `Domain/`         | Ports (`StoragePort`, `ExportPort`, `AuditPort`, …), shared exceptions, transversal enums (`Currency`, `BillingUnit`) |
+| `Domain/`         | Ports (`StoragePort`, `ExportPort`, `AuditPort`, …), exceptions, enums (`Currency`), pure rules (`UsPhoneNormalizer`) |
 | `Application/`    | Reusable DTOs (`BulkUuidsData`, `*FilterData`), shared queries                                                        |
 | `Infrastructure/` | Adapters: AI, Mail, Storage (R2), Export, Speech, Research, Resilience, `Http/Middleware`, `Console`, `OpenApi`       |
 | `Providers/`      | `SharedServiceProvider` — the ONLY place Shared ports bind                                                            |

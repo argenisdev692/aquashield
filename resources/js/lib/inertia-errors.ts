@@ -1,3 +1,5 @@
+import { reportClientError } from '@/lib/client-log';
+
 /**
  * Copy for an Inertia write that failed outside the validation path.
  *
@@ -35,3 +37,29 @@ export function httpErrorCopy(status: number): string {
                 : 'The action could not be completed. Try again.';
     }
 }
+
+/**
+ * Spread into an Inertia write so every way it can fail is reported in place:
+ * a 422 bag, an HTTP failure or a dropped network.
+ */
+export const writeFailureHandlers = (
+    report: (message: string) => void,
+    fallback = 'The action could not be completed. Try again.',
+) => ({
+    onError: (errors: Record<string, string>): void => {
+        report(Object.values(errors)[0] ?? fallback);
+    },
+    onHttpException: (response: { status: number }): false => {
+        report(httpErrorCopy(response.status));
+
+        return false;
+    },
+    onNetworkError: (error?: Error): false => {
+        // A handled write never reaches the global `networkError` event, so it
+        // is logged here.
+        reportClientError('network', error, 'visit write');
+        report(NETWORK_ERROR_COPY);
+
+        return false;
+    },
+});

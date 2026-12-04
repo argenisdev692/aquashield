@@ -9,8 +9,8 @@
  * `<ul>` of links (WAI-ARIA disclosure-navigation). Sections are folded by
  * default: the one that owns the current route opens, and a section the user
  * leaves open stays open across visits (`useSidebarSections`, persisted).
- * A single-destination group (Account) keeps a plain heading — an arrow that
- * hides one row is noise.
+ * A single-destination group keeps a plain heading — an arrow that hides one row
+ * is noise.
  *
  * Active state is never colour-only: a 2px accent bar, a tinted row and
  * `aria-current="page"` all fire together, and the row keeps its shape when the
@@ -28,6 +28,7 @@ import {
 } from '@/lib/navigation';
 import { useSidebarSections } from '@/lib/theme';
 import { cn } from '@/lib/utils';
+import NavCountBadge from '@/Components/NavCountBadge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/Components/ui/tooltip';
 
 interface SidebarNavProps {
@@ -39,6 +40,8 @@ interface SidebarNavProps {
     collapsed?: boolean;
     /** Drawer-only: close the mobile sheet after a destination is picked. */
     onNavigate?: () => void;
+    /** Unread counts keyed by destination `href`; zero shows nothing. */
+    badges?: Readonly<Record<string, number>>;
 }
 
 const rowClass = (active: boolean, collapsed: boolean): string =>
@@ -55,6 +58,7 @@ export default function SidebarNav({
     currentPath,
     collapsed = false,
     onNavigate,
+    badges = {},
 }: SidebarNavProps) {
     const baseId = useId();
     const { sectionOverrides, setSectionOpen } = useSidebarSections();
@@ -94,6 +98,13 @@ export default function SidebarNav({
                 />
 
                 <span className={collapsed ? 'sr-only' : 'truncate'}>{item.label}</span>
+
+                {(badges[item.href] ?? 0) > 0 && (
+                    <NavCountBadge
+                        count={badges[item.href] ?? 0}
+                        className={collapsed ? 'absolute end-1 top-0.5' : 'ms-auto'}
+                    />
+                )}
             </>
         );
 
@@ -145,6 +156,10 @@ export default function SidebarNav({
                 const collapsible = label !== undefined && group.items.length > 1;
                 const panelId = `${baseId}-section-${groupIndex}`;
                 const hasActiveItem = group.items.some((item) => active(item.href));
+                const unread = group.items.reduce(
+                    (total, item) => total + (badges[item.href] ?? 0),
+                    0,
+                );
 
                 /*
                  * Folded by default: a group opens while it owns the current
@@ -172,6 +187,11 @@ export default function SidebarNav({
                                     className="mb-0.5 flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-xs font-semibold tracking-wider text-surface-600 uppercase transition-colors duration-150 hover:bg-surface-100 hover:text-surface-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none dark:text-surface-300 dark:hover:bg-surface-800 dark:hover:text-surface-0"
                                 >
                                     <span>{label}</span>
+
+                                    {/* A folded section must not hide that something is waiting. */}
+                                    {!isOpen && unread > 0 && (
+                                        <NavCountBadge count={unread} className="ms-auto" />
+                                    )}
 
                                     {/*
                                      * Down when open, right when folded. The

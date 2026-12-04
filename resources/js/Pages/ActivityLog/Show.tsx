@@ -30,7 +30,7 @@ export default function ActivityLogShow() {
 
     return (
         <AppLayout title="Activity entry">
-            <Head title={`Activity: ${activity.event}`} />
+            <Head title={`${activity.event} · Activity log`} />
 
             <nav aria-label="Breadcrumb" className="mb-4">
                 <ol className="flex flex-wrap items-center gap-1.5 text-sm text-surface-600 dark:text-surface-300">

@@ -87,14 +87,18 @@ export default function CompanyHeader({ company, assets, canUpdate }: CompanyHea
                                     aria-hidden="true"
                                 />
                                 <dd className="min-w-0 truncate">
-                                    <a
-                                        href={company.website}
-                                        target="_blank"
-                                        rel="noreferrer noopener"
-                                        className="text-surface-700 underline-offset-2 transition-colors duration-150 hover:text-aq-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-accent motion-reduce:transition-none dark:text-surface-200"
-                                    >
-                                        {company.website}
-                                    </a>
+                                    {/^https?:\/\//i.test(company.website) ? (
+                                        <a
+                                            href={company.website}
+                                            target="_blank"
+                                            rel="noreferrer noopener"
+                                            className="text-surface-700 underline-offset-2 transition-colors duration-150 hover:text-aq-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-accent motion-reduce:transition-none dark:text-surface-200"
+                                        >
+                                            {company.website}
+                                        </a>
+                                    ) : (
+                                        company.website
+                                    )}
                                 </dd>
                             </div>
                         )}

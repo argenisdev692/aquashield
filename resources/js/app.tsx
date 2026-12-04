@@ -5,6 +5,7 @@ import type { ComponentType } from 'react';
 import ConnectionNotice from '@/Components/ConnectionNotice';
 import ErrorBoundary from '@/Components/ErrorBoundary';
 import RouteAnnouncer from '@/Components/RouteAnnouncer';
+import Toaster from '@/Components/Toaster';
 import { Button } from '@/Components/ui/button';
 import { installClientErrorReporting } from '@/lib/client-log';
 import { getCspNonce } from '@/lib/csp';
@@ -91,6 +92,7 @@ createInertiaApp({
             <QueryClientProvider client={queryClient}>
                 <ConnectionNotice />
                 <RouteAnnouncer />
+                <Toaster />
                 <ErrorBoundary fallback={({ reset }) => <AppErrorFallback reset={reset} />}>
                     <App {...props} />
                 </ErrorBoundary>

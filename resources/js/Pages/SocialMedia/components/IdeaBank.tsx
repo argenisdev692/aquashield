@@ -51,6 +51,8 @@ export default function IdeaBank({
     onDirtyChange,
 }: IdeaBankProps) {
     const [manualOpen, setManualOpen] = useState(false);
+    // A new key per opening: no field, error or attempt survives the last one.
+    const [manualSession, setManualSession] = useState(0);
     const [pendingDelete, setPendingDelete] = useState<Idea | null>(null);
     const [pendingEdit, setPendingEdit] = useState<Idea | null>(null);
     const [deleting, setDeleting] = useState(false);
@@ -106,7 +108,10 @@ export default function IdeaBank({
                             type="button"
                             size="sm"
                             variant="outline"
-                            onClick={() => setManualOpen(true)}
+                            onClick={() => {
+                                setManualSession((session) => session + 1);
+                                setManualOpen(true);
+                            }}
                         >
                             <Plus className="size-3.5" aria-hidden="true" />
                             Add manually
@@ -246,6 +251,7 @@ export default function IdeaBank({
 
             {canCreate ? (
                 <ManualIdeaSheet
+                    key={manualSession}
                     open={manualOpen}
                     onClose={() => setManualOpen(false)}
                     onDirtyChange={onDirtyChange}

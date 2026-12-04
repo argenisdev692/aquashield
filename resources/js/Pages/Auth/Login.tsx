@@ -22,7 +22,7 @@
  */
 import { useEffect, useId, useRef, useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { useZodForm } from '@/lib/forms';
+import { useFocusFirstInvalid, useZodForm } from '@/lib/forms';
 import { ArrowLeft, ChevronDown, ChevronRight, KeyRound, Mail, ShieldCheck } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -31,7 +31,7 @@ import OtpField from '@/Components/Forms/OtpField';
 import PasswordField from '@/Components/Forms/PasswordField';
 import CheckboxField from '@/Components/Forms/CheckboxField';
 import AppButton from '@/Components/Forms/AppButton';
-import FormErrorSummary from '@/Components/Forms/FormErrorSummary';
+import FormAlert from '@/Components/Forms/FormAlert';
 import AuthLayout from '@/Layouts/AuthLayout';
 import { useEmailCodeLogin } from '@/Modules/Auth/hooks/useEmailCodeLogin';
 import { usePasskeyLogin } from '@/Modules/Auth/hooks/usePasskeyLogin';
@@ -57,13 +57,6 @@ interface LoginPageProps {
     status?: string | null;
     demoCredentials?: DemoCredentials | null;
 }
-
-const fieldLabels = {
-    email: 'Email',
-    password: 'Password',
-    remember: 'Remember me',
-    code: 'Sign-in code',
-};
 
 const linkClass =
     'rounded-sm text-sm font-medium text-aq-accent transition-colors hover:text-aq-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-accent motion-reduce:transition-none';
@@ -231,6 +224,10 @@ export default function Login() {
         initial: { email: demoCredentials?.email ?? '', code: '' },
         schema: authenticatorSchema,
     });
+    useFocusFirstInvalid(loginSubmitAttempts, loginErrors);
+    useFocusFirstInvalid(emailCodeSubmitAttempts, emailCodeErrors);
+    useFocusFirstInvalid(codeSubmitAttempts, codeErrors);
+    useFocusFirstInvalid(authenticatorSubmitAttempts, authenticatorErrors);
 
     /* Passkey transport — the WebAuthn ceremony lives in the module hook. */
     const passkey = usePasskeyLogin();
@@ -450,11 +447,8 @@ export default function Login() {
                         className="flex flex-col gap-4"
                         noValidate
                     >
-                        <FormErrorSummary
-                            errors={loginErrors}
-                            labels={fieldLabels}
-                            submitAttempts={loginSubmitAttempts}
-                        />
+                        {/* Refused credentials are about the attempt, not about the email field. */}
+                        <FormAlert message={loginForm.errors.email} />
 
                         <TextField
                             label="Email"
@@ -463,7 +457,7 @@ export default function Login() {
                             value={email}
                             onChange={updateEmail}
                             onBlur={() => touchLogin('email')}
-                            error={loginErrors.email}
+                            error={loginForm.errors.email ? undefined : loginErrors.email}
                             // Both tokens, not just `webauthn`: adding only the
                             // passkey token would hide this field from password
                             // managers. Chrome's guidance is the space-separated
@@ -597,12 +591,6 @@ export default function Login() {
                         className="flex flex-col gap-4"
                         noValidate
                     >
-                        <FormErrorSummary
-                            errors={emailCodeErrors}
-                            labels={fieldLabels}
-                            submitAttempts={emailCodeSubmitAttempts}
-                        />
-
                         {emailCodeError ? (
                             <p role="alert" className="text-sm font-medium text-aq-danger-strong">
                                 {emailCodeError}
@@ -652,12 +640,6 @@ export default function Login() {
                             </p>
                         ) : null}
 
-                        <FormErrorSummary
-                            errors={codeErrors}
-                            labels={fieldLabels}
-                            submitAttempts={codeSubmitAttempts}
-                        />
-
                         <OtpField
                             label="Sign-in code"
                             name="code"
@@ -695,11 +677,7 @@ export default function Login() {
                         className="flex flex-col gap-4"
                         noValidate
                     >
-                        <FormErrorSummary
-                            errors={authenticatorErrors}
-                            labels={fieldLabels}
-                            submitAttempts={authenticatorSubmitAttempts}
-                        />
+                        <FormAlert message={authenticatorForm.errors.email} />
 
                         <TextField
                             label="Email"
@@ -708,7 +686,11 @@ export default function Login() {
                             value={email}
                             onChange={updateEmail}
                             onBlur={() => touchAuthenticator('email')}
-                            error={authenticatorErrors.email}
+                            error={
+                                authenticatorForm.errors.email
+                                    ? undefined
+                                    : authenticatorErrors.email
+                            }
                             autocomplete="username"
                             required
                             autoFocus

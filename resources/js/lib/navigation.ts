@@ -7,9 +7,7 @@
  * adding a module means adding its route here and nothing else.
  *
  * `anchor` entries are same-page targets, not Inertia visits. They only make
- * sense while the dashboard is mounted, which is why `dashboardGroups` gates
- * them on the current path instead of shipping a link that would do nothing on
- * the auth screens.
+ * sense while the dashboard is mounted, so whoever offers them checks the path.
  */
 import type { LucideIcon } from 'lucide-react';
 import {
@@ -21,6 +19,7 @@ import {
     FileText,
     Film,
     History,
+    Inbox,
     KanbanSquare,
     LayoutDashboard,
     LockKeyhole,
@@ -32,6 +31,7 @@ import {
 } from 'lucide-react';
 
 export const DASHBOARD_PATH = '/dashboard';
+export const CONTACT_INBOX_PATH = '/contact-supports';
 
 /**
  * The rail's information architecture. Every destination declares its section
@@ -82,6 +82,14 @@ export const PRIMARY_NAV: readonly NavItem[] = [
         keywords: 'leads pipeline kanban board prospects meta ads inspections crud contacts',
         section: 'workspace',
         permission: 'VIEW_ANY_LEAD',
+    },
+    {
+        label: 'Contact inbox',
+        href: CONTACT_INBOX_PATH,
+        icon: Inbox,
+        keywords: 'contact support messages inbox website form enquiries unread',
+        section: 'workspace',
+        permission: 'VIEW_ANY_CONTACT_SUPPORT',
     },
     {
         label: 'Appointments',
@@ -188,9 +196,9 @@ export const PRIMARY_NAV: readonly NavItem[] = [
 ];
 
 /**
- * The account destination. It is a normal rail row, but it belongs at the foot
- * of the list with the other account utilities rather than between the daily
- * work destinations. No permission: every signed-in user owns their account.
+ * The account destination. It is not a rail row: the avatar block at the foot of
+ * the rail opens it, and the command palette lists it. No permission: every
+ * signed-in user owns their account.
  */
 export const SETTINGS_NAV: NavItem = {
     label: 'Settings',
@@ -199,12 +207,6 @@ export const SETTINGS_NAV: NavItem = {
     keywords: 'settings profile account security password passkey two-factor preferences',
     section: 'account',
 };
-
-/**
- * The account utility group. It closes the list on every screen, so Settings
- * never lands between two work destinations and never changes position.
- */
-const ACCOUNT_NAV: NavGroup = { label: 'Account', items: [SETTINGS_NAV] };
 
 /**
  * The rail's section order. Labels are rendered uppercase by the row component,
@@ -285,17 +287,6 @@ export const groupedPrimaryNav = (
         items: visible.filter((item) => item.section === key),
     })).filter((group) => group.items.length > 0);
 };
-
-/**
- * Rail groups for every screen: the permission-filtered work sections and the
- * account group last. The dashboard's "On this page" documentation links are
- * not repeated here — its own segmented view selector owns that job now.
- */
-export const dashboardGroups = (
-    _currentPath: string,
-    permissions: readonly string[],
-    capabilities: NavCapabilities = { manageStaff: false, manageAccess: false },
-): readonly NavGroup[] => [...groupedPrimaryNav(permissions, capabilities), ACCOUNT_NAV];
 
 /** `/dashboard` and everything beneath it, never a prefix of another path. */
 export const isActivePath = (currentPath: string, href: string): boolean =>

@@ -7,9 +7,8 @@
  * thing that animates, CSS-only.
  *
  * Layout follows the reference sidebar: branding and the collapse control share
- * the top 64px row, destinations own the scrollable middle — Settings included,
- * as the last destination — and the account block closes the rail. The account
- * lives in the rail footer, so the header never repeats the identity.
+ * the top 64px row, destinations own the scrollable middle and the account block
+ * closes the rail. Settings opens from that block, so it has no row of its own.
  *
  * Collapsed state follows the hover-reveal rail pattern: the mark is the
  * default face of the expand control, and on hover or keyboard focus it swaps
@@ -26,9 +25,10 @@ import SidebarAccountFooter from '@/Components/SidebarAccountFooter';
 import SidebarNav from '@/Components/SidebarNav';
 import { Sheet, SheetContent, SheetTitle } from '@/Components/ui/sheet';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/Components/ui/tooltip';
-import { dashboardGroups } from '@/lib/navigation';
+import { CONTACT_INBOX_PATH, groupedPrimaryNav } from '@/lib/navigation';
 import { useSidebar } from '@/lib/theme';
 import { cn } from '@/lib/utils';
+import { useUnreadContacts } from '@/Modules/ContactSupport/hooks/useUnreadContacts';
 
 interface AppSidebarProps {
     /** Whether the mobile drawer is open. Owns the header trigger in the shell. */
@@ -109,11 +109,6 @@ function CollapseControl({
     );
 }
 
-/**
- * Settings is a normal rail row, rendered by `SidebarNav` from the navigation
- * model, so it reads as a destination rather than a special footer menu. The
- * footer below it belongs to the account.
- */
 export default function AppSidebar({ open, onOpenChange, currentPath, panelId }: AppSidebarProps) {
     const page = usePage<{
         authPermissions?: string[];
@@ -123,10 +118,13 @@ export default function AppSidebar({ open, onOpenChange, currentPath, panelId }:
     const { collapsed, setCollapsed, isDesktop } = useSidebar();
     const railId = useId();
 
-    const groups = dashboardGroups(currentPath, page.props.authPermissions ?? [], {
+    const groups = groupedPrimaryNav(page.props.authPermissions ?? [], {
         manageStaff: page.props.canManageStaff === true,
         manageAccess: page.props.canManageAccess === true,
     });
+
+    const { count: unreadContacts } = useUnreadContacts();
+    const badges = { [CONTACT_INBOX_PATH]: unreadContacts };
 
     const closeDrawer = (): void => {
         if (!isDesktop) {
@@ -189,6 +187,7 @@ export default function AppSidebar({ open, onOpenChange, currentPath, panelId }:
                         groups={groups}
                         currentPath={currentPath}
                         collapsed={collapsed}
+                        badges={badges}
                         onNavigate={closeDrawer}
                     />
                 </div>
@@ -225,6 +224,7 @@ export default function AppSidebar({ open, onOpenChange, currentPath, panelId }:
                                 groups={groups}
                                 currentPath={currentPath}
                                 collapsed={false}
+                                badges={badges}
                                 onNavigate={closeDrawer}
                             />
                         </div>

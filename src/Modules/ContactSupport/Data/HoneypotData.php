@@ -17,11 +17,11 @@ use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 final class HoneypotData extends Data
 {
     public function __construct(
-        public bool $enabled,
-        public string $nameFieldName,
-        public string $unrandomizedNameFieldName,
-        public string $validFromFieldName,
-        public string $encryptedValidFrom,
-        public bool $withCsp,
+        public readonly bool $enabled,
+        public readonly string $nameFieldName,
+        public readonly string $unrandomizedNameFieldName,
+        public readonly string $validFromFieldName,
+        public readonly string $encryptedValidFrom,
+        public readonly bool $withCsp,
     ) {}
 }

@@ -5,6 +5,7 @@
  * are legal from the current status. Cancel asks for a reason through the form
  * dialog, and delete is confirmed with the shared Base UI dialog.
  */
+import { writeFailureHandlers } from '@/lib/inertia-errors';
 import { useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
@@ -58,6 +59,8 @@ export default function AppointmentsShow() {
     const [cancelOpen, setCancelOpen] = useState(false);
     const [deleteOpen, setDeleteOpen] = useState(false);
     const [acting, setActing] = useState(false);
+    const [actionError, setActionError] = useState<string | null>(null);
+    const [deleteError, setDeleteError] = useState<string | null>(null);
     const invalidateLeadAppointment = useLeadAppointmentInvalidator();
 
     const cancel = useZodForm({
@@ -67,11 +70,13 @@ export default function AppointmentsShow() {
 
     const post = (url: string): void => {
         setActing(true);
+        setActionError(null);
         router.post(
             url,
             {},
             {
                 preserveScroll: true,
+                ...writeFailureHandlers(setActionError),
                 onSuccess: invalidateLeadAppointment,
                 onFinish: () => setActing(false),
             },
@@ -80,11 +85,13 @@ export default function AppointmentsShow() {
 
     const restore = (): void => {
         setActing(true);
+        setActionError(null);
         router.patch(
             `/appointments/${appointment.uuid}/restore`,
             {},
             {
                 preserveScroll: true,
+                ...writeFailureHandlers(setActionError),
                 onSuccess: invalidateLeadAppointment,
                 onFinish: () => setActing(false),
             },
@@ -96,6 +103,15 @@ export default function AppointmentsShow() {
             <Head title={`${appointment.customer_name} · Appointment`} />
 
             <div className="flex flex-col gap-6">
+                {actionError !== null && (
+                    <p
+                        role="alert"
+                        className="rounded-lg border border-aq-danger/40 bg-aq-danger/5 px-3 py-2 text-sm font-medium text-aq-danger-strong"
+                    >
+                        {actionError}
+                    </p>
+                )}
+
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <div className="flex flex-wrap items-center gap-2">
@@ -411,15 +427,26 @@ export default function AppointmentsShow() {
 
             <CrudDialog
                 open={deleteOpen}
-                onOpenChange={setDeleteOpen}
+                onOpenChange={(open) => {
+                    setDeleteError(null);
+                    setDeleteOpen(open);
+                }}
+                loading={acting}
+                error={deleteError}
                 title="Delete this appointment?"
                 description={`${appointment.customer_name} moves to the trash. The record can be restored from the deleted view.`}
                 confirmLabel="Delete appointment"
                 confirmVariant="destructive"
                 onConfirm={() => {
-                    setDeleteOpen(false);
+                    setActing(true);
+                    setDeleteError(null);
                     router.delete(`/appointments/${appointment.uuid}`, {
-                        onSuccess: invalidateLeadAppointment,
+                        ...writeFailureHandlers(setDeleteError),
+                        onSuccess: () => {
+                            setDeleteOpen(false);
+                            invalidateLeadAppointment();
+                        },
+                        onFinish: () => setActing(false),
                     });
                 }}
             >

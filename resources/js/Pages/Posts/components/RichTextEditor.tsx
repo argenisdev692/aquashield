@@ -169,6 +169,15 @@ export default function RichTextEditor({
         editor.setEditable(editable, false);
     }, [editor, editable]);
 
+    // A value set from outside (an applied AI draft) must appear in the editor.
+    useEffect(() => {
+        const current = editor.getText().trim() === '' ? '' : editor.getHTML();
+
+        if (value !== current) {
+            editor.commands.setContent(value, { emitUpdate: false });
+        }
+    }, [editor, value]);
+
     const editorDoc = useEditorState({
         editor,
         selector: ({ editor: currentEditor }) => currentEditor.state.doc,

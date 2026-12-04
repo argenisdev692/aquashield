@@ -43,9 +43,9 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
 
     componentDidCatch(error: Error, info: ErrorInfo): void {
         // The full stack stays in the console and never reaches the DOM; the
-        // server log gets the error name and message only.
+        // server log gets the error class and position only.
         console.error('Unhandled render error', error, info.componentStack);
-        reportClientError({ kind: 'render', message: `${error.name}: ${error.message}` });
+        reportClientError('render', error);
     }
 
     private readonly reset = (): void => {

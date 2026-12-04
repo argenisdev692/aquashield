@@ -10,7 +10,7 @@
 import { router, usePage } from '@inertiajs/react';
 import { useCallback, useRef, useState } from 'react';
 import { httpErrorCopy, NETWORK_ERROR_COPY } from '@/lib/inertia-errors';
-import { useVisitPending, VISIT_TIMEOUT_MS } from '@/lib/visits';
+import { VISIT_TIMEOUT_MS } from '@/lib/visits';
 import {
     buildSocialMediaListParams,
     readSocialMediaListFilters,
@@ -54,11 +54,18 @@ export function useSocialMediaList(): SocialMediaListController {
     const params = paramsFromUrl(url);
     const filters = readSocialMediaListFilters(params);
     const [error, setError] = useState<string | null>(null);
-    const pending = useVisitPending();
+    // Only this list's own visits: the background refresh must not disable the
+    // field the user is typing in.
+    const [pending, setPending] = useState(false);
     const requestId = useRef(0);
+    const latestVisit = useRef(0);
+    const cancelRefresh = useRef<(() => void) | null>(null);
 
     const visit = (next: URLSearchParams): void => {
         const id = ++requestId.current;
+        const visitId = ++latestVisit.current;
+        cancelRefresh.current?.();
+        setPending(true);
         setError(null);
 
         let watchdog: number | null = null;
@@ -108,6 +115,10 @@ export function useSocialMediaList(): SocialMediaListController {
                 if (watchdog !== null) {
                     window.clearTimeout(watchdog);
                 }
+
+                if (latestVisit.current === visitId) {
+                    setPending(false);
+                }
             },
         });
     };
@@ -115,8 +126,12 @@ export function useSocialMediaList(): SocialMediaListController {
     const refresh = useCallback((): void => {
         requestId.current += 1;
         setError(null);
+        cancelRefresh.current?.();
         router.reload({
             only: ['content'],
+            onCancelToken: (token) => {
+                cancelRefresh.current = token.cancel;
+            },
             onHttpException: (response) => {
                 setError(httpErrorCopy(response.status));
 

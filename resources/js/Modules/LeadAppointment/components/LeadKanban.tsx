@@ -15,9 +15,16 @@
  * across the panel and summarises the remaining stages as counted links into
  * the table view, so the pipeline reads at a glance without a sideways scroll.
  */
+import { writeFailureHandlers } from '@/lib/inertia-errors';
 import { useEffect, useState } from 'react';
 import { Link, router } from '@inertiajs/react';
-import { CalendarClock, MapPin, Phone } from 'lucide-react';
+import { CalendarClock, ChevronDown, MapPin, Phone } from 'lucide-react';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/Components/ui/dropdown-menu';
 import { Tag } from '@/Components/ui/tag';
 import { formatWallClockDateTime } from '@/lib/date';
 import { buildTableUrl, type TableFilters } from '@/lib/table';
@@ -47,6 +54,8 @@ interface LeadKanbanProps {
     rangeTo?: string;
     /** Disable writes while the page is committing a period/scope visit. */
     disabled?: boolean;
+    /** A stage write is in flight; a scope visit started now would cancel it. */
+    onMovingChange?: (moving: boolean) => void;
 }
 
 const ageInDays = (value: string | null, now: number): string => {
@@ -110,6 +119,7 @@ export default function LeadKanban({
     rangeFrom = '',
     rangeTo = '',
     disabled = false,
+    onMovingChange,
 }: LeadKanbanProps) {
     const invalidateLeadAppointment = useLeadAppointmentInvalidator();
     const [now, setNow] = useState(() => Date.now());
@@ -136,6 +146,7 @@ export default function LeadKanban({
 
         setError(null);
         setMovingUuid(card.uuid);
+        onMovingChange?.(true);
 
         router.post(
             `/leads/${card.uuid}/status`,
@@ -144,11 +155,10 @@ export default function LeadKanban({
                 preserveScroll: true,
                 preserveState: true,
                 onSuccess: invalidateLeadAppointment,
-                onError: (nextErrors) => {
-                    setError(nextErrors.status ?? 'That stage change is not allowed.');
-                },
+                ...writeFailureHandlers(setError, 'That stage change is not allowed.'),
                 onFinish: () => {
                     setMovingUuid(null);
+                    onMovingChange?.(false);
                     setDragging(null);
                     setOverStatus(null);
                 },
@@ -391,39 +401,39 @@ export default function LeadKanban({
 
                                                 {canUpdate &&
                                                     (transitions[card.status] ?? []).length > 0 && (
-                                                        <label className="mt-2.5 flex flex-col gap-1 border-t border-surface-100 pt-2 dark:border-surface-800">
-                                                            <span className="sr-only">
-                                                                Move {card.full_name} to another
-                                                                stage
-                                                            </span>
-                                                            <select
-                                                                value=""
-                                                                disabled={
-                                                                    movingUuid !== null || disabled
-                                                                }
-                                                                onChange={(event) => {
-                                                                    if (event.target.value !== '') {
-                                                                        move(
-                                                                            card,
-                                                                            event.target.value,
-                                                                        );
+                                                        <div className="mt-2.5 border-t border-surface-100 pt-2 dark:border-surface-800">
+                                                            <DropdownMenu>
+                                                                <DropdownMenuTrigger
+                                                                    aria-label={`Move ${card.full_name} to another stage`}
+                                                                    disabled={
+                                                                        movingUuid !== null ||
+                                                                        disabled
                                                                     }
-                                                                }}
-                                                                className="h-7 w-full rounded-md border border-transparent bg-surface-50 px-2 text-xs font-medium text-surface-600 transition-colors duration-150 hover:border-surface-200 hover:bg-surface-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus disabled:opacity-60 dark:bg-surface-800/60 dark:text-surface-300 dark:hover:border-surface-700 dark:hover:bg-surface-800 motion-reduce:transition-none"
-                                                            >
-                                                                <option value="">Move to…</option>
-                                                                {(
-                                                                    transitions[card.status] ?? []
-                                                                ).map((status) => (
-                                                                    <option
-                                                                        key={status}
-                                                                        value={status}
-                                                                    >
-                                                                        {humanize(status)}
-                                                                    </option>
-                                                                ))}
-                                                            </select>
-                                                        </label>
+                                                                    className="flex h-7 w-full items-center justify-between gap-2 rounded-md border border-transparent bg-surface-50 px-2 text-xs font-medium text-surface-600 transition-colors duration-150 hover:border-surface-200 hover:bg-surface-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus disabled:opacity-60 motion-reduce:transition-none dark:bg-surface-800/60 dark:text-surface-300 dark:hover:border-surface-700 dark:hover:bg-surface-800"
+                                                                >
+                                                                    Move to…
+                                                                    <ChevronDown
+                                                                        className="size-3"
+                                                                        aria-hidden="true"
+                                                                    />
+                                                                </DropdownMenuTrigger>
+                                                                <DropdownMenuContent align="start">
+                                                                    {(
+                                                                        transitions[card.status] ??
+                                                                        []
+                                                                    ).map((status) => (
+                                                                        <DropdownMenuItem
+                                                                            key={status}
+                                                                            onClick={() =>
+                                                                                move(card, status)
+                                                                            }
+                                                                        >
+                                                                            {humanize(status)}
+                                                                        </DropdownMenuItem>
+                                                                    ))}
+                                                                </DropdownMenuContent>
+                                                            </DropdownMenu>
+                                                        </div>
                                                     )}
                                             </article>
                                         </li>

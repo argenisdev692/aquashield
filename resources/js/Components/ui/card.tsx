@@ -32,9 +32,17 @@ function CardHeader({ className, ...props }: React.ComponentProps<'div'>) {
     );
 }
 
-function CardTitle({ className, ...props }: React.ComponentProps<'div'>) {
+/**
+ * Local edit: upstream renders a `div`, which screen readers cannot jump to. Use
+ * `as="h3"` under another `h2`.
+ */
+function CardTitle({
+    className,
+    as: Heading = 'h2',
+    ...props
+}: React.ComponentProps<'h2'> & { as?: 'h2' | 'h3' }) {
     return (
-        <div
+        <Heading
             data-slot="card-title"
             className={cn(
                 'font-heading text-base leading-snug font-medium group-data-[size=sm]/card:text-sm',

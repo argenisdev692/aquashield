@@ -2,10 +2,9 @@
  * Auth/ForgotPassword — password reset request.
  */
 import { Head, Link, usePage } from '@inertiajs/react';
-import { useZodForm } from '@/lib/forms';
+import { useFocusFirstInvalid, useZodForm } from '@/lib/forms';
 import TextField from '@/Components/Forms/TextField';
 import AppButton from '@/Components/Forms/AppButton';
-import FormErrorSummary from '@/Components/Forms/FormErrorSummary';
 import AuthLayout from '@/Layouts/AuthLayout';
 import { forgotPasswordSchema } from '@/Modules/Auth/schemas/password';
 
@@ -22,10 +21,7 @@ export default function ForgotPassword() {
         initial: { email: '' },
         schema: forgotPasswordSchema,
     });
-
-    const fieldLabels = {
-        email: 'Email',
-    };
+    useFocusFirstInvalid(submitAttempts, errors);
 
     return (
         <AuthLayout title="Reset password" subtitle="We'll email you a reset link" width="sm">
@@ -48,12 +44,6 @@ export default function ForgotPassword() {
                 className="flex flex-col gap-4"
                 noValidate
             >
-                <FormErrorSummary
-                    errors={errors}
-                    labels={fieldLabels}
-                    submitAttempts={submitAttempts}
-                />
-
                 <TextField
                     label="Email"
                     name="email"

@@ -12,7 +12,7 @@ use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 final class ContactSupportReceiptData extends Data
 {
     public function __construct(
-        public string $reference,
-        public string $status = 'received',
+        public readonly string $reference,
+        public readonly string $status = 'received',
     ) {}
 }

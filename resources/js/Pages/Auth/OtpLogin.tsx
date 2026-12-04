@@ -12,13 +12,12 @@
  * not submit anything.
  */
 import { Head, Link, usePage } from '@inertiajs/react';
-import { useZodForm } from '@/lib/forms';
+import { useFocusFirstInvalid, useZodForm } from '@/lib/forms';
 import { ArrowLeft } from 'lucide-react';
 import AuthLayout from '@/Layouts/AuthLayout';
 import TextField from '@/Components/Forms/TextField';
 import OtpField from '@/Components/Forms/OtpField';
 import AppButton from '@/Components/Forms/AppButton';
-import FormErrorSummary from '@/Components/Forms/FormErrorSummary';
 import { otpCodeSchema, otpEmailSchema } from '@/Modules/Auth/schemas/otp';
 
 interface OtpLoginPageProps {
@@ -28,11 +27,6 @@ interface OtpLoginPageProps {
     email: string | null;
     status: string | null;
 }
-
-const fieldLabels = {
-    email: 'Email',
-    code: 'Sign-in code',
-};
 
 function BackToSignIn() {
     return (
@@ -59,6 +53,8 @@ export default function OtpLogin() {
         initial: { code: '' },
         schema: otpCodeSchema,
     });
+    useFocusFirstInvalid(emailForm.submitAttempts, emailForm.errors);
+    useFocusFirstInvalid(codeForm.submitAttempts, codeForm.errors);
 
     const onSend = (): void => {
         emailForm.submit(() =>
@@ -109,12 +105,6 @@ export default function OtpLogin() {
                     className="flex flex-col gap-4"
                     noValidate
                 >
-                    <FormErrorSummary
-                        errors={codeForm.errors}
-                        labels={fieldLabels}
-                        submitAttempts={codeForm.submitAttempts}
-                    />
-
                     <OtpField
                         label="Sign-in code"
                         name="code"
@@ -157,12 +147,6 @@ export default function OtpLogin() {
                     className="flex flex-col gap-4"
                     noValidate
                 >
-                    <FormErrorSummary
-                        errors={emailForm.errors}
-                        labels={fieldLabels}
-                        submitAttempts={emailForm.submitAttempts}
-                    />
-
                     <TextField
                         label="Email"
                         name="email"

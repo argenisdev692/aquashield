@@ -143,7 +143,7 @@ export default function PostsShow({
                 </div>
             }
         >
-            <Head title={record.title} />
+            <Head title={`${record.title} · Post`} />
 
             <div className="flex flex-col gap-6">
                 <div className="min-w-0">

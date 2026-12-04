@@ -34,10 +34,8 @@ return new class extends Migration
             $table->string('consent_text_version', 20)->nullable();
             $table->boolean('readed')->default(false);
 
-            // Anti-spam verdict written by the public submission pipeline
-            // (SpamGuard + spatie/laravel-honeypot): `is_spam` drives the admin
-            // "Spam" filter/folder; `spam_score` + `spam_reasons` explain the
-            // verdict so an operator can restore a false positive with context.
+            // Triage columns for a future operator inbox. Nothing writes them
+            // yet: the public intake drops honeypot spam without a row.
             $table->boolean('is_spam')->default(false);
             $table->unsignedSmallInteger('spam_score')->default(0);
             $table->json('spam_reasons')->nullable();
@@ -50,7 +48,7 @@ return new class extends Migration
             // Admin inbox spam/ham filter.
             $table->index('is_spam', 'idx_contact_supports_is_spam');
             // Canonical list filter pattern (status via deleted_at + default
-            // ordering by created_at) — BACKEND-PHP §4.1.
+            // ordering by created_at).
             $table->index(['deleted_at', 'created_at']);
         });
     }

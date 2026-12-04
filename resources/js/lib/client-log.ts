@@ -1,89 +1,93 @@
 /**
- * Browser failures that would otherwise die in the user's console, sent to
- * `POST /client-errors` so they land in the Laravel log.
+ * Tells the server that something failed in the browser. Only identifiers leave:
+ * the error class, a short label, the pathname and the first frame's file and
+ * position. Never a message or a stack, which can quote user data.
  *
- * Only a kind, a trimmed message, the path (never the query string) and the
- * failed request's id leave the browser. Reporting is best effort: it never
- * throws, never reports itself and is capped per page load so an error loop
- * cannot flood the log.
+ * The frame names the hashed chunk, so it identifies the build as well. Only
+ * signed-in users are accepted; a refused report is dropped.
  */
 import { postKeepalive, REQUEST_FAILED_EVENT } from '@/lib/http';
 
-export type ClientErrorKind = 'render' | 'script' | 'promise' | 'network' | 'http' | 'asset';
+export type ClientErrorKind = Shared.Domain.Enums.ClientErrorKind;
 
-export interface ClientErrorReport {
-    kind: ClientErrorKind;
-    message: string;
-    status?: number;
-    requestId?: string | null;
-}
+type Report = Shared.Application.DTOs.ClientErrorReportData;
 
 const ENDPOINT = '/client-errors';
+/* The server throttles too: this stops a render loop from trying. */
 const MAX_REPORTS = 10;
-const MAX_MESSAGE = 500;
+const NAME = /^[A-Za-z]\w{0,79}$/;
+const INFO = /^[A-Za-z0-9 _.:/#()-]{1,120}$/;
+const FRAME = /([A-Za-z0-9_.-]{1,140}\.js):(\d+):(\d+)/;
 
-const seen = new Set<string>();
-let queue: string[] = [];
+const sent = new Set<string>();
+/* Reports that could not leave because the connection itself had failed. */
+let unsent: Report[] = [];
 
-const stripQueryStrings = (value: string): string => value.replace(/\?[^\s"')]*/g, '');
-
-const deliver = async (body: string): Promise<void> => {
+const send = async (report: Report): Promise<void> => {
     try {
-        await postKeepalive(ENDPOINT, body);
+        await postKeepalive(ENDPOINT, JSON.stringify(report));
     } catch {
-        // Offline: keep it for the `online` event. The cap on `seen` bounds the queue.
-        queue.push(body);
+        unsent.push(report);
     }
 };
 
-export function reportClientError({ kind, message, status, requestId }: ClientErrorReport): void {
-    const text = stripQueryStrings(message).slice(0, MAX_MESSAGE) || 'Unknown error';
-    const key = `${kind}:${status ?? ''}:${text}`;
+/* By shape, not `instanceof`: a `DOMException` or a cross-realm error counts. */
+const nameOf = (error: unknown): string => {
+    const name = typeof error === 'object' && error !== null && 'name' in error ? error.name : null;
 
-    console.error(`[client] ${kind}`, text);
+    return typeof name === 'string' && NAME.test(name) ? name : 'UnknownError';
+};
 
-    if (seen.has(key) || seen.size >= MAX_REPORTS) {
+const sourceOf = (error: unknown): string | null => {
+    const frame = error instanceof Error ? FRAME.exec(error.stack ?? '') : null;
+
+    return frame === null ? null : `${frame[1]}:${frame[2]}:${frame[3]}`;
+};
+
+export function reportClientError(kind: ClientErrorKind, error: unknown, info?: string): void {
+    const report: Report = {
+        kind,
+        name: nameOf(error),
+        path: window.location.pathname.slice(0, 200),
+        info: info !== undefined && INFO.test(info) ? info : null,
+        source: sourceOf(error),
+    };
+    const signature = [report.kind, report.name, report.info, report.source].join('|');
+
+    if (sent.has(signature) || sent.size >= MAX_REPORTS) {
         return;
     }
 
-    seen.add(key);
-
-    void deliver(
-        JSON.stringify({
-            kind,
-            message: text,
-            path: window.location.pathname,
-            status: status ?? null,
-            request_id: requestId ?? null,
-        }),
-    );
+    sent.add(signature);
+    void send(report);
 }
 
-const describe = (value: unknown): string =>
-    value instanceof Error ? `${value.name}: ${value.message}` : String(value);
-
-/** Install the global listeners once, from the app entry. */
+/** Failures that never reach React. Call once, from the app entry. */
 export function installClientErrorReporting(): void {
     window.addEventListener('error', (event) => {
-        reportClientError({ kind: 'script', message: describe(event.error ?? event.message) });
+        // No error object means a cross-origin script or a browser notice.
+        if (event.error !== null && event.error !== undefined) {
+            reportClientError('script', event.error);
+        }
     });
 
     window.addEventListener('unhandledrejection', (event) => {
-        // A cancelled request is a decision, not a failure.
-        if (event.reason instanceof DOMException && event.reason.name === 'AbortError') {
-            return;
+        // A cancelled request is how this app supersedes work.
+        if (nameOf(event.reason) !== 'AbortError') {
+            reportClientError('promise', event.reason);
         }
-
-        reportClientError({ kind: 'promise', message: describe(event.reason) });
     });
 
     window.addEventListener(REQUEST_FAILED_EVENT, (event) => {
-        reportClientError((event as CustomEvent<ClientErrorReport>).detail);
+        const { kind, info } = (event as CustomEvent<{ kind: ClientErrorKind; info: string }>)
+            .detail;
+
+        reportClientError(kind, { name: 'HttpRequestError' }, info);
     });
 
     window.addEventListener('online', () => {
-        const pending = queue;
-        queue = [];
-        pending.forEach((body) => void deliver(body));
+        const pending = unsent;
+        unsent = [];
+        pending.forEach((report) => void send(report));
     });
 }

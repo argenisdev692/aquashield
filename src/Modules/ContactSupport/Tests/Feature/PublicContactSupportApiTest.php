@@ -6,11 +6,14 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Routing\Route as RouteInstance;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Modules\ContactSupport\Http\Requests\StoreContactSupportRequest;
 use Modules\ContactSupport\Models\ContactSupport;
+use Spatie\Activitylog\Models\Activity;
 use Spatie\Honeypot\EncryptedTime;
 
 uses(RefreshDatabase::class);
@@ -220,6 +223,9 @@ it('keeps the minute and day limits on separate keys', function (): void {
 });
 
 it('throttles the honeypot challenge per IP', function (): void {
+    // Thirty requests can outlast the one-minute window on a slow database.
+    $this->freezeTime();
+
     for ($attempt = 1; $attempt <= 30; $attempt++) {
         $this->getJson('/api/contact-supports/honeypot')->assertOk();
     }
@@ -285,6 +291,87 @@ it('returns 404 on both routes when the intake is disabled', function (): void {
 
     $this->getJson('/api/contact-supports/honeypot')->assertNotFound();
     $this->postJson('/api/contact-supports', contactSupportPayload())->assertNotFound();
+    $this->postJson('/api/contact-supports', [])->assertNotFound();
 
     expect(ContactSupport::query()->count())->toBe(0);
+});
+
+it('keeps the configured consent version within its column', function (): void {
+    // SQLite ignores varchar lengths, so the 64-character limit is asserted here.
+    expect(mb_strlen((string) config('contact-support.sms_consent_version')))->toBeLessThanOrEqual(64);
+});
+
+/**
+ * The payload a real form sends: the challenge exactly as it was issued.
+ *
+ * @param array<string, mixed> $challenge
+ * @return array<string, mixed>
+ */
+function contactSupportIssuedPayload(array $challenge): array
+{
+    return array_merge(contactSupportBasePayload(), [
+        $challenge['name_field_name'] => '',
+        $challenge['valid_from_field_name'] => $challenge['encrypted_valid_from'],
+    ]);
+}
+
+it('accepts the issued challenge once the minimum delay has passed', function (): void {
+    $challenge = $this->getJson('/api/contact-supports/honeypot')->json();
+
+    $this->travel(2)->seconds();
+
+    $this->postJson('/api/contact-supports', contactSupportIssuedPayload($challenge))->assertCreated();
+
+    expect(ContactSupport::query()->count())->toBe(1);
+});
+
+it('drops a challenge posted at once and logs the drop without personal data', function (): void {
+    $this->freezeTime();
+    Log::spy();
+
+    $challenge = $this->getJson('/api/contact-supports/honeypot')->json();
+
+    $this->postJson('/api/contact-supports', contactSupportIssuedPayload($challenge))->assertCreated();
+
+    expect(ContactSupport::query()->count())->toBe(0);
+    Log::shouldHaveReceived('info')->once()->with('contact_support.submission_dropped');
+});
+
+it('drops an unreadable timestamp ciphertext instead of failing', function (string $validFrom): void {
+    $this->postJson('/api/contact-supports', contactSupportPayload([
+        (string) config('honeypot.valid_from_field_name') => $validFrom,
+    ]))->assertCreated();
+
+    expect(ContactSupport::query()->count())->toBe(0);
+})->with([
+    'not serialized' => fn (): string => Crypt::encryptString('not-a-timestamp'),
+    'serialized array' => fn (): string => Crypt::encrypt(['not-a-timestamp']),
+]);
+
+it('rejects a phone number without enough digits', function (string $phone): void {
+    $this->postJson('/api/contact-supports', contactSupportPayload(['phone' => $phone]))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('phone');
+
+    expect(ContactSupport::query()->count())->toBe(0);
+})->with(['((((((((((', '--- --- ---', '(1) 2-3 4-5-6']);
+
+it('keeps guest personal data out of the activity log', function (): void {
+    $reference = $this->postJson('/api/contact-supports', contactSupportPayload())
+        ->assertCreated()
+        ->json('reference');
+
+    ContactSupport::query()->where('uuid', $reference)->firstOrFail()
+        ->forceFill(['readed' => true])
+        ->save();
+
+    $entries = Activity::query()->where('log_name', 'contact_support')->get();
+
+    expect($entries)->not->toBeEmpty()
+        ->and($entries->toJson())
+        ->not->toContain('Lovelace')
+        ->not->toContain('aquashieldrestorationusa')
+        ->not->toContain('7135550199')
+        ->not->toContain('ceiling leak')
+        ->not->toContain('127.0.0.1');
 });

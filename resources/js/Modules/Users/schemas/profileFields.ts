@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { emailSchema } from '@/lib/email';
 import { todayLocalIso } from '@/lib/date';
+import { optionalPersonNameSchema, personNameSchema } from '@/lib/names';
 import { phoneField } from '@/lib/phone';
 import { usernameSchema } from '@/lib/username';
 
@@ -33,8 +34,8 @@ export const genderSchema = z.enum(['male', 'female', 'other']).nullable();
 
 /** Identity + contact fields, shared by create, admin edit and self-profile. */
 export const profileIdentityShape = {
-    first_name: z.string().trim().min(1, 'Enter a first name').max(255),
-    last_name: z.string().max(255),
+    first_name: personNameSchema('first name'),
+    last_name: optionalPersonNameSchema,
     username: usernameSchema,
     email: emailSchema,
     phone: phoneField({ max: 32 }),

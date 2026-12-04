@@ -6,16 +6,15 @@ use App\Http\Controllers\Auth\AuthenticatorLoginController;
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Auth\KeepSessionAliveController;
 use App\Http\Controllers\Auth\OneTimePasswordLoginController;
-use App\Http\Controllers\ClientErrorController;
 use App\Http\Controllers\SavedViewController;
 use App\Http\Controllers\Settings\PasskeyPromptController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\ProfilePhotoController;
-use App\Http\Middleware\EnforceIdleSession;
 use Illuminate\Support\Facades\Route;
 use Modules\CompanyData\Data\CompanyBrandingDto;
 use Shared\Domain\Ports\CompanyBrandingPort;
 use Shared\Infrastructure\Http\Controllers\AcceptCookieConsentController;
+use Shared\Infrastructure\Http\Controllers\ReportClientErrorController;
 
 /*
  * Entry screen for the internal operations workspace. The page is `noindex`
@@ -80,6 +79,16 @@ Route::middleware('auth')->group(function (): void {
         ->name('auth.keep-alive');
 
     /*
+     * Browser error reports. Signed-in users only, so it is not a public write
+     * into the log. The limiter has its own prefix: a burst of reports must not
+     * spend the allowance of other throttled routes. `EnforceIdleSession` does
+     * not count it as activity.
+     */
+    Route::post('/client-errors', ReportClientErrorController::class)
+        ->middleware('throttle:10,1,client-errors')
+        ->name('client-errors.store');
+
+    /*
      * The settings entry point. The hub of cards is gone: every account
      * surface lives in the tabbed screen, so `/settings` is a permanent alias
      * for it and old bookmarks still land on the real page.
@@ -142,13 +151,3 @@ Route::middleware(['auth', 'throttle:60,1'])
 Route::post('/cookie-consent', AcceptCookieConsentController::class)
     ->middleware('throttle:30,1')
     ->name('cookie-consent.accept');
-
-/*
- * Browser error sink. Public so a failing sign-in screen can report, throttled
- * because anyone can call it, and outside the idle-session middleware so an
- * error loop never counts as user activity.
- */
-Route::post('/client-errors', ClientErrorController::class)
-    ->middleware('throttle:20,1')
-    ->withoutMiddleware(EnforceIdleSession::class)
-    ->name('client-errors.store');

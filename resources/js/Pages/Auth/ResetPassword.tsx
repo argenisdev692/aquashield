@@ -2,11 +2,10 @@
  * Auth/ResetPassword — password reset form.
  */
 import { Head, usePage } from '@inertiajs/react';
-import { useZodForm } from '@/lib/forms';
+import { useFocusFirstInvalid, useZodForm } from '@/lib/forms';
 import TextField from '@/Components/Forms/TextField';
 import PasswordField from '@/Components/Forms/PasswordField';
 import AppButton from '@/Components/Forms/AppButton';
-import FormErrorSummary from '@/Components/Forms/FormErrorSummary';
 import AuthLayout from '@/Layouts/AuthLayout';
 import { PASSWORD_HINT, PASSWORD_MAX_LENGTH } from '@/lib/auth';
 import { resetPasswordSchema } from '@/Modules/Auth/schemas/password';
@@ -30,13 +29,7 @@ export default function ResetPassword() {
         },
         schema: resetPasswordSchema,
     });
-
-    const fieldLabels = {
-        token: 'Token',
-        email: 'Email',
-        password: 'New password',
-        password_confirmation: 'Confirm password',
-    };
+    useFocusFirstInvalid(submitAttempts, errors);
 
     return (
         <AuthLayout title="Reset password" subtitle="Choose a new password" width="sm">
@@ -54,12 +47,6 @@ export default function ResetPassword() {
                 className="flex flex-col gap-4"
                 noValidate
             >
-                <FormErrorSummary
-                    errors={errors}
-                    labels={fieldLabels}
-                    submitAttempts={submitAttempts}
-                />
-
                 <TextField
                     label="Email"
                     name="email"

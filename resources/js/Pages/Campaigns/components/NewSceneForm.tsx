@@ -51,7 +51,9 @@ export default function NewSceneForm({ campaignUuid, canEdit, onDirtyChange }: N
     return (
         <Card className="border-dashed">
             <CardHeader>
-                <CardTitle className="text-base">Add a scene</CardTitle>
+                <CardTitle as="h3" className="text-base">
+                    Add a scene
+                </CardTitle>
             </CardHeader>
             <CardContent>
                 <form

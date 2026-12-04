@@ -12,7 +12,7 @@
  * - `clearError(name)` runs on input, so an error disappears when the user acts.
  * - `submit(action)` validates everything, then runs the Inertia call.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm as useInertiaForm } from '@inertiajs/react';
 import type { FormDataKeys, FormDataType } from '@inertiajs/core';
 import type { ZodType } from 'zod';
@@ -375,6 +375,52 @@ export function useZodForm<T extends FormDataType<T>>(options: UseZodFormOptions
         setFields,
         submit,
     };
+}
+
+/**
+ * Focus for a form that shows its errors only beside the fields: after a submit,
+ * the first invalid control (or the form's `FormAlert`). A server answer that
+ * arrives later does not pull the user out of a field they are typing in. Long
+ * forms use `FormErrorSummary`, which does its own focusing.
+ */
+export function useFocusFirstInvalid(submitAttempts: number, errors: FormErrorMap): void {
+    const count = Object.keys(errors).length;
+    const previous = useRef({ attempts: submitAttempts, count });
+    const awaitingServer = useRef(false);
+
+    // An effect, so the `aria-invalid` attributes are already in the DOM.
+    useEffect(() => {
+        const last = previous.current;
+        previous.current = { attempts: submitAttempts, count };
+
+        const focusFirst = (): void => {
+            document
+                .querySelector<HTMLElement>('[data-form-alert], [aria-invalid="true"]')
+                ?.focus();
+        };
+
+        if (submitAttempts > last.attempts) {
+            awaitingServer.current = count === 0;
+
+            if (count > 0) {
+                focusFirst();
+            }
+
+            return;
+        }
+
+        if (awaitingServer.current && last.count === 0 && count > 0) {
+            awaitingServer.current = false;
+
+            if (
+                !document.activeElement?.matches(
+                    'input, textarea, select, [contenteditable="true"]',
+                )
+            ) {
+                focusFirst();
+            }
+        }
+    }, [submitAttempts, count]);
 }
 
 /**

@@ -10,6 +10,7 @@ use App\Rules\Username;
 use App\Support\UserProfileInput;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Shared\Application\Rules\PersonName;
 
 final class UpdateUserRequest extends FormRequest
 {
@@ -30,8 +31,8 @@ final class UpdateUserRequest extends FormRequest
         $ignore = $target instanceof User ? $target->getKey() : null;
 
         return [
-            'first_name' => ['required', 'string', 'max:255'],
-            'last_name' => ['nullable', 'string', 'max:255'],
+            'first_name' => ['required', 'string', new PersonName],
+            'last_name' => ['nullable', 'string', new PersonName],
             'username' => [
                 'nullable',
                 'string',

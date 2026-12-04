@@ -1,6 +1,7 @@
+import { Skeleton } from '@/Components/ui/skeleton';
 import { router } from '@inertiajs/react';
 import { Eye, Image as ImageIcon, PencilLine, RotateCcw, Sparkles, Trash2 } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, lazy, Suspense } from 'react';
 import { CrudDialog } from '@/Components/DataTable';
 import {
     FieldShell,
@@ -33,7 +34,6 @@ import {
 } from '@/Modules/Post/schemas/post';
 import PostContent from './PostContent';
 import PostStatusTag from './PostStatusTag';
-import RichTextEditor from './RichTextEditor';
 
 type Post = Modules.Post.Application.DTOs.PostData;
 type CategoryOption = Modules.Post.Application.DTOs.PostCategoryData;
@@ -45,6 +45,9 @@ interface PostFormProps {
     post?: Post;
     returnTo?: string;
 }
+
+// The editor is the heaviest part of the page, so the form does not wait for it.
+const RichTextEditor = lazy(() => import('./RichTextEditor'));
 
 export default function PostForm({ aiOptions, categoryOptions, post, returnTo }: PostFormProps) {
     const editing = post !== undefined;
@@ -323,19 +326,23 @@ export default function PostForm({ aiOptions, categoryOptions, post, returnTo }:
                                     required
                                 >
                                     {({ id, describedBy, labelledBy, invalid }) => (
-                                        <RichTextEditor
-                                            id={id}
-                                            name="content"
-                                            required
-                                            value={form.data.content}
-                                            onChange={(value) => setField('content', value)}
-                                            onBlur={() => touch('content')}
-                                            ariaLabel="Content"
-                                            labelledBy={labelledBy}
-                                            describedBy={describedBy}
-                                            invalid={invalid}
-                                            disabled={form.processing}
-                                        />
+                                        <Suspense
+                                            fallback={<Skeleton className="h-80 rounded-lg" />}
+                                        >
+                                            <RichTextEditor
+                                                id={id}
+                                                name="content"
+                                                required
+                                                value={form.data.content}
+                                                onChange={(value) => setField('content', value)}
+                                                onBlur={() => touch('content')}
+                                                ariaLabel="Content"
+                                                labelledBy={labelledBy}
+                                                describedBy={describedBy}
+                                                invalid={invalid}
+                                                disabled={form.processing}
+                                            />
+                                        </Suspense>
                                     )}
                                 </FieldShell>
                             </TabsPanel>

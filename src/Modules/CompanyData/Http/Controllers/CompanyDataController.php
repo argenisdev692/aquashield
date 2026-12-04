@@ -72,7 +72,7 @@ final class CompanyDataController
         $company = $this->saveCompanyData->execute($data);
 
         if (! $request->expectsJson()) {
-            return to_route('company-data.edit');
+            return to_route('company-data.edit')->with('status', __('Company profile saved.'));
         }
 
         return response()->json(CompanyDataDto::from($company)->toArray());

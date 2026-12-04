@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { a11yViolations } from '@/test/a11y';
-import { dashboardGroups, groupedPrimaryNav } from '@/lib/navigation';
+import { groupedPrimaryNav } from '@/lib/navigation';
 
 vi.mock('@inertiajs/react', () => ({
     Link: ({
@@ -96,10 +96,34 @@ describe('SidebarNav sections', () => {
         ).toBe('true');
     });
 
+    it('shows what is waiting on the row, or on the folded section that hides it', () => {
+        const groups = groupedPrimaryNav(
+            ['VIEW_ANY_LEAD', 'VIEW_ANY_CONTACT_SUPPORT'],
+            CAPABILITIES,
+        );
+        render(
+            <SidebarNav
+                groups={groups}
+                currentPath="/dashboard"
+                badges={{ '/contact-supports': 3 }}
+            />,
+        );
+
+        const workspace = screen.getByRole('button', { name: /Workspace/ });
+        expect(workspace.textContent).toContain('3 unread');
+
+        fireEvent.click(workspace);
+
+        expect(workspace.textContent).not.toContain('3 unread');
+        expect(screen.getByRole('link', { name: /Contact inbox/ }).textContent).toContain(
+            '3 unread',
+        );
+    });
+
     it('keeps every destination reachable when the rail collapses to icons', () => {
         render(
             <SidebarNav
-                groups={dashboardGroups('/dashboard', [...PERMISSIONS], CAPABILITIES)}
+                groups={groupedPrimaryNav([...PERMISSIONS], CAPABILITIES)}
                 currentPath="/dashboard"
                 collapsed
             />,
@@ -109,6 +133,5 @@ describe('SidebarNav sections', () => {
         // rows render unconditionally.
         expect(screen.queryByRole('button', { name: 'Workspace' })).toBeNull();
         expect(screen.getByRole('link', { name: 'Users' })).toBeTruthy();
-        expect(screen.getByRole('link', { name: 'Settings' })).toBeTruthy();
     });
 });

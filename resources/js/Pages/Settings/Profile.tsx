@@ -7,6 +7,7 @@
  * `AppLayout` so the workspace shell (rail, header, command palette) is visible
  * here instead of a bare form on an empty background.
  */
+import PersonNameField from '@/Components/Forms/PersonNameField';
 import { useEffect, useState } from 'react';
 import { Head, usePage } from '@inertiajs/react';
 import {
@@ -433,7 +434,7 @@ export default function Profile() {
                                     />
 
                                     <div className="grid gap-4 sm:grid-cols-2">
-                                        <TextField
+                                        <PersonNameField
                                             label="First name"
                                             name="first_name"
                                             value={detailsForm.form.data.first_name}
@@ -446,7 +447,7 @@ export default function Profile() {
                                             required
                                         />
 
-                                        <TextField
+                                        <PersonNameField
                                             label="Last name"
                                             name="last_name"
                                             value={detailsForm.form.data.last_name}
@@ -641,7 +642,8 @@ export default function Profile() {
                         </SettingsCard>
                     </TabsPanel>
 
-                    <TabsPanel value="security" padded={false} keepMounted className="pt-6">
+                    {/* Not kept mounted: recovery codes and the QR leave memory with the tab. */}
+                    <TabsPanel value="security" padded={false} className="pt-6">
                         <div className="flex flex-col gap-6">
                             <PasskeySection
                                 passkeys={page.props.passkeys}

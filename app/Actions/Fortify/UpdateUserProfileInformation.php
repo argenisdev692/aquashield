@@ -17,6 +17,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\UpdatesUserProfileInformation;
+use Shared\Application\Rules\PersonName;
 use Shared\Domain\Ports\AuditPort;
 use Throwable;
 
@@ -44,8 +45,8 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
         $emailChanged = Str::lower((string) ($input['email'] ?? '')) !== $previousEmail;
 
         $rules = [
-            'first_name' => ['required', 'string', 'max:255'],
-            'last_name' => ['nullable', 'string', 'max:255'],
+            'first_name' => ['required', 'string', new PersonName],
+            'last_name' => ['nullable', 'string', new PersonName],
             'username' => [
                 'nullable',
                 'string',

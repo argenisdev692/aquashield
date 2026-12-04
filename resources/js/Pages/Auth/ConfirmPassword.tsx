@@ -14,22 +14,18 @@
  */
 import { Head } from '@inertiajs/react';
 import { useLogout } from '@/lib/auth';
-import { useZodForm } from '@/lib/forms';
+import { useFocusFirstInvalid, useZodForm } from '@/lib/forms';
 import AuthLayout from '@/Layouts/AuthLayout';
 import PasswordField from '@/Components/Forms/PasswordField';
 import AppButton from '@/Components/Forms/AppButton';
-import FormErrorSummary from '@/Components/Forms/FormErrorSummary';
 import { confirmPasswordSchema } from '@/Modules/Auth/schemas/password';
-
-const fieldLabels = {
-    password: 'Password',
-};
 
 export default function ConfirmPassword() {
     const { form, errors, submit, submitAttempts, touch, clearError } = useZodForm({
         initial: { password: '' },
         schema: confirmPasswordSchema,
     });
+    useFocusFirstInvalid(submitAttempts, errors);
     const logout = useLogout();
 
     const onConfirm = (): void => {
@@ -58,12 +54,6 @@ export default function ConfirmPassword() {
                 className="flex flex-col gap-4"
                 noValidate
             >
-                <FormErrorSummary
-                    errors={errors}
-                    labels={fieldLabels}
-                    submitAttempts={submitAttempts}
-                />
-
                 <PasswordField
                     label="Password"
                     name="password"

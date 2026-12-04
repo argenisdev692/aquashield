@@ -43,17 +43,29 @@ export default function CampaignCopyCard({
     const [confirmSave, setConfirmSave] = useState(false);
     const [pending, setPending] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const form = useZodForm({
-        initial: {
-            headline: campaign.headline ?? '',
-            primary_text: campaign.primaryText ?? '',
-            description: campaign.description ?? '',
-            call_to_action: campaign.callToAction ?? '',
-            hashtags: campaign.hashtags ?? [],
-            lead_form_questions: campaign.leadFormQuestions ?? [],
-        },
-        schema: campaignCopySchema,
+    const saved = {
+        headline: campaign.headline ?? '',
+        primary_text: campaign.primaryText ?? '',
+        description: campaign.description ?? '',
+        call_to_action: campaign.callToAction ?? '',
+        hashtags: campaign.hashtags ?? [],
+        lead_form_questions: campaign.leadFormQuestions ?? [],
+    };
+    const form = useZodForm({ initial: saved, schema: campaignCopySchema });
+
+    // Untouched copy follows a regenerated script; typed copy is the user's.
+    const savedKey = JSON.stringify(saved);
+    const adoptSaved = useEffectEvent(() => {
+        if (!form.form.isDirty) {
+            form.form.setData(saved);
+            form.form.setDefaults(saved);
+        }
     });
+
+    useEffect(() => {
+        adoptSaved();
+    }, [savedKey]);
+
     useUnsavedChangesWarning(form.form.isDirty);
 
     const reportDirty = useEffectEvent((dirty: boolean) => onDirtyChange?.(dirty));

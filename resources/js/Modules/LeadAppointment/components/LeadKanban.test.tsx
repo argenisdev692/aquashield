@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { a11yViolations } from '@/test/a11y';
 
@@ -8,7 +8,7 @@ import { a11yViolations } from '@/test/a11y';
  * The board only offers transitions the server said are legal, and posts the
  * stage change with the current card id. The server re-checks the transition;
  * this test pins the half the browser owns: no option for a forbidden stage,
- * and the exact call the drag/selector performs.
+ * and the exact call the drag/menu performs.
  */
 const { post } = vi.hoisted(() => ({
     post: vi.fn<(url: string, data?: unknown, options?: unknown) => void>(),
@@ -79,13 +79,11 @@ describe('LeadKanban', () => {
             />,
         );
 
-        const select = screen.getByLabelText(/move ada lovelace to another stage/i);
+        fireEvent.click(screen.getByRole('button', { name: /move ada lovelace/i }));
 
-        const options = within(select as HTMLElement)
-            .getAllByRole('option')
-            .map((option) => option.textContent);
-
-        expect(options).toEqual(['Move to…', 'Contacted']);
+        expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+            'Contacted',
+        ]);
     });
 
     it('posts the new stage for the card that was selected', () => {
@@ -98,9 +96,8 @@ describe('LeadKanban', () => {
             />,
         );
 
-        fireEvent.change(screen.getByLabelText(/move ada lovelace/i), {
-            target: { value: 'contacted' },
-        });
+        fireEvent.click(screen.getByRole('button', { name: /move ada lovelace/i }));
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Contacted' }));
 
         expect(post).toHaveBeenCalledTimes(1);
         expect(post.mock.calls[0][0]).toBe('/leads/lead-1/status');
@@ -133,7 +130,7 @@ describe('LeadKanban', () => {
             />,
         );
 
-        expect(screen.queryByRole('combobox')).toBeNull();
+        expect(screen.queryByRole('button', { name: /move ada lovelace/i })).toBeNull();
     });
 
     it('keeps the dashboard period and scope in the other-stage links', () => {
@@ -211,11 +208,11 @@ describe('LeadKanban', () => {
             />,
         );
 
-        const select = screen.getByLabelText(
-            /move ada lovelace to another stage/i,
-        ) as HTMLSelectElement;
+        const trigger = screen.getByRole<HTMLButtonElement>('button', {
+            name: /move ada lovelace/i,
+        });
 
-        expect(select.disabled).toBe(true);
+        expect(trigger.disabled).toBe(true);
     });
 
     it('invalidates the client-owned lead queries after a successful move', () => {
@@ -237,9 +234,8 @@ describe('LeadKanban', () => {
             </QueryClientProvider>,
         );
 
-        fireEvent.change(screen.getByLabelText(/move ada lovelace/i), {
-            target: { value: 'contacted' },
-        });
+        fireEvent.click(screen.getByRole('button', { name: /move ada lovelace/i }));
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Contacted' }));
 
         const options = post.mock.calls[0]?.[2] as { onSuccess?: () => void } | undefined;
 

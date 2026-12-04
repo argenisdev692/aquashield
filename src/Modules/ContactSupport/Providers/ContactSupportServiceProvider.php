@@ -31,5 +31,6 @@ final class ContactSupportServiceProvider extends ServiceProvider
         );
 
         $this->loadRoutesFrom(__DIR__.'/../Routes/api.php');
+        $this->loadRoutesFrom(__DIR__.'/../Routes/web.php');
     }
 }
