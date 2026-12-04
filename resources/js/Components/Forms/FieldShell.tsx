@@ -66,10 +66,11 @@ export default function FieldShell({
     const errorId = `${id}-error`;
     const labelClass = 'text-sm font-medium text-surface-800 dark:text-surface-100';
 
-    const describedBy =
-        [hint && !error ? hintId : undefined, error ? errorId : undefined]
-            .filter(Boolean)
-            .join(' ') || undefined;
+    // Two steps: React Compiler cannot lower the `||` around this expression.
+    const describedByIds = [hint && !error ? hintId : undefined, error ? errorId : undefined]
+        .filter(Boolean)
+        .join(' ');
+    const describedBy = describedByIds || undefined;
 
     const isInvalid = invalid || Boolean(error);
 

@@ -39,10 +39,15 @@ export default function SwitchField({
     const hintId = `${inputId}-hint`;
     const errorId = `${inputId}-error`;
     const descriptionId = `${inputId}-description`;
-    const describedBy =
-        [description && descriptionId, hint && !error && hintId, error && errorId]
-            .filter(Boolean)
-            .join(' ') || undefined;
+    // Two steps: React Compiler cannot lower the `||` around this expression.
+    const describedByIds = [
+        description && descriptionId,
+        hint && !error && hintId,
+        error && errorId,
+    ]
+        .filter(Boolean)
+        .join(' ');
+    const describedBy = describedByIds || undefined;
 
     return (
         <div className="flex flex-col gap-1">

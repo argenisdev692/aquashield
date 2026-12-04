@@ -6,8 +6,8 @@
  * submit would be rejected; `warning` means another record shares the phone and
  * the save is still allowed.
  */
-import { useEffect, useState } from 'react';
 import { queryOptions, useQuery } from '@tanstack/react-query';
+import { useDebouncedValue } from '@/lib/debounce';
 import { requestJson } from '@/lib/http';
 import type { CatalogResource } from '../definitions';
 
@@ -81,13 +81,7 @@ export function useCatalogAvailability(
     enabled = true,
 ): CatalogFieldAvailability {
     const normalized = value.trim();
-    const [debounced, setDebounced] = useState(normalized);
-
-    useEffect(() => {
-        const timer = window.setTimeout(() => setDebounced(normalized), DEBOUNCE_MS);
-
-        return () => window.clearTimeout(timer);
-    }, [normalized]);
+    const debounced = useDebouncedValue(normalized, DEBOUNCE_MS);
 
     // A half-typed number would only match by accident.
     const relevant =

@@ -1,11 +1,12 @@
 import { router } from '@inertiajs/react';
 import { CalendarClock } from 'lucide-react';
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useState } from 'react';
 import CrudDialog from '@/Components/DataTable/CrudDialog';
 import { AppButton, DateTimeField, FormErrorSummary } from '@/Components/Forms';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import { formatDateTime } from '@/lib/date';
+import { useReportDirty } from '@/lib/dirty-report';
 import { httpErrorCopy, NETWORK_ERROR_COPY } from '@/lib/inertia-errors';
 import { useUnsavedChangesWarning, useZodForm } from '@/lib/forms';
 import {
@@ -39,24 +40,15 @@ export default function CampaignScheduleCard({
     const [error, setError] = useState<string | null>(null);
     const [confirmSchedule, setConfirmSchedule] = useState(false);
     const [confirmCancel, setConfirmCancel] = useState(false);
-    const [min, setMin] = useState('');
+    // Read once per mount: the earliest slot the picker offers.
+    const [min] = useState(() => toDateTimeLocal(new Date(Date.now() + 60_000).toISOString()));
     const form = useZodForm({
         initial: { scheduled_at: toDateTimeLocal(campaign.scheduledAt) },
         schema: campaignScheduleSchema,
     });
     useUnsavedChangesWarning(form.form.isDirty);
 
-    const reportDirty = useEffectEvent((dirty: boolean) => onDirtyChange?.(dirty));
-
-    useEffect(() => {
-        reportDirty(form.form.isDirty);
-
-        return () => reportDirty(false);
-    }, [form.form.isDirty]);
-
-    useEffect(() => {
-        setMin(toDateTimeLocal(new Date(Date.now() + 60_000).toISOString()));
-    }, []);
+    useReportDirty(form.form.isDirty, onDirtyChange);
 
     const isScheduled = campaign.status === 'scheduled';
     const canSchedule =

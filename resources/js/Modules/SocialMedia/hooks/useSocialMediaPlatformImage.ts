@@ -5,7 +5,8 @@
  * consumer, and the 120-second render request has its own cancellation.
  */
 import { useMutation, type UseMutationResult } from '@tanstack/react-query';
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
+import { useAbortOnUnmount } from '@/lib/abort';
 import { requestJson } from '@/lib/http';
 import { SLOW_REQUEST_TIMEOUT_MS } from './constants';
 import { isRecord, unwrapData } from './payload';
@@ -51,12 +52,7 @@ export function useSocialMediaPlatformImage(): UseMutationResult<
 > {
     const abort = useRef<AbortController | null>(null);
 
-    useEffect(
-        () => () => {
-            abort.current?.abort();
-        },
-        [],
-    );
+    useAbortOnUnmount(abort);
 
     return useMutation<SocialMediaContent, Error, RegeneratePlatformImageInput>({
         mutationFn: (input) => {

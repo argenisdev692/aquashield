@@ -1,6 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ArrowUpRight, Download, FileDown, Plus, RotateCcw, Trash2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import CrudDialog from '@/Components/DataTable/CrudDialog';
 import DataTableRowActions, {
     type DataTableRowAction,
@@ -18,6 +18,7 @@ import { Tag } from '@/Components/ui/tag';
 import AppLayout from '@/Layouts/AppLayout';
 import { formatDateTime } from '@/lib/date';
 import { httpErrorCopy, NETWORK_ERROR_COPY } from '@/lib/inertia-errors';
+import { useKeyedState } from '@/lib/keyed-state';
 import CampaignStatusTag from '@/Modules/Campaigns/components/CampaignStatusTag';
 import { useCampaignDownloads } from '@/Modules/Campaigns/hooks/useCampaignDownloads';
 import { buildCampaignListUrl, type CampaignExportFormat } from '@/Modules/Campaigns/listParams';
@@ -72,7 +73,6 @@ export default function CampaignsIndex({ campaigns, filters }: IndexProps) {
     const canExport = permissions.includes('EXPORT_CAMPAIGNS');
     const canReport = permissions.includes('VIEW_CAMPAIGNS');
 
-    const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
     const [pendingDelete, setPendingDelete] = useState<CampaignIndexRow | null>(null);
     const [deletePending, setDeletePending] = useState(false);
     const [bulkAction, setBulkAction] = useState<'delete' | 'restore' | null>(null);
@@ -84,9 +84,10 @@ export default function CampaignsIndex({ campaigns, filters }: IndexProps) {
      * Selection is page-scoped: a filter or page change replaces the rows, so
      * an id selected on the previous view must not be sent to a bulk endpoint.
      */
-    useEffect(() => {
-        setSelected(new Set());
-    }, [campaigns.current_page, filters.search, filters.status]);
+    const [selected, setSelected] = useKeyedState<ReadonlySet<string>>(
+        JSON.stringify([campaigns.current_page, filters.search, filters.status]),
+        () => new Set(),
+    );
 
     const applyFilters = (patch: { search?: string; status?: string }): void => {
         router.get(

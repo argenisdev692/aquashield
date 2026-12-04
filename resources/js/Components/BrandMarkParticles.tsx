@@ -5,7 +5,7 @@
  * The cycle is deliberately slow: assemble, hold, drain, rest. A logo that
  * never stops moving is a distraction in a CRM; this is one quiet brand beat.
  */
-import { useRef, useMemo, useEffect, useState, useEffectEvent } from 'react';
+import { useRef, useEffect, useState, useEffectEvent } from 'react';
 import {
     Points,
     BufferGeometry,
@@ -65,7 +65,8 @@ export default function BrandMarkParticles({ onReady }: BrandMarkParticlesProps)
     const cssToken = (name: string): string =>
         getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
-    const build = useMemo(() => {
+    // State, not `useMemo`: React may discard a memo cache, never state.
+    const [build] = useState(() => {
         let positionAttribute: BufferAttribute | null = null;
         let targets: Float32Array | null = null;
         let scatters: Float32Array | null = null;
@@ -108,7 +109,7 @@ export default function BrandMarkParticles({ onReady }: BrandMarkParticlesProps)
             getSeeds: () => seeds,
             getPointCount: () => pointCount,
         };
-    }, []);
+    });
 
     const notifyReady = useEffectEvent((): void => onReady?.());
 

@@ -1,8 +1,8 @@
 import { Plus } from 'lucide-react';
-import { useEffect, useEffectEvent } from 'react';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { FormErrorSummary, NumberField, TextareaField } from '@/Components/Forms';
+import { useReportDirty } from '@/lib/dirty-report';
 import { useUnsavedChangesWarning, useZodForm } from '@/lib/forms';
 import { campaignSceneSchema } from '@/Modules/Campaigns/schemas/campaignScene';
 
@@ -27,13 +27,7 @@ export default function NewSceneForm({ campaignUuid, canEdit, onDirtyChange }: N
     });
     useUnsavedChangesWarning(form.form.isDirty);
 
-    const reportDirty = useEffectEvent((dirty: boolean) => onDirtyChange?.(dirty));
-
-    useEffect(() => {
-        reportDirty(form.form.isDirty);
-
-        return () => reportDirty(false);
-    }, [form.form.isDirty]);
+    useReportDirty(form.form.isDirty, onDirtyChange);
 
     if (!canEdit) {
         return null;

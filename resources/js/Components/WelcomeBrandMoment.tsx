@@ -52,8 +52,16 @@ export default function WelcomeBrandMoment() {
             (entries) => {
                 const entry = entries[0];
 
-                if (entry) {
-                    setShowScene(entry.isIntersecting);
+                if (!entry) {
+                    return;
+                }
+
+                setShowScene(entry.isIntersecting);
+
+                // Leaving the band unmounts the renderer, so the poster returns;
+                // otherwise a re-entry would reveal a scene that is not ready.
+                if (!entry.isIntersecting) {
+                    setSceneReady(false);
                 }
             },
             { rootMargin: '240px 0px' },
@@ -65,15 +73,6 @@ export default function WelcomeBrandMoment() {
             observer.disconnect();
         };
     }, [reduceMotion]);
-
-    /* Leaving the band unmounts the renderer, so no GPU work happens offscreen,
-       and the poster returns — the same reset the Vue version did in its
-       `watch(showScene)`. Without it a re-entry would re-show a dead scene. */
-    useEffect(() => {
-        if (!showScene) {
-            setSceneReady(false);
-        }
-    }, [showScene]);
 
     return (
         <section

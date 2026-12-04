@@ -1,5 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CrudDialog } from '@/Components/DataTable';
 import { UnsavedChangesDialog } from '@/Components/Forms';
 import { Button } from '@/Components/ui/button';
@@ -83,50 +83,47 @@ export default function SocialMediaCreate() {
             : (ideas.find((idea) => idea.uuid === activeGenerationIdea.uuid) ?? null);
     const selectedIsActiveGeneration = activeGenerationIdea?.uuid === selected?.uuid;
 
-    const markDirty = useCallback((source: string, dirty: boolean) => {
+    const markDirty = (source: string, dirty: boolean): void => {
         setDirtySources((current) =>
             current[source] === dirty ? current : { ...current, [source]: dirty },
         );
-    }, []);
+    };
 
     const isDirty = Object.values(dirtySources).some(Boolean);
     const navigationGuard = useNavigationGuard(isDirty);
     useUnsavedChangesWarning(isDirty);
 
-    const onGenerationStarted = useCallback((idea: Idea) => {
+    const onGenerationStarted = (idea: Idea): void => {
         setActiveGenerationIdea({ uuid: idea.uuid, title: idea.title });
-    }, []);
+    };
 
-    const requestSelectIdea = useCallback(
-        (idea: Idea): void => {
-            if (idea.uuid === selected?.uuid) {
-                return;
-            }
+    const requestSelectIdea = (idea: Idea): void => {
+        if (idea.uuid === selected?.uuid) {
+            return;
+        }
 
-            if (dirtySources.generate === true) {
-                setPendingIdea(idea);
+        if (dirtySources.generate === true) {
+            setPendingIdea(idea);
 
-                return;
-            }
+            return;
+        }
 
-            setSelectedUuid(idea.uuid);
-            studio.start.reset();
-            setScrollToBrief(true);
-        },
-        [dirtySources.generate, selected?.uuid, studio],
-    );
+        setSelectedUuid(idea.uuid);
+        studio.start.reset();
+        setScrollToBrief(true);
+    };
 
-    const dismissGeneration = useCallback(() => {
+    const dismissGeneration = (): void => {
         studio.reset();
         setActiveGenerationIdea(null);
-    }, [studio]);
+    };
 
     /**
      * The bank's empty state points at the generator, so it must actually move
      * the user there: scroll the card into view and focus its first real text
      * input, honouring reduced motion.
      */
-    const jumpToGenerator = useCallback((): void => {
+    const jumpToGenerator = (): void => {
         const element = generatorRef.current;
 
         if (element === null) {
@@ -142,7 +139,7 @@ export default function SocialMediaCreate() {
         element.querySelector<HTMLInputElement>('input[name="niche"]')?.focus({
             preventScroll: true,
         });
-    }, []);
+    };
 
     /**
      * Selecting from the bank is the moment the brief becomes relevant. On a

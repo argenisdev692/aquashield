@@ -34,8 +34,9 @@ export default function CheckboxField({
     const hintId = `${inputId}-hint`;
     const errorId = `${inputId}-error`;
 
-    const describedBy =
-        [hint && !error && hintId, error && errorId].filter(Boolean).join(' ') || undefined;
+    // Two steps: React Compiler cannot lower the `||` around this expression.
+    const describedByIds = [hint && !error && hintId, error && errorId].filter(Boolean).join(' ');
+    const describedBy = describedByIds || undefined;
 
     return (
         <div className="flex flex-col gap-1">

@@ -1,9 +1,10 @@
 import { router } from '@inertiajs/react';
 import { Sparkles, Wand2 } from 'lucide-react';
-import { useEffect, type Ref } from 'react';
+import { type Ref } from 'react';
 import { FormErrorSummary, SelectField, TextField } from '@/Components/Forms';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
+import { useReportDirty } from '@/lib/dirty-report';
 import { useZodForm } from '@/lib/forms';
 import { HttpRequestError } from '@/lib/http';
 import type { SocialMediaStudioController } from '@/Modules/SocialMedia/hooks/useSocialMediaStudio';
@@ -32,11 +33,7 @@ interface IdeaGeneratorProps {
 export default function IdeaGenerator({ studio, onDirtyChange, containerRef }: IdeaGeneratorProps) {
     const aiForm = useZodForm({ initial: aiTopicsInitial, schema: aiTopicsSchema });
 
-    useEffect(() => {
-        onDirtyChange('generator', aiForm.form.isDirty);
-    }, [aiForm.form.isDirty, onDirtyChange]);
-
-    useEffect(() => () => onDirtyChange('generator', false), [onDirtyChange]);
+    useReportDirty(aiForm.form.isDirty, (dirty) => onDirtyChange('generator', dirty));
 
     const suggest = (): void => {
         aiForm.submit(() =>

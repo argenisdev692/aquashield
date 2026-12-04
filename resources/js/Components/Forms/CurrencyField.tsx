@@ -9,7 +9,7 @@
  * Pass `minorUnits={false}` only when the backend column really is a decimal.
  * `min` / `max` are in the same unit as the model.
  */
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import FieldShell from './FieldShell';
 import {
     InputGroup,
@@ -125,15 +125,8 @@ export default function CurrencyField({
         majorValue === null ? '' : decimalFormatter(locale, fractionDigits).format(majorValue);
 
     const [focused, setFocused] = useState(false);
-    const [draft, setDraft] = useState(majorValue === null ? '' : String(majorValue));
-
-    // An external write (edit form seed, optimistic reset) must reach the
-    // input, but a keystroke's own echo must not overwrite the draft.
-    useEffect(() => {
-        if (!focused) {
-            setDraft(majorValue === null ? '' : String(majorValue));
-        }
-    }, [focused, majorValue]);
+    // Seeded on focus; while blurred the input shows `formatted` from the prop.
+    const [draft, setDraft] = useState('');
 
     const parseDraft = (raw: string): number | null => {
         const cleaned = raw.replace(/[^\d.,-]/g, '').trim();

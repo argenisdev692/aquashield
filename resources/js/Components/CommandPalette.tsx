@@ -6,10 +6,11 @@
  * 40rem panel anchored at the top, grouped command list with roving keyboard
  * navigation, empty state and footer hints.
  */
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { Search } from 'lucide-react';
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import { cn } from '@/lib/utils';
+import { useKeyedState } from '@/lib/keyed-state';
 import type { Command } from '@/lib/commands';
 
 interface CommandPaletteProps {
@@ -22,8 +23,9 @@ const KBD =
     'inline-flex h-5 min-w-5 items-center justify-center rounded border border-surface-200 bg-surface-50 px-1 font-sans text-xs font-medium text-surface-600 dark:border-surface-700 dark:bg-surface-800 dark:text-surface-300';
 
 export default function CommandPalette({ open, onOpenChange, commands }: CommandPaletteProps) {
-    const [query, setQuery] = useState('');
-    const [active, setActive] = useState(0);
+    // Opening or closing starts a fresh search, whoever toggled it (⌘K included).
+    const [query, setQuery] = useKeyedState(open, () => '');
+    const [active, setActive] = useKeyedState(open, () => 0);
     const listId = useId();
     const inputId = useId();
     const listRef = useRef<HTMLDivElement>(null);
@@ -45,17 +47,6 @@ export default function CommandPalette({ open, onOpenChange, commands }: Command
     });
 
     const groups = [...buckets.entries()].map(([label, items]) => ({ label, items }));
-
-    useEffect(() => {
-        if (!open) {
-            setQuery('');
-            setActive(0);
-        }
-    }, [open]);
-
-    useEffect(() => {
-        setActive(0);
-    }, [query]);
 
     /*
      * ARIA 1.2 puts focus in the input and moves the *active option* with
@@ -162,7 +153,10 @@ export default function CommandPalette({ open, onOpenChange, commands }: Command
                             autoComplete="off"
                             spellCheck={false}
                             value={query}
-                            onChange={(event) => setQuery(event.target.value)}
+                            onChange={(event) => {
+                                setQuery(event.target.value);
+                                setActive(0);
+                            }}
                             onKeyDown={onKeydown}
                             className="h-12 w-full bg-transparent text-sm text-surface-900 outline-none transition-colors duration-150 placeholder:text-surface-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus dark:text-surface-0 dark:placeholder:text-surface-400"
                         />

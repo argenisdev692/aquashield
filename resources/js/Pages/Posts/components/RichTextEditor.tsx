@@ -183,8 +183,8 @@ export default function RichTextEditor({
         selector: ({ editor: currentEditor }) => currentEditor.state.doc,
         equalityFn: (previous, next) => previous === next,
     });
-    const text = useMemo(() => editorDoc.textContent.trim(), [editorDoc]);
-    const words = useMemo(() => (text === '' ? 0 : text.split(/\s+/).length), [text]);
+    const text = editorDoc.textContent.trim();
+    const words = text === '' ? 0 : text.split(/\s+/).length;
 
     return (
         <div

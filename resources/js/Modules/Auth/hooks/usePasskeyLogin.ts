@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import { useAbortOnUnmount } from '@/lib/abort';
 import { xsrfToken } from '@/lib/http';
 import { isWebAuthnSupported, parseVerificationOptions, serialiseAssertion } from '@/lib/webauthn';
 
@@ -126,13 +127,7 @@ export function usePasskeyLogin() {
     /** The explicit button's ceremony; aborted when the card unmounts. */
     const signInController = useRef<AbortController | null>(null);
 
-    useEffect(
-        () => () => {
-            signInController.current?.abort();
-            signInController.current = null;
-        },
-        [],
-    );
+    useAbortOnUnmount(signInController);
 
     const clearError = (): void => setError(null);
 

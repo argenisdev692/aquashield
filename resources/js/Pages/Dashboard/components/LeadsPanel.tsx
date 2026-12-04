@@ -10,7 +10,7 @@
  * badge. The query hook owns the transport; this component owns only
  * presentation state.
  */
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { router } from '@inertiajs/react';
 import { Eye, Pencil } from 'lucide-react';
 import {
@@ -19,6 +19,7 @@ import {
     DataTableRowActions,
     type CrudFilterDef,
 } from '@/Components/DataTable';
+import { useKeyedState } from '@/lib/keyed-state';
 import {
     buildTableParams,
     countActiveFilters,
@@ -58,35 +59,26 @@ export default function LeadsPanel({
     canUpdate,
     enabled,
 }: LeadsPanelProps) {
-    const [local, setLocal] = useState<Omit<TableState, 'filters'>>({
-        page: 1,
+    const [local, setLocal] = useState<Omit<TableState, 'filters' | 'page'>>({
         perPage: 15,
         search: '',
         sort: { field: 'created_at', order: -1 },
     });
 
     /*
-     * A new dashboard period is a new result set. The table is a preserved
-     * Activity pane, so `local.page` would otherwise stay on page 3 and the
-     * first request would ask for a page the new window may not have.
+     * A new period or scope is a new result set, so the page belongs to them.
+     * The scope can also change from the dashboard toolbar or the URL.
      */
-    // The scope can also change from the dashboard toolbar or the URL.
-    const scopeKey = JSON.stringify(filters);
+    const [page, setPage] = useKeyedState(JSON.stringify([rangeFrom, rangeTo, filters]), () => 1);
 
-    useEffect(() => {
-        setLocal((current) => (current.page === 1 ? current : { ...current, page: 1 }));
-    }, [rangeFrom, rangeTo, scopeKey]);
-
-    const resetPage = (): void => {
-        setLocal((current) => (current.page === 1 ? current : { ...current, page: 1 }));
-    };
+    const resetPage = (): void => setPage(1);
 
     const handleFiltersChange = (patch: TableFilters): void => {
         resetPage();
         onFiltersChange(patch);
     };
 
-    const state: TableState = { ...local, filters };
+    const state: TableState = { ...local, page, filters };
 
     // The period is part of the dashboard scope, not a user filter: it rides
     // in the request but never in the URL or the filter badge.
@@ -142,12 +134,18 @@ export default function LeadsPanel({
                 columns={leadColumns}
                 data={panel.rows}
                 total={panel.total}
-                page={local.page}
-                setPage={(page) => setLocal((current) => ({ ...current, page: Math.max(1, page) }))}
+                page={page}
+                setPage={(next) => setPage(Math.max(1, next))}
                 perPage={local.perPage}
-                setPerPage={(perPage) => setLocal((current) => ({ ...current, perPage, page: 1 }))}
+                setPerPage={(perPage) => {
+                    resetPage();
+                    setLocal((current) => ({ ...current, perPage }));
+                }}
                 search={local.search}
-                setSearch={(search) => setLocal((current) => ({ ...current, search, page: 1 }))}
+                setSearch={(search) => {
+                    resetPage();
+                    setLocal((current) => ({ ...current, search }));
+                }}
                 sort={
                     local.sort === null
                         ? null
@@ -156,16 +154,16 @@ export default function LeadsPanel({
                               direction: local.sort.order === -1 ? 'desc' : 'asc',
                           }
                 }
-                setSort={(sort) =>
+                setSort={(sort) => {
+                    resetPage();
                     setLocal((current) => ({
                         ...current,
-                        page: 1,
                         sort:
                             sort === null
                                 ? null
                                 : { field: sort.field, order: sort.direction === 'desc' ? -1 : 1 },
-                    }))
-                }
+                    }));
+                }}
                 loading={panel.isPending}
                 error={panel.isError ? 'The leads table could not be loaded.' : undefined}
                 onRetry={panel.retry}

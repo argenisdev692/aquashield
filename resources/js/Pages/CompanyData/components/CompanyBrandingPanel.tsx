@@ -8,7 +8,7 @@
  * logo upload must not throw away unsaved text edits, and a logo change must
  * not submit the whole record.
  */
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ImageOff, Info, PenLine, Trash2 } from 'lucide-react';
 import AppButton from '@/Components/Forms/AppButton';
 import FileDropzone from '@/Components/Forms/FileDropzone';
@@ -100,7 +100,7 @@ function AssetCard({
     const [notice, setNotice] = useState<string | null>(null);
     const [drawing, setDrawing] = useState(false);
     const [draft, setDraft] = useState<string | null>(null);
-    const [previewFailed, setPreviewFailed] = useState(false);
+    const [failedUrl, setFailedUrl] = useState<string | null>(null);
 
     const url = definition.url(assets);
     const busy = pending !== null || disabled;
@@ -109,10 +109,9 @@ function AssetCard({
     const drawable = definition.kind === 'signature';
 
     // A signature is served through a signed URL that expires; a dead image
-    // falls back to the "no file" state instead of a broken-image icon.
-    useEffect(() => {
-        setPreviewFailed(false);
-    }, [url]);
+    // falls back to the "no file" state instead of a broken-image icon. The
+    // failure belongs to that URL, so a re-signed one is tried again.
+    const previewFailed = url !== null && failedUrl === url;
 
     const upload = async (): Promise<void> => {
         if (selected === undefined) {
@@ -174,7 +173,7 @@ function AssetCard({
                         src={url}
                         alt={`${definition.label} preview`}
                         className="max-h-24 max-w-full object-contain p-3"
-                        onError={() => setPreviewFailed(true)}
+                        onError={() => setFailedUrl(url)}
                     />
                 ) : (
                     <span className="flex flex-col items-center gap-1.5 text-xs text-surface-500 dark:text-surface-300">

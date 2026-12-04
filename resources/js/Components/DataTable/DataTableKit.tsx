@@ -66,6 +66,7 @@ import {
 } from '@/Components/ui/dropdown-menu';
 import { Input } from '@/Components/ui/input';
 import { Skeleton } from '@/Components/ui/skeleton';
+import { useAbortOnUnmount } from '@/lib/abort';
 import { downloadFile, HttpRequestError } from '@/lib/http';
 import {
     Select,
@@ -350,12 +351,7 @@ export default function DataTableKit<TData extends RowData>({
      */
     const controlsDisabled = loading || busy;
 
-    useEffect(() => {
-        return () => {
-            exportAbort.current?.abort();
-            exportAbort.current = null;
-        };
-    }, []);
+    useAbortOnUnmount(exportAbort);
 
     /*
      * Persist on a derived signature rather than the state object: `table.state`

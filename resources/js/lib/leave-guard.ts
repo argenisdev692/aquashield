@@ -10,7 +10,7 @@
  * Browser Back/Forward is a history event rather than a visit; Inertia restores
  * the cached page and `before` does not fire. That path is outside this hook.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { router } from '@inertiajs/react';
 
 export interface NavigationGuard {
@@ -30,56 +30,53 @@ interface BeforeEventDetail {
 
 export function useNavigationGuard(isDirty: boolean): NavigationGuard {
     const [pendingUrl, setPendingUrl] = useState<string | null>(null);
-    const dirtyRef = useRef(isDirty);
     const allowNext = useRef(false);
 
-    useEffect(() => {
-        dirtyRef.current = isDirty;
-    }, [isDirty]);
+    // Reads the latest `isDirty` without re-subscribing to the router.
+    const onBeforeVisit = useEffectEvent((event: unknown) => {
+        const before = event as CustomEvent<BeforeEventDetail>;
+        const visit = before.detail?.visit;
 
-    useEffect(() => {
-        return router.on('before', (event) => {
-            const visit = (event as CustomEvent<BeforeEventDetail>).detail?.visit;
+        if (visit === undefined) {
+            return;
+        }
 
-            if (visit === undefined) {
-                return;
-            }
+        // A prefetch warms a page; it is not a navigation away from this form.
+        if (visit.prefetch === true) {
+            return;
+        }
 
-            // A prefetch warms a page; it is not a navigation away from this form.
-            if (visit.prefetch === true) {
-                return;
-            }
+        if (allowNext.current) {
+            allowNext.current = false;
 
-            if (allowNext.current) {
-                allowNext.current = false;
+            return;
+        }
 
-                return;
-            }
+        if (!isDirty) {
+            return;
+        }
 
-            if (!dirtyRef.current) {
-                return;
-            }
+        if ((visit.method ?? 'get').toUpperCase() !== 'GET') {
+            return;
+        }
 
-            if ((visit.method ?? 'get').toUpperCase() !== 'GET') {
-                return;
-            }
+        /*
+         * A partial reload (`router.reload({ only: ... })`) targets the
+         * current page and never discards the form. It must not open the
+         * discard dialog after a 2FA/passkey mutation.
+         */
+        const target = new URL(String(visit.url), window.location.origin);
+        const current = new URL(window.location.href);
 
-            /*
-             * A partial reload (`router.reload({ only: ... })`) targets the
-             * current page and never discards the form. It must not open the
-             * discard dialog after a 2FA/passkey mutation.
-             */
-            const target = new URL(String(visit.url), window.location.origin);
-            const current = new URL(window.location.href);
+        if (target.pathname === current.pathname && target.search === current.search) {
+            return;
+        }
 
-            if (target.pathname === current.pathname && target.search === current.search) {
-                return;
-            }
+        before.preventDefault();
+        setPendingUrl(String(visit.url));
+    });
 
-            event.preventDefault();
-            setPendingUrl(String(visit.url));
-        });
-    }, []);
+    useEffect(() => router.on('before', (event) => onBeforeVisit(event)), []);
 
     const confirmLeave = (): void => {
         if (pendingUrl === null) {

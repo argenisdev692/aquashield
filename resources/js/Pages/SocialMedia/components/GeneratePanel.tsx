@@ -1,10 +1,11 @@
 import { Link } from '@inertiajs/react';
 import { Sparkles, Wand2 } from 'lucide-react';
-import { useEffect, type Ref } from 'react';
+import { type Ref } from 'react';
 import { CheckboxField, FormErrorSummary, SelectField, TextField } from '@/Components/Forms';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Tag } from '@/Components/ui/tag';
+import { useReportDirty } from '@/lib/dirty-report';
 import { useZodForm } from '@/lib/forms';
 import { HttpRequestError } from '@/lib/http';
 import type { SocialMediaStudioController } from '@/Modules/SocialMedia/hooks/useSocialMediaStudio';
@@ -71,11 +72,7 @@ export default function GeneratePanel({
 
     const isDirty = form.form.isDirty;
 
-    useEffect(() => {
-        onDirtyChange('generate', isDirty);
-    }, [isDirty, onDirtyChange]);
-
-    useEffect(() => () => onDirtyChange('generate', false), [onDirtyChange]);
+    useReportDirty(isDirty, (dirty) => onDirtyChange('generate', dirty));
 
     const applyStartFieldErrors = (error: Error): void => {
         if (!(error instanceof HttpRequestError)) {

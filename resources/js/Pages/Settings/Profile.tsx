@@ -8,7 +8,7 @@
  * here instead of a bare form on an empty background.
  */
 import PersonNameField from '@/Components/Forms/PersonNameField';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Head, usePage } from '@inertiajs/react';
 import {
     BadgeCheck,
@@ -31,6 +31,7 @@ import PhoneField from '@/Components/Forms/PhoneField';
 import SelectField from '@/Components/Forms/SelectField';
 import TextField from '@/Components/Forms/TextField';
 import UnsavedChangesDialog from '@/Components/Forms/UnsavedChangesDialog';
+import { useHashTab } from '@/lib/hash-tab';
 import { useUnsavedChangesWarning, useZodForm } from '@/lib/forms';
 import { useNavigationGuard } from '@/lib/leave-guard';
 import { useProfilePhotoUpload } from '@/Modules/Auth/hooks/useProfilePhotoUpload';
@@ -95,7 +96,7 @@ const initialsOf = (name: string): string =>
 export default function Profile() {
     const page = usePage<SettingsProfileProps>();
     const user = page.props.user;
-    const [tab, setTab] = useState<TabValue>(tabFromHash);
+    const { tab, selectTab } = useHashTab<TabValue>(tabFromHash);
 
     const detailsForm = useZodForm({
         initial: toProfileDetailsForm(user),
@@ -130,24 +131,12 @@ export default function Profile() {
     const navigationGuard = useNavigationGuard(isDirty);
     useUnsavedChangesWarning(isDirty);
 
-    useEffect(() => {
-        const syncFromHash = (): void => setTab(tabFromHash());
-        window.addEventListener('hashchange', syncFromHash);
-
-        return () => window.removeEventListener('hashchange', syncFromHash);
-    }, []);
-
     const changeTab = (next: unknown): void => {
         if (typeof next !== 'string' || !isTabValue(next)) {
             return;
         }
 
-        setTab(next);
-        window.history.replaceState(
-            window.history.state,
-            '',
-            `${window.location.pathname}${window.location.search}#${next}`,
-        );
+        selectTab(next);
     };
 
     const onPhotoChange = (file: File | null): void => {

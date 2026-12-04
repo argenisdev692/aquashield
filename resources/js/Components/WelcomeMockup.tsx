@@ -3,7 +3,7 @@
  * React port of the Vue WelcomeMockup: whileInView entrance from lib/motion,
  * product-frame settle on the plate and a one-shot specular pass.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
 import { motion, useInView } from 'framer-motion';
 import { useEntrance, useRise, useSettle } from '@/lib/motion';
 
@@ -13,14 +13,8 @@ export default function WelcomeMockup() {
     const settle = useSettle();
 
     const plateRef = useRef<HTMLDivElement | null>(null);
-    const inView = useInView(plateRef, { once: true, margin: '-80px' });
-    const [sheened, setSheened] = useState(false);
-
-    useEffect(() => {
-        if (inView) {
-            setSheened(true);
-        }
-    }, [inView]);
+    // `once` latches the value, so it is the sheen's whole state.
+    const sheened = useInView(plateRef, { once: true, margin: '-80px' });
 
     return (
         <section aria-labelledby="mockup-heading" className="relative bg-aq-void">

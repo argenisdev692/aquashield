@@ -48,8 +48,9 @@ export default function RadioGroupField({
     const baseId = `${name.replace(/[^a-zA-Z0-9_-]/g, '-')}-${uid}`;
     const hintId = `${baseId}-hint`;
     const errorId = `${baseId}-error`;
-    const describedBy =
-        [hint && !error && hintId, error && errorId].filter(Boolean).join(' ') || undefined;
+    // Two steps: React Compiler cannot lower the `||` around this expression.
+    const describedByIds = [hint && !error && hintId, error && errorId].filter(Boolean).join(' ');
+    const describedBy = describedByIds || undefined;
     const invalid = Boolean(error);
 
     return (

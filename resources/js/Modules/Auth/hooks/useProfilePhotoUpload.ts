@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { router } from '@inertiajs/react';
+import { useAbortOnUnmount } from '@/lib/abort';
 import { xsrfToken } from '@/lib/http';
 
 /**
@@ -78,13 +79,7 @@ export function useProfilePhotoUpload() {
 
     const request = useRef<AbortController | null>(null);
 
-    useEffect(
-        () => () => {
-            request.current?.abort();
-            request.current = null;
-        },
-        [],
-    );
+    useAbortOnUnmount(request);
 
     const begin = (): AbortController => {
         request.current?.abort();

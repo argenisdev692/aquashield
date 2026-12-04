@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import { useAbortOnUnmount } from '@/lib/abort';
 import { saveDownloadedFile } from '@/lib/download';
 import { HttpRequestError, downloadFile } from '@/lib/http';
 import { NETWORK_ERROR_COPY } from '@/lib/inertia-errors';
@@ -16,12 +17,7 @@ export function useCampaignDownloads() {
     const [error, setError] = useState<string | null>(null);
     const abort = useRef<AbortController | null>(null);
 
-    useEffect(
-        () => () => {
-            abort.current?.abort();
-        },
-        [],
-    );
+    useAbortOnUnmount(abort);
 
     const run = (kind: DownloadKind, path: string, fallback: string): void => {
         abort.current?.abort();

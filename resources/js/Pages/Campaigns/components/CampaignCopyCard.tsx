@@ -8,6 +8,7 @@ import {
     TextField,
 } from '@/Components/Forms';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
+import { useReportDirty } from '@/lib/dirty-report';
 import { httpErrorCopy, NETWORK_ERROR_COPY } from '@/lib/inertia-errors';
 import { useUnsavedChangesWarning, useZodForm } from '@/lib/forms';
 import { campaignCopySchema } from '@/Modules/Campaigns/schemas/campaignCopy';
@@ -68,13 +69,7 @@ export default function CampaignCopyCard({
 
     useUnsavedChangesWarning(form.form.isDirty);
 
-    const reportDirty = useEffectEvent((dirty: boolean) => onDirtyChange?.(dirty));
-
-    useEffect(() => {
-        reportDirty(form.form.isDirty);
-
-        return () => reportDirty(false);
-    }, [form.form.isDirty]);
+    useReportDirty(form.form.isDirty, onDirtyChange);
 
     if (!canEdit || !copyEditableStatuses.has(campaign.status)) {
         return null;

@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import {
@@ -8,6 +7,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/Components/ui/select';
+import { useKeyedState } from '@/lib/keyed-state';
 
 type CampaignFiltersProps = {
     search: string;
@@ -42,20 +42,12 @@ export default function CampaignFilters({
     onApply,
     onClear,
 }: CampaignFiltersProps) {
-    const [draftSearch, setDraftSearch] = useState(search);
-    const [draftStatus, setDraftStatus] = useState(status);
-
     /*
      * The server owns the applied filters (back/forward, a reset link). The
      * local drafts follow a new server value, never the other way around.
      */
-    useEffect(() => {
-        setDraftSearch(search);
-    }, [search]);
-
-    useEffect(() => {
-        setDraftStatus(status);
-    }, [status]);
+    const [draftSearch, setDraftSearch] = useKeyedState(search, () => search);
+    const [draftStatus, setDraftStatus] = useKeyedState(status, () => status);
 
     return (
         <form

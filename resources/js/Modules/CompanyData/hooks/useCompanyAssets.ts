@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { xsrfToken } from '@/lib/http';
+import { useKeyedState } from '@/lib/keyed-state';
 
 /**
  * Brand-asset transport for the company profile page.
@@ -101,11 +102,7 @@ export function useCompanyAssets(initial: CompanyAssets): CompanyAssetsControlle
      * visit. `initial` seeds the first render, and a later prop (a page visit
      * that re-signs the URLs) re-seeds it instead of leaving an expired URL.
      */
-    const [assets, setAssets] = useState<CompanyAssets>(initial);
-
-    useEffect(() => {
-        setAssets(initial);
-    }, [initial]);
+    const [assets, setAssets] = useKeyedState<CompanyAssets>(initial, () => initial);
 
     /** The kind currently in flight, so one upload disables the rest. */
     const [pending, setPending] = useState<CompanyAssetKind | null>(null);

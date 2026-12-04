@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import { useAbortOnUnmount } from '@/lib/abort';
 import { xsrfToken } from '@/lib/http';
 
 export type EmailCodeStep = 'email' | 'code';
@@ -79,13 +80,7 @@ export function useEmailCodeLogin() {
 
     const request = useRef<AbortController | null>(null);
 
-    useEffect(
-        () => () => {
-            request.current?.abort();
-            request.current = null;
-        },
-        [],
-    );
+    useAbortOnUnmount(request);
 
     const begin = (): AbortController => {
         request.current?.abort();

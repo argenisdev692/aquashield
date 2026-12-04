@@ -18,6 +18,7 @@ import AppButton from '@/Components/Forms/AppButton';
 import FormErrorSummary from '@/Components/Forms/FormErrorSummary';
 import { Button } from '@/Components/ui/button';
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@/Components/ui/tabs';
+import { useHashTab } from '@/lib/hash-tab';
 import { useUnsavedChangesWarning, useZodForm, focusFieldByName } from '@/lib/forms';
 import { useNavigationGuard } from '@/lib/leave-guard';
 import CrudDialog from '@/Components/DataTable/CrudDialog';
@@ -125,7 +126,7 @@ export default function CompanyDataEdit({
     canUpdate,
     googleMapsApiKey,
 }: CompanyDataEditProps) {
-    const [tab, setTab] = useState<TabValue>(tabFromHash);
+    const { tab, setTab, selectTab } = useHashTab<TabValue>(tabFromHash);
     const [focusTarget, setFocusTarget] = useState<string | null>(null);
 
     const { form, errors, submit, submitAttempts, touch, setField, setFields } = useZodForm({
@@ -141,13 +142,6 @@ export default function CompanyDataEdit({
 
     useUnsavedChangesWarning(form.isDirty);
     const navigationGuard = useNavigationGuard(form.isDirty);
-
-    useEffect(() => {
-        const syncFromHash = (): void => setTab(tabFromHash());
-        window.addEventListener('hashchange', syncFromHash);
-
-        return () => window.removeEventListener('hashchange', syncFromHash);
-    }, []);
 
     /*
      * Switch to the owning panel first, then focus its control on the next
@@ -168,12 +162,7 @@ export default function CompanyDataEdit({
             return;
         }
 
-        setTab(next);
-        window.history.replaceState(
-            window.history.state,
-            '',
-            `${window.location.pathname}${window.location.search}#${next}`,
-        );
+        selectTab(next);
     };
 
     const focusField = (field: string): void => {

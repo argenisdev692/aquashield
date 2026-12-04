@@ -15,7 +15,8 @@ import {
     type UseMutationResult,
     type UseQueryResult,
 } from '@tanstack/react-query';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import { useAbortOnUnmount } from '@/lib/abort';
 import { requestJson } from '@/lib/http';
 import { POLL_INTERVAL_MS, SLOW_REQUEST_TIMEOUT_MS } from './constants';
 import { isRecord, unwrapData } from './payload';
@@ -175,17 +176,12 @@ export function useSocialMediaStudio(): SocialMediaStudioController {
     );
     const suggestAbort = useRef<AbortController | null>(null);
 
-    const setGenerationUuid = useCallback((uuid: string | null) => {
+    const setGenerationUuid = (uuid: string | null): void => {
         setGenerationUuidState(uuid);
         storeGenerationUuid(uuid);
-    }, []);
+    };
 
-    useEffect(
-        () => () => {
-            suggestAbort.current?.abort();
-        },
-        [],
-    );
+    useAbortOnUnmount(suggestAbort);
 
     const suggest = useMutation<SocialMediaTopicIdea[], Error, SuggestTopicsInput>({
         mutationFn: (input) => {

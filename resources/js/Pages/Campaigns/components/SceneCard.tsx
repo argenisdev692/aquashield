@@ -1,11 +1,12 @@
 import { router } from '@inertiajs/react';
 import { ImageIcon, Mic, RefreshCw, Trash2, Video } from 'lucide-react';
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useState } from 'react';
 import CrudDialog from '@/Components/DataTable/CrudDialog';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Tag } from '@/Components/ui/tag';
 import { FormErrorSummary, NumberField, TextareaField, TextField } from '@/Components/Forms';
+import { useReportDirty } from '@/lib/dirty-report';
 import { httpErrorCopy, NETWORK_ERROR_COPY } from '@/lib/inertia-errors';
 import { useUnsavedChangesWarning, useZodForm } from '@/lib/forms';
 import { campaignSceneSchema } from '@/Modules/Campaigns/schemas/campaignScene';
@@ -87,13 +88,7 @@ export default function SceneCard({
     });
     useUnsavedChangesWarning(form.form.isDirty);
 
-    const reportDirty = useEffectEvent((dirty: boolean) => onDirtyChange?.(dirty));
-
-    useEffect(() => {
-        reportDirty(form.form.isDirty);
-
-        return () => reportDirty(false);
-    }, [form.form.isDirty]);
+    useReportDirty(form.form.isDirty, onDirtyChange);
 
     const finishAction = (): void => {
         setPendingAction(null);

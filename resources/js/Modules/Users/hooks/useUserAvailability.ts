@@ -11,8 +11,8 @@
  * abort signal is the query's own. The debounce sits on the value BEFORE the
  * key so a paused word produces one request, not one per keystroke.
  */
-import { useEffect, useState } from 'react';
 import { queryOptions, useQuery } from '@tanstack/react-query';
+import { useDebouncedValue } from '@/lib/debounce';
 import { emailSchema } from '@/lib/email';
 import { requestJson } from '@/lib/http';
 import { isUsernameFormat, isUsernameReserved } from '@/lib/username';
@@ -98,25 +98,6 @@ export const userAvailabilityQuery = (
         // that is refused should say so immediately.
         retry: false,
     });
-
-/** Debounce the value, not the request: the key stays stable while typing. */
-function useDebouncedValue(value: string, delay: number): string {
-    const [debounced, setDebounced] = useState(value);
-
-    useEffect(() => {
-        if (value === '') {
-            setDebounced('');
-
-            return;
-        }
-
-        const timer = window.setTimeout(() => setDebounced(value), delay);
-
-        return () => window.clearTimeout(timer);
-    }, [value, delay]);
-
-    return debounced;
-}
 
 export function useUserAvailability(
     field: AvailabilityField,

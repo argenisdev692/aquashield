@@ -10,6 +10,7 @@ import { Loader2, Search, X } from 'lucide-react';
 import FieldShell from '@/Components/Forms/FieldShell';
 import { Input } from '@/Components/ui/input';
 import { cn } from '@/lib/utils';
+import { useDebouncedValue } from '@/lib/debounce';
 import { useLeadOptions } from '../hooks/useLeadOptions';
 import type { LeadOption } from '../hooks/useLeadOptions';
 
@@ -47,19 +48,13 @@ export default function LeadPicker({
 
     const [selected, setSelected] = useState<LeadOption | null>(null);
     const [search, setSearch] = useState('');
-    const [debounced, setDebounced] = useState('');
     const [open, setOpen] = useState(false);
     const [activeIndex, setActiveIndex] = useState(-1);
 
     const visibleSelected = value === '' ? null : selected;
+    const debounced = useDebouncedValue(search.trim(), DEBOUNCE_MS);
     const leads = useLeadOptions(debounced, open);
     const listboxId = `${name.replace(/[^a-zA-Z0-9_-]/g, '-')}-${uid}-listbox`;
-
-    useEffect(() => {
-        const timer = window.setTimeout(() => setDebounced(search.trim()), DEBOUNCE_MS);
-
-        return () => window.clearTimeout(timer);
-    }, [search]);
 
     useEffect(
         () => () => {
@@ -74,7 +69,6 @@ export default function LeadPicker({
         setSelected(lead);
         onSelect(lead);
         setSearch('');
-        setDebounced('');
         setActiveIndex(-1);
         setOpen(false);
         inputRef.current?.focus();
@@ -84,7 +78,6 @@ export default function LeadPicker({
         setSelected(null);
         onSelect(null);
         setSearch('');
-        setDebounced('');
         setOpen(false);
     };
 
@@ -175,7 +168,6 @@ export default function LeadPicker({
 
                             setOpen(true);
                             setSearch('');
-                            setDebounced('');
                         }}
                         onBlur={() => {
                             if (blurTimer.current !== null) {
@@ -185,7 +177,6 @@ export default function LeadPicker({
                             blurTimer.current = window.setTimeout(() => {
                                 setOpen(false);
                                 setSearch('');
-                                setDebounced('');
                                 onBlur?.();
                             }, 120);
                         }}

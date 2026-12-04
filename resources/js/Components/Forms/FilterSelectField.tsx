@@ -20,6 +20,7 @@ import {
     CommandList,
 } from '@/Components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/Components/ui/popover';
+import { useDebouncedValue } from '@/lib/debounce';
 import { OPTION_PREVIEW_LIMIT, previewOptions } from '@/lib/options';
 import { cn } from '@/lib/utils';
 import type { SelectOption } from './types';
@@ -102,7 +103,6 @@ export default function FilterSelectField(props: FilterSelectFieldProps) {
 
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState('');
-    const [debounced, setDebounced] = useState('');
     const [remoteOptions, setRemoteOptions] = useState<SelectOption[]>([]);
     const [loading, setLoading] = useState(false);
     const [labelCache, setLabelCache] = useState<Record<string, string>>({});
@@ -127,11 +127,7 @@ export default function FilterSelectField(props: FilterSelectFieldProps) {
         });
     };
 
-    useEffect(() => {
-        const timer = window.setTimeout(() => setDebounced(search), debounceMs);
-
-        return () => window.clearTimeout(timer);
-    }, [search, debounceMs]);
+    const debounced = useDebouncedValue(search, debounceMs);
 
     const runFetcher = useEffectEvent(
         async (query: string, signal: AbortSignal): Promise<SelectOption[]> => {
@@ -252,13 +248,11 @@ export default function FilterSelectField(props: FilterSelectFieldProps) {
 
                             if (next && hasFetcher) {
                                 setSearch('');
-                                setDebounced('');
                             }
 
                             if (!next) {
                                 setLoading(false);
                                 setSearch('');
-                                setDebounced('');
                                 onBlur?.();
                             }
                         }}

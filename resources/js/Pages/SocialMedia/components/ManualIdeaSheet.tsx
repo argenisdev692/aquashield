@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/react';
-import { useEffect } from 'react';
 import { FormSheet, SelectField, TextareaField, TextField } from '@/Components/Forms';
+import { useReportDirty } from '@/lib/dirty-report';
 import { useZodForm } from '@/lib/forms';
 import {
     businessGoalOptions,
@@ -25,11 +25,7 @@ interface ManualIdeaSheetProps {
 export default function ManualIdeaSheet({ open, onClose, onDirtyChange }: ManualIdeaSheetProps) {
     const form = useZodForm({ initial: manualIdeaEmpty, schema: manualIdeaSchema });
 
-    useEffect(() => {
-        onDirtyChange('manualIdea', open && form.form.isDirty);
-    }, [open, form.form.isDirty, onDirtyChange]);
-
-    useEffect(() => () => onDirtyChange('manualIdea', false), [onDirtyChange]);
+    useReportDirty(open && form.form.isDirty, (dirty) => onDirtyChange('manualIdea', dirty));
 
     const close = (): void => {
         form.form.reset();

@@ -30,6 +30,8 @@ import {
 import { useSocialMediaExport } from '@/Modules/SocialMedia/hooks/useSocialMediaExport';
 import { useSocialMediaList } from '@/Modules/SocialMedia/hooks/useSocialMediaList';
 import SelectField from '@/Components/Forms/SelectField';
+import { useAbortOnUnmount } from '@/lib/abort';
+import { useKeyedState } from '@/lib/keyed-state';
 
 type ContentRow = Modules.SocialMedia.Application.DTOs.SocialMediaContentListItemData;
 
@@ -63,16 +65,26 @@ export default function SocialMediaIndex() {
         canBulkRestore,
     } = page.props;
     const list = useSocialMediaList();
-    const [search, setSearch] = useState(list.filters.search);
-    const [status, setStatus] = useState(list.filters.status);
-    const [dateFrom, setDateFrom] = useState(list.filters.dateFrom);
-    const [dateTo, setDateTo] = useState(list.filters.dateTo);
+    // Drafts follow the applied filters; the selection also dies with the page.
+    const filterKey = JSON.stringify([
+        list.filters.search,
+        list.filters.status,
+        list.filters.dateFrom,
+        list.filters.dateTo,
+    ]);
+    const [search, setSearch] = useKeyedState(filterKey, () => list.filters.search);
+    const [status, setStatus] = useKeyedState(filterKey, () => list.filters.status);
+    const [dateFrom, setDateFrom] = useKeyedState(filterKey, () => list.filters.dateFrom);
+    const [dateTo, setDateTo] = useKeyedState(filterKey, () => list.filters.dateTo);
     const [filterError, setFilterError] = useState<string | null>(null);
     const [target, setTarget] = useState<ContentRow | null>(null);
     const [action, setAction] = useState<PendingAction>(null);
     const [pending, setPending] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const [selectedUuids, setSelectedUuids] = useState<string[]>([]);
+    const [selectedUuids, setSelectedUuids] = useKeyedState<string[]>(
+        `${content.meta.current_page}:${filterKey}`,
+        () => [],
+    );
     const [bulkAction, setBulkAction] = useState<BulkAction>(null);
     const [bulkPending, setBulkPending] = useState(false);
     const [bulkError, setBulkError] = useState<string | null>(null);
@@ -93,23 +105,6 @@ export default function SocialMediaIndex() {
     const { refresh: refreshList, pending: listPending, error: listError } = list;
 
     useEffect(() => {
-        setSearch(list.filters.search);
-        setStatus(list.filters.status);
-        setDateFrom(list.filters.dateFrom);
-        setDateTo(list.filters.dateTo);
-    }, [list.filters.search, list.filters.status, list.filters.dateFrom, list.filters.dateTo]);
-
-    useEffect(() => {
-        setSelectedUuids([]);
-    }, [
-        content.meta.current_page,
-        list.filters.search,
-        list.filters.status,
-        list.filters.dateFrom,
-        list.filters.dateTo,
-    ]);
-
-    useEffect(() => {
         if (!hasGeneratingRows || listPending || listError !== null) {
             return;
         }
@@ -123,12 +118,7 @@ export default function SocialMediaIndex() {
         return () => window.clearInterval(interval);
     }, [hasGeneratingRows, listPending, listError, refreshList]);
 
-    useEffect(
-        () => () => {
-            downloadAbort.current?.abort();
-        },
-        [],
-    );
+    useAbortOnUnmount(downloadAbort);
 
     const applyFilters = (event: React.FormEvent<HTMLFormElement>): void => {
         event.preventDefault();
