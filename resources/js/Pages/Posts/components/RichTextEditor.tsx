@@ -376,7 +376,7 @@ function EditorToolbar({ editor, disabled }: { editor: Editor; disabled: boolean
                         </PopoverHeader>
                         <form onSubmit={applyLink} className="flex flex-col gap-3">
                             <div className="flex flex-col gap-1.5">
-                                <label htmlFor={linkId} className="text-xs font-medium">
+                                <label htmlFor={linkId} className="text-sm font-medium">
                                     URL
                                 </label>
                                 <Input

@@ -102,7 +102,7 @@ interface CrudFiltersProps {
     className?: string;
 }
 
-const labelClass = 'text-xs font-medium text-surface-600 dark:text-surface-300';
+const labelClass = 'text-sm font-medium text-surface-700 dark:text-surface-200';
 
 const asString = (value: TableFilterValue): string => (typeof value === 'string' ? value : '');
 

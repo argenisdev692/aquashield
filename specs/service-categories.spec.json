@@ -1,0 +1,22 @@
+{
+  "kind": "catalog",
+  "existingTable": true,
+  "module": "ServiceCategories",
+  "entity": "ServiceCategory",
+  "table": "service_categories",
+  "route": "service-categories",
+  "permission": "SERVICE_CATEGORY",
+  "label": "service category",
+  "labelPlural": "service categories",
+  "name": "category",
+  "seeder": "ServiceCategorySeeder",
+  "trackAuthor": true,
+  "fields": [
+    {
+      "name": "type",
+      "type": "string",
+      "searchable": true,
+      "sortable": true
+    }
+  ]
+}

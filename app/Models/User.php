@@ -30,10 +30,15 @@ use Laravel\Passkeys\Passkey;
 use Laravel\Passkeys\PasskeyAuthenticatable;
 use Laravel\Sanctum\HasApiTokens;
 use Laravel\Sanctum\PersonalAccessToken;
+use Modules\AllianceCompanies\Models\AllianceCompany;
 use Modules\Blog\Models\BlogCategory;
 use Modules\CompanyData\Models\CompanyData;
+use Modules\InsuranceCompanies\Models\InsuranceCompany;
+use Modules\MortgageCompanies\Models\MortgageCompany;
 use Modules\Post\Infrastructure\Persistence\Eloquent\Models\PostAiGenerationEloquentModel;
 use Modules\Post\Infrastructure\Persistence\Eloquent\Models\PostEloquentModel;
+use Modules\PublicCompanies\Models\PublicCompany;
+use Modules\ServiceCategories\Models\ServiceCategory;
 use Modules\Users\Enums\UserStatus;
 use Spatie\OneTimePasswords\Models\Concerns\HasOneTimePasswords;
 use Spatie\OneTimePasswords\Models\OneTimePassword;
@@ -172,6 +177,16 @@ use Spatie\Permission\Traits\HasRoles;
  * @property-read int|null $post_ai_generations_count
  * @property-read Collection<int, PostEloquentModel> $posts
  * @property-read int|null $posts_count
+ * @property-read Collection<int, AllianceCompany> $allianceCompanies
+ * @property-read int|null $alliance_companies_count
+ * @property-read Collection<int, InsuranceCompany> $insuranceCompanies
+ * @property-read int|null $insurance_companies_count
+ * @property-read Collection<int, MortgageCompany> $mortgageCompanies
+ * @property-read int|null $mortgage_companies_count
+ * @property-read Collection<int, PublicCompany> $publicCompanies
+ * @property-read int|null $public_companies_count
+ * @property-read Collection<int, ServiceCategory> $serviceCategories
+ * @property-read int|null $service_categories_count
  *
  * @mixin \Eloquent
  */
@@ -337,6 +352,56 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function blogCategories(): HasMany
     {
         return $this->hasMany(BlogCategory::class, 'user_id');
+    }
+
+    /**
+     * Insurance companies added by this user.
+     *
+     * @return HasMany<InsuranceCompany, $this>
+     */
+    public function insuranceCompanies(): HasMany
+    {
+        return $this->hasMany(InsuranceCompany::class);
+    }
+
+    /**
+     * Service categories added by this user.
+     *
+     * @return HasMany<ServiceCategory, $this>
+     */
+    public function serviceCategories(): HasMany
+    {
+        return $this->hasMany(ServiceCategory::class);
+    }
+
+    /**
+     * Public companies added by this user.
+     *
+     * @return HasMany<PublicCompany, $this>
+     */
+    public function publicCompanies(): HasMany
+    {
+        return $this->hasMany(PublicCompany::class);
+    }
+
+    /**
+     * Alliance companies added by this user.
+     *
+     * @return HasMany<AllianceCompany, $this>
+     */
+    public function allianceCompanies(): HasMany
+    {
+        return $this->hasMany(AllianceCompany::class);
+    }
+
+    /**
+     * Mortgage companies added by this user.
+     *
+     * @return HasMany<MortgageCompany, $this>
+     */
+    public function mortgageCompanies(): HasMany
+    {
+        return $this->hasMany(MortgageCompany::class);
     }
 
     /**

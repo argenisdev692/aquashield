@@ -20,7 +20,7 @@ final class ClientErrorReportData extends Data
         public string $name,
         /** The pathname the browser was on, without query or fragment. */
         public string $path,
-        /** The reporter's own label, such as `visit post`. */
+        /** Vue's own label for the failing hook. */
         public ?string $info = null,
         /** `chunk-HASH.js:line:column` of the first frame. */
         public ?string $source = null,

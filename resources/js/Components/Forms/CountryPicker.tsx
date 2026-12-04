@@ -118,6 +118,7 @@ export default function CountryPicker({
             <PopoverContent
                 align="start"
                 sideOffset={6}
+                aria-label="Choose a country calling code"
                 className="w-[min(22rem,calc(100vw-2rem))] p-0"
             >
                 <Command>

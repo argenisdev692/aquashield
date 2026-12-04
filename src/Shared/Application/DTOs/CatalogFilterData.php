@@ -1,0 +1,66 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Shared\Application\DTOs;
+
+use Illuminate\Validation\Rule;
+use Shared\Support\Pagination;
+use Spatie\LaravelData\Attributes\MapInputName;
+use Spatie\LaravelData\Data;
+use Spatie\LaravelData\Mappers\SnakeCaseMapper;
+
+/** The list contract of a reference catalogue; subclasses only name what sorts. */
+#[MapInputName(SnakeCaseMapper::class)]
+abstract class CatalogFilterData extends Data
+{
+    public function __construct(
+        public ?string $search = null,
+        public bool $trashed = false,
+        public string $sort = '',
+        public int $page = 1,
+        public int $perPage = Pagination::DEFAULT_PER_PAGE,
+    ) {}
+
+    /** @return non-empty-list<string> sortable columns; the first is the default order */
+    abstract public static function sortable(): array;
+
+    /**
+     * Adapt the shared table query shape (`filter[trashed]`); API clients may
+     * send `trashed` directly.
+     *
+     * @param array<string, mixed> $query
+     */
+    public static function forTableQuery(array $query): static
+    {
+        $filter = $query['filter'] ?? [];
+        $nested = is_array($filter) ? $filter : [];
+
+        return static::validateAndCreate([
+            'search' => $query['search'] ?? null,
+            'trashed' => $nested['trashed'] ?? $query['trashed'] ?? false,
+            'sort' => $query['sort'] ?? static::sortable()[0],
+            'page' => $query['page'] ?? 1,
+            'per_page' => $query['per_page'] ?? Pagination::DEFAULT_PER_PAGE,
+        ]);
+    }
+
+    /** @return array<string, array<int, mixed>> */
+    public static function rules(): array
+    {
+        $sorts = [];
+
+        foreach (static::sortable() as $column) {
+            $sorts[] = $column;
+            $sorts[] = '-'.$column;
+        }
+
+        return [
+            'search' => ['nullable', 'string', 'max:150'],
+            'trashed' => ['sometimes', 'boolean'],
+            'sort' => ['sometimes', 'required', 'string', Rule::in($sorts)],
+            'page' => ['sometimes', 'required', 'integer', 'min:1', 'max:'.Pagination::MAX_PAGE],
+            'per_page' => ['sometimes', 'required', 'integer', 'min:1', 'max:'.Pagination::MAX_PER_PAGE],
+        ];
+    }
+}

@@ -1,0 +1,25 @@
+{
+  "kind": "catalog",
+  "existingTable": true,
+  "module": "TypeDamages",
+  "entity": "TypeDamage",
+  "table": "type_damages",
+  "route": "type-damages",
+  "permission": "TYPE_DAMAGE",
+  "label": "type of damage",
+  "labelPlural": "types of damage",
+  "name": "type_damage_name",
+  "seeder": "TypeDamageSeeder",
+  "fields": [
+    {
+      "name": "description",
+      "type": "text",
+      "searchable": true
+    },
+    {
+      "name": "severity",
+      "type": "severity",
+      "sortable": true
+    }
+  ]
+}

@@ -121,6 +121,13 @@ const fail = (msg) => {
 };
 const warn = (msg) => console.warn(`module-make: WARN — ${msg}`);
 
+// Global reference catalogues have their own templates, built on Shared's CatalogModel.
+if (spec.kind === 'catalog') {
+    const { makeCatalog } = await import('./module-make-catalog.mjs');
+    makeCatalog(spec, { root: ROOT, dry: DRY, force: FORCE, skipExisting: SKIP_EXISTING });
+    process.exit(0);
+}
+
 /*
  * Lifespan — proportionality, not ceremony (PRINCIPLES/SKILL.md §6).
  *
@@ -1067,7 +1074,7 @@ use Illuminate\\Support\\Facades\\Route;
 use Modules\\${Module}\\Http\\Controllers\\${Entity}Controller;
 ${exportUse}
 
-Route::middleware(['auth', 'verified'])->prefix('${route}')->name('${route}.')->group(function (): void {
+Route::middleware(['web', 'auth', 'verified'])->prefix('${route}')->name('${route}.')->group(function (): void {
     Route::get('/', [${Entity}Controller::class, 'index'])->middleware('permission:VIEW_${PERM}')->name('index');
     Route::get('/create', [${Entity}Controller::class, 'create'])->middleware('permission:CREATE_${PERM}')->name('create');
     Route::post('/', [${Entity}Controller::class, 'store'])->middleware('permission:CREATE_${PERM}')->name('store');

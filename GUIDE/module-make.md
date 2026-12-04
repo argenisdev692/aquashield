@@ -3,6 +3,34 @@
 > Usage guide, not rules. Rules live in `.opencode/skills/` (canonical).
 > Script: `scripts/module-make.mjs` · Example spec: `stubs/module/module.spec.example.json`.
 
+## Reference catalogues: `"kind": "catalog"`
+
+A global lookup table with a unique name (insurance companies, types of damage). Real specs:
+`specs/*.spec.json`. Reference module: `src/Modules/InsuranceCompanies`.
+
+```bash
+npm run module:make -- specs/type-damages.spec.json --dry-run
+npm run module:make -- specs/type-damages.spec.json
+```
+
+| Key              | Meaning                                                                                                |
+| ---------------- | ------------------------------------------------------------------------------------------------------ |
+| `permission`     | singular suffix, as in the seeder (`TYPE_DAMAGE`)                                                      |
+| `name`           | the unique name column                                                                                 |
+| `fields[]`       | `{name, type, max?, searchable?, sortable?}`; types `string text phone email url severity date`        |
+| `existingTable`  | `true`: keep the `create_{table}` migration and only add the unique index                              |
+| `trackAuthor`    | `user_id` audit column and relation (not ownership)                                                    |
+| `seeder`         | its rows must stay valid on update; a test is generated                                                |
+| `label`, `prop*` | wording and Inertia prop names                                                                         |
+
+It writes web (Inertia) and Sanctum REST routes with list, read, create, edit, delete, restore, bulk
+and the `availability` check, plus tests, and patches the permission enum, providers and the
+catalogue role matrix. Query, audit, uniqueness and bulk behaviour live once in
+`Shared\Infrastructure\Persistence\Catalog`. Run `composer codegen` before its OpenAPI test.
+
+`--force` overwrites the module files: re-apply hand-written rules (see
+`MortgageCompanies/ARCHITECTURE.md`). The rest of this guide describes the other, non-catalogue mode.
+
 ## When to use it (and when NOT to)
 
 USE for a **simple FLAT CRUD**: 1 aggregate, 3–8 fields, list/show/create/update/

@@ -1,0 +1,48 @@
+{
+  "kind": "catalog",
+  "existingTable": true,
+  "module": "MortgageCompanies",
+  "entity": "MortgageCompany",
+  "table": "mortgage_companies",
+  "route": "mortgage-companies",
+  "permission": "MORTGAGE_COMPANY",
+  "label": "mortgage company",
+  "labelPlural": "mortgage companies",
+  "name": "mortgage_company_name",
+  "seeder": "MortgageCompanySeeder",
+  "trackAuthor": true,
+  "fields": [
+    {
+      "name": "address",
+      "type": "string",
+      "max": 1000,
+      "searchable": true
+    },
+    {
+      "name": "phone",
+      "type": "phone",
+      "searchable": true
+    },
+    {
+      "name": "email",
+      "type": "email",
+      "searchable": true,
+      "sortable": true
+    },
+    {
+      "name": "website",
+      "type": "url",
+      "searchable": true
+    },
+    {
+      "name": "source_url",
+      "type": "url",
+      "max": 500
+    },
+    {
+      "name": "verified_at",
+      "type": "date",
+      "sortable": true
+    }
+  ]
+}

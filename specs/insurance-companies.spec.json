@@ -1,0 +1,40 @@
+{
+  "kind": "catalog",
+  "existingTable": true,
+  "module": "InsuranceCompanies",
+  "entity": "InsuranceCompany",
+  "table": "insurance_companies",
+  "route": "insurance-companies",
+  "permission": "INSURANCE_COMPANY",
+  "label": "insurance company",
+  "labelPlural": "insurance companies",
+  "prop": "company",
+  "propPlural": "companies",
+  "name": "insurance_company_name",
+  "seeder": "InsuranceCompanySeeder",
+  "trackAuthor": true,
+  "fields": [
+    {
+      "name": "address",
+      "type": "string",
+      "max": 1000,
+      "searchable": true
+    },
+    {
+      "name": "phone",
+      "type": "phone",
+      "searchable": true
+    },
+    {
+      "name": "email",
+      "type": "email",
+      "searchable": true,
+      "sortable": true
+    },
+    {
+      "name": "website",
+      "type": "url",
+      "searchable": true
+    }
+  ]
+}

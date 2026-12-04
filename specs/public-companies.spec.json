@@ -1,0 +1,43 @@
+{
+  "kind": "catalog",
+  "existingTable": true,
+  "module": "PublicCompanies",
+  "entity": "PublicCompany",
+  "table": "public_companies",
+  "route": "public-companies",
+  "permission": "PUBLIC_COMPANY",
+  "label": "public company",
+  "labelPlural": "public companies",
+  "name": "public_company_name",
+  "seeder": "PublicCompanySeeder",
+  "trackAuthor": true,
+  "fields": [
+    {
+      "name": "unit",
+      "type": "string",
+      "searchable": true
+    },
+    {
+      "name": "address",
+      "type": "string",
+      "max": 1000,
+      "searchable": true
+    },
+    {
+      "name": "phone",
+      "type": "phone",
+      "searchable": true
+    },
+    {
+      "name": "email",
+      "type": "email",
+      "searchable": true,
+      "sortable": true
+    },
+    {
+      "name": "website",
+      "type": "url",
+      "searchable": true
+    }
+  ]
+}

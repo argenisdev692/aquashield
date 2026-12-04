@@ -78,10 +78,18 @@ COPY . .
 # FIRST: Laravel resolves the view cache path with realpath(), so any artisan
 # command (including package:discover) fatals with "Please provide a valid
 # cache path" when storage/framework/views does not exist yet.
+# APP_ENV=local applies to this build step only and is NOT baked into the
+# image. .dockerignore drops .env, and Docker only passes build variables that
+# are declared as ARG (this file declares none), so Laravel would boot as
+# production here and bootstrap/app.php would throw because TRUSTED_PROXIES
+# falls back to "*". The production guard still runs at container start, where
+# Railway's real APP_ENV/TRUSTED_PROXIES are present.
+# COMPOSER_ALLOW_SUPERUSER lets the allowed plugins run as root and silences
+# the misleading "plugins disabled" warning.
 RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/framework/testing storage/logs bootstrap/cache \
     && chown -R www-data:www-data storage bootstrap/cache \
-    && composer dump-autoload --optimize --no-dev \
-    && php artisan package:discover --ansi
+    && APP_ENV=local COMPOSER_ALLOW_SUPERUSER=1 composer dump-autoload --optimize --no-dev \
+    && APP_ENV=local php artisan package:discover --ansi
 
 RUN npm run build
 

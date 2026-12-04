@@ -28,6 +28,12 @@ import {
     Sparkles,
     Tags,
     Users,
+    Landmark,
+    Handshake,
+    Banknote,
+    Droplets,
+    CloudLightning,
+    Wrench,
 } from 'lucide-react';
 
 export const DASHBOARD_PATH = '/dashboard';
@@ -39,7 +45,7 @@ export const CONTACT_INBOX_PATH = '/contact-supports';
  * the palette keeps the same mental model as the rail.
  */
 export type NavSection =
-    'primary' | 'workspace' | 'content' | 'organization' | 'system' | 'account';
+    'primary' | 'workspace' | 'content' | 'catalogs' | 'organization' | 'system' | 'account';
 
 export interface NavItem {
     readonly label: string;
@@ -193,6 +199,62 @@ export const PRIMARY_NAV: readonly NavItem[] = [
         section: 'system',
         permission: 'VIEW_ANY_ACTIVITY_LOGS',
     },
+    {
+        label: 'Insurance companies',
+        href: '/insurance-companies',
+        icon: Building2,
+        keywords: 'carrier insurer insurance companies claim',
+        section: 'catalogs',
+        permission: 'VIEW_ANY_INSURANCE_COMPANY',
+    },
+    {
+        label: 'Public companies',
+        href: '/public-companies',
+        icon: Landmark,
+        keywords: 'public adjuster company companies',
+        section: 'catalogs',
+        permission: 'VIEW_ANY_PUBLIC_COMPANY',
+    },
+    {
+        label: 'Alliance companies',
+        href: '/alliance-companies',
+        icon: Handshake,
+        keywords: 'alliance partner companies',
+        section: 'catalogs',
+        permission: 'VIEW_ANY_ALLIANCE_COMPANY',
+    },
+    {
+        label: 'Mortgage companies',
+        href: '/mortgage-companies',
+        icon: Banknote,
+        keywords: 'mortgage lender bank servicer',
+        section: 'catalogs',
+        permission: 'VIEW_ANY_MORTGAGE_COMPANY',
+    },
+    {
+        label: 'Damage types',
+        href: '/type-damages',
+        icon: Droplets,
+        keywords: 'damage types severity water roof',
+        section: 'catalogs',
+        permission: 'VIEW_ANY_TYPE_DAMAGE',
+    },
+    {
+        label: 'Causes of loss',
+        href: '/cause-of-losses',
+        icon: CloudLightning,
+        keywords: 'cause of loss peril storm severity',
+        section: 'catalogs',
+        permission: 'VIEW_ANY_CAUSE_OF_LOSS',
+    },
+    {
+        label: 'Service categories',
+        href: '/service-categories',
+        icon: Wrench,
+        keywords: 'service categories type',
+        section: 'catalogs',
+        permission: 'VIEW_ANY_SERVICE_CATEGORY',
+    },
 ];
 
 /**
@@ -221,6 +283,7 @@ const NAV_SECTIONS: readonly { key: Exclude<NavSection, 'account'>; label?: stri
     { key: 'primary' },
     { key: 'workspace', label: 'Workspace' },
     { key: 'content', label: 'Content' },
+    { key: 'catalogs', label: 'Catalogs' },
     { key: 'organization', label: 'Organization' },
     { key: 'system', label: 'System' },
 ];

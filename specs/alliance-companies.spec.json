@@ -1,0 +1,38 @@
+{
+  "kind": "catalog",
+  "existingTable": true,
+  "module": "AllianceCompanies",
+  "entity": "AllianceCompany",
+  "table": "alliance_companies",
+  "route": "alliance-companies",
+  "permission": "ALLIANCE_COMPANY",
+  "label": "alliance company",
+  "labelPlural": "alliance companies",
+  "name": "alliance_company_name",
+  "seeder": "AllianceCompanySeeder",
+  "trackAuthor": true,
+  "fields": [
+    {
+      "name": "address",
+      "type": "string",
+      "max": 255,
+      "searchable": true
+    },
+    {
+      "name": "phone",
+      "type": "phone",
+      "searchable": true
+    },
+    {
+      "name": "email",
+      "type": "email",
+      "searchable": true,
+      "sortable": true
+    },
+    {
+      "name": "website",
+      "type": "url",
+      "searchable": true
+    }
+  ]
+}

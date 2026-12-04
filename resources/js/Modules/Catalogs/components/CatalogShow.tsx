@@ -1,0 +1,244 @@
+import { Link, router } from '@inertiajs/react';
+import { ArrowLeft, Loader2, Pencil, RotateCcw, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { CrudDialog } from '@/Components/DataTable';
+import { Button } from '@/Components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
+import { Tag } from '@/Components/ui/tag';
+import { formatDateTime, formatIsoDate } from '@/lib/date';
+import { writeFailureHandlers } from '@/lib/inertia-errors';
+import { formatPhoneDisplay } from '@/lib/phone';
+import {
+    catalogName,
+    severityLabel,
+    type CatalogDefinition,
+    type CatalogField,
+    type CatalogRecord,
+} from '../definitions';
+
+export interface CatalogShowProps {
+    canUpdate: boolean;
+    canDelete: boolean;
+    canRestore: boolean;
+}
+
+const LINK_CLASS =
+    'text-aq-accent break-all underline underline-offset-2 transition-opacity duration-150 hover:opacity-80 motion-reduce:transition-none';
+
+/** Only `http(s)` becomes a link: the server allowlists it, this re-checks. */
+function fieldValue(field: CatalogField, value: string | null | undefined): React.ReactNode {
+    if (value === null || value === undefined || value === '') {
+        return '—';
+    }
+
+    switch (field.kind) {
+        case 'phone':
+            return (
+                <a href={`tel:${value}`} className={LINK_CLASS}>
+                    {formatPhoneDisplay(value)}
+                </a>
+            );
+        case 'email':
+            return (
+                <a href={`mailto:${value}`} className={LINK_CLASS}>
+                    {value}
+                </a>
+            );
+        case 'url':
+            return /^https?:\/\//i.test(value) ? (
+                <a href={value} target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>
+                    {value}
+                </a>
+            ) : (
+                value
+            );
+        case 'severity':
+            return severityLabel(value);
+        case 'date':
+            return formatIsoDate(value) || '—';
+        default:
+            return value;
+    }
+}
+
+function Detail({
+    label,
+    wide = false,
+    children,
+}: {
+    label: string;
+    wide?: boolean;
+    children: React.ReactNode;
+}) {
+    return (
+        <div className={wide ? 'sm:col-span-2' : undefined}>
+            <dt className="text-xs font-medium tracking-wide text-surface-500 dark:text-surface-300">
+                {label}
+            </dt>
+            <dd className="mt-1 text-sm whitespace-pre-wrap">{children}</dd>
+        </div>
+    );
+}
+
+export default function CatalogShow({
+    catalog,
+    record,
+    canUpdate,
+    canDelete,
+    canRestore,
+}: CatalogShowProps & { catalog: CatalogDefinition; record: CatalogRecord }) {
+    const [deleteOpen, setDeleteOpen] = useState(false);
+    const [deletePending, setDeletePending] = useState(false);
+    const [restorePending, setRestorePending] = useState(false);
+    const [deleteError, setDeleteError] = useState<string | null>(null);
+    const [actionError, setActionError] = useState<string | null>(null);
+    const base = `/${catalog.resource}`;
+    const name = catalogName(catalog, record);
+    const deleted = record.deleted_at !== null;
+
+    const confirmDelete = (): void => {
+        if (deletePending) {
+            return;
+        }
+
+        setDeletePending(true);
+        setDeleteError(null);
+        router.delete(`${base}/${record.uuid}`, {
+            preserveScroll: true,
+            ...writeFailureHandlers(
+                setDeleteError,
+                `The ${catalog.singular} could not be deleted. Try again.`,
+            ),
+            onSuccess: () => setDeleteOpen(false),
+            onFinish: () => setDeletePending(false),
+        });
+    };
+
+    const restore = (): void => {
+        if (restorePending) {
+            return;
+        }
+
+        setRestorePending(true);
+        setActionError(null);
+        router.patch(
+            `${base}/${record.uuid}/restore`,
+            {},
+            {
+                preserveScroll: true,
+                ...writeFailureHandlers(setActionError),
+                onFinish: () => setRestorePending(false),
+            },
+        );
+    };
+
+    return (
+        <div className="flex flex-col gap-6">
+            <div className="flex flex-wrap items-center gap-2">
+                <Button render={<Link href={base} />} nativeButton={false} variant="outline">
+                    <ArrowLeft className="size-4" aria-hidden="true" />
+                    {catalog.title}
+                </Button>
+                {canUpdate && !deleted ? (
+                    <Button
+                        render={<Link href={`${base}/${record.uuid}/edit`} />}
+                        nativeButton={false}
+                    >
+                        <Pencil className="size-4" aria-hidden="true" />
+                        Edit
+                    </Button>
+                ) : null}
+                {canRestore && deleted ? (
+                    <Button
+                        type="button"
+                        onClick={restore}
+                        disabled={restorePending}
+                        aria-busy={restorePending || undefined}
+                    >
+                        {restorePending ? (
+                            <Loader2
+                                className="size-4 animate-spin motion-reduce:animate-none"
+                                aria-hidden="true"
+                            />
+                        ) : (
+                            <RotateCcw className="size-4" aria-hidden="true" />
+                        )}
+                        {restorePending ? 'Restoring…' : 'Restore'}
+                    </Button>
+                ) : null}
+                {canDelete && !deleted ? (
+                    <Button
+                        type="button"
+                        variant="destructive"
+                        onClick={() => {
+                            setDeleteError(null);
+                            setDeleteOpen(true);
+                        }}
+                    >
+                        <Trash2 className="size-4" aria-hidden="true" />
+                        Delete
+                    </Button>
+                ) : null}
+            </div>
+
+            {actionError !== null ? (
+                <p
+                    role="alert"
+                    className="rounded-lg border border-aq-danger/40 bg-aq-danger/5 px-3 py-2 text-sm text-aq-danger-strong"
+                >
+                    {actionError}
+                </p>
+            ) : null}
+
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex flex-wrap items-center gap-2">
+                        {name}
+                        {deleted ? <Tag variant="destructive">Deleted</Tag> : null}
+                    </CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <dl className="grid gap-5 sm:grid-cols-2">
+                        {catalog.fields.map((field) => (
+                            <Detail
+                                key={field.key}
+                                label={field.label}
+                                wide={field.kind === 'textarea'}
+                            >
+                                {fieldValue(field, record[field.key])}
+                            </Detail>
+                        ))}
+                        {catalog.hasAuthor ? (
+                            <Detail label="Added by">{record.created_by ?? '—'}</Detail>
+                        ) : null}
+                        <Detail label="Created">{formatDateTime(record.created_at) || '—'}</Detail>
+                        <Detail label="Updated">{formatDateTime(record.updated_at) || '—'}</Detail>
+                        {deleted ? (
+                            <Detail label="Deleted">
+                                {formatDateTime(record.deleted_at) || '—'}
+                            </Detail>
+                        ) : null}
+                    </dl>
+                </CardContent>
+            </Card>
+
+            <CrudDialog
+                open={deleteOpen}
+                onOpenChange={(open) => {
+                    if (!open && !deletePending) {
+                        setDeleteOpen(false);
+                    }
+                }}
+                title={`Delete ${catalog.singular}?`}
+                description="The record is soft-deleted and can be restored later."
+                confirmLabel="Delete"
+                confirmVariant="destructive"
+                loading={deletePending}
+                error={deleteError}
+                onConfirm={confirmDelete}
+            >
+                <p className="text-sm text-surface-600 dark:text-surface-300">{name}</p>
+            </CrudDialog>
+        </div>
+    );
+}

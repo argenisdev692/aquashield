@@ -11,6 +11,7 @@ namespace Shared\Domain\Enums;
 enum ClientErrorKind: string
 {
     case Render = 'render';
+    case Vue = 'vue';
     case Script = 'script';
     case Promise = 'promise';
     case Chunk = 'chunk';

@@ -224,6 +224,38 @@ declare namespace Modules {
             };
         }
     }
+    namespace AllianceCompanies {
+        namespace Data {
+            export type AllianceCompanyCollectionData = {
+                data: Modules.AllianceCompanies.Data.AllianceCompanyData[];
+                current_page: number;
+                per_page: number;
+                total: number;
+            };
+            export type AllianceCompanyData = {
+                uuid: string;
+                alliance_company_name: string;
+                address: string | null;
+                phone: string | null;
+                email: string | null;
+                website: string | null;
+                created_by: string | null;
+                created_at: string | null;
+                updated_at: string | null;
+                deleted_at: string | null;
+            };
+            export type AllianceCompanyDetailData = {
+                data: Modules.AllianceCompanies.Data.AllianceCompanyData;
+            };
+            export type AllianceCompanyFilterData = {
+                search: string | null;
+                trashed: boolean;
+                sort: string;
+                page: number;
+                perPage: number;
+            };
+        }
+    }
     namespace Backups {
         namespace Data {
             export type BackupActivityData = {
@@ -592,6 +624,35 @@ declare namespace Modules {
             }
         }
     }
+    namespace CauseOfLosses {
+        namespace Data {
+            export type CauseOfLossCollectionData = {
+                data: Modules.CauseOfLosses.Data.CauseOfLossData[];
+                current_page: number;
+                per_page: number;
+                total: number;
+            };
+            export type CauseOfLossData = {
+                uuid: string;
+                cause_loss_name: string;
+                description: string | null;
+                severity: Shared.Domain.Enums.Severity;
+                created_at: string | null;
+                updated_at: string | null;
+                deleted_at: string | null;
+            };
+            export type CauseOfLossDetailData = {
+                data: Modules.CauseOfLosses.Data.CauseOfLossData;
+            };
+            export type CauseOfLossFilterData = {
+                search: string | null;
+                trashed: boolean;
+                sort: string;
+                page: number;
+                perPage: number;
+            };
+        }
+    }
     namespace CompanyData {
         namespace Data {
             export type CompanyAssetsDto = {
@@ -757,6 +818,38 @@ declare namespace Modules {
                 readonly valid_from_field_name: string;
                 readonly encrypted_valid_from: string;
                 readonly with_csp: boolean;
+            };
+        }
+    }
+    namespace InsuranceCompanies {
+        namespace Data {
+            export type InsuranceCompanyCollectionData = {
+                data: Modules.InsuranceCompanies.Data.InsuranceCompanyData[];
+                current_page: number;
+                per_page: number;
+                total: number;
+            };
+            export type InsuranceCompanyData = {
+                uuid: string;
+                insurance_company_name: string;
+                address: string | null;
+                phone: string | null;
+                email: string | null;
+                website: string | null;
+                created_by: string | null;
+                created_at: string | null;
+                updated_at: string | null;
+                deleted_at: string | null;
+            };
+            export type InsuranceCompanyDetailData = {
+                data: Modules.InsuranceCompanies.Data.InsuranceCompanyData;
+            };
+            export type InsuranceCompanyFilterData = {
+                search: string | null;
+                trashed: boolean;
+                sort: string;
+                page: number;
+                perPage: number;
             };
         }
     }
@@ -1230,6 +1323,40 @@ declare namespace Modules {
             }
         }
     }
+    namespace MortgageCompanies {
+        namespace Data {
+            export type MortgageCompanyCollectionData = {
+                data: Modules.MortgageCompanies.Data.MortgageCompanyData[];
+                current_page: number;
+                per_page: number;
+                total: number;
+            };
+            export type MortgageCompanyData = {
+                uuid: string;
+                mortgage_company_name: string;
+                address: string | null;
+                phone: string | null;
+                email: string | null;
+                website: string | null;
+                source_url: string | null;
+                verified_at: string | null;
+                created_by: string | null;
+                created_at: string | null;
+                updated_at: string | null;
+                deleted_at: string | null;
+            };
+            export type MortgageCompanyDetailData = {
+                data: Modules.MortgageCompanies.Data.MortgageCompanyData;
+            };
+            export type MortgageCompanyFilterData = {
+                search: string | null;
+                trashed: boolean;
+                sort: string;
+                page: number;
+                perPage: number;
+            };
+        }
+    }
     namespace Post {
         namespace Application {
             namespace DTOs {
@@ -1506,6 +1633,68 @@ declare namespace Modules {
                 export type PostImageMode = 'full' | 'base' | 'none';
                 export type PostStatus = 'draft' | 'published' | 'scheduled';
             }
+        }
+    }
+    namespace PublicCompanies {
+        namespace Data {
+            export type PublicCompanyCollectionData = {
+                data: Modules.PublicCompanies.Data.PublicCompanyData[];
+                current_page: number;
+                per_page: number;
+                total: number;
+            };
+            export type PublicCompanyData = {
+                uuid: string;
+                public_company_name: string;
+                unit: string | null;
+                address: string | null;
+                phone: string | null;
+                email: string | null;
+                website: string | null;
+                created_by: string | null;
+                created_at: string | null;
+                updated_at: string | null;
+                deleted_at: string | null;
+            };
+            export type PublicCompanyDetailData = {
+                data: Modules.PublicCompanies.Data.PublicCompanyData;
+            };
+            export type PublicCompanyFilterData = {
+                search: string | null;
+                trashed: boolean;
+                sort: string;
+                page: number;
+                perPage: number;
+            };
+        }
+    }
+    namespace ServiceCategories {
+        namespace Data {
+            export type ServiceCategoryCollectionData = {
+                data: Modules.ServiceCategories.Data.ServiceCategoryData[];
+                current_page: number;
+                per_page: number;
+                total: number;
+            };
+            export type ServiceCategoryData = {
+                uuid: string;
+                category: string;
+                type: string | null;
+                created_by: string | null;
+                created_at: string | null;
+                updated_at: string | null;
+                deleted_at: string | null;
+            };
+            export type ServiceCategoryDetailData = {
+                data: Modules.ServiceCategories.Data.ServiceCategoryData;
+            };
+            export type ServiceCategoryFilterData = {
+                search: string | null;
+                trashed: boolean;
+                sort: string;
+                page: number;
+                perPage: number;
+            };
         }
     }
     namespace SocialMedia {
@@ -1809,6 +1998,35 @@ declare namespace Modules {
             }
         }
     }
+    namespace TypeDamages {
+        namespace Data {
+            export type TypeDamageCollectionData = {
+                data: Modules.TypeDamages.Data.TypeDamageData[];
+                current_page: number;
+                per_page: number;
+                total: number;
+            };
+            export type TypeDamageData = {
+                uuid: string;
+                type_damage_name: string;
+                description: string | null;
+                severity: Shared.Domain.Enums.Severity;
+                created_at: string | null;
+                updated_at: string | null;
+                deleted_at: string | null;
+            };
+            export type TypeDamageDetailData = {
+                data: Modules.TypeDamages.Data.TypeDamageData;
+            };
+            export type TypeDamageFilterData = {
+                search: string | null;
+                trashed: boolean;
+                sort: string;
+                page: number;
+                perPage: number;
+            };
+        }
+    }
     namespace Users {
         namespace Data {
             export type ActivationUserData = {
@@ -1936,6 +2154,21 @@ declare namespace Shared {
             export type BulkUuidsData = {
                 uuids: string[];
             };
+            export type CatalogAvailabilityData = {
+                available: boolean;
+                blocking: boolean;
+                message: string;
+            };
+            export type CatalogBulkResultData = {
+                affected: number;
+            };
+            export type CatalogFilterData = {
+                search: string | null;
+                trashed: boolean;
+                sort: string;
+                page: number;
+                perPage: number;
+            };
             export type ClientErrorReportData = {
                 kind: Shared.Domain.Enums.ClientErrorKind;
                 name: string;
@@ -1964,7 +2197,7 @@ declare namespace Shared {
         namespace Enums {
             export type BillingUnit = 'UNIT' | 'HOUR' | 'SESSION' | 'DAY' | 'MONTH';
             export type ClientErrorKind =
-                'render' | 'script' | 'promise' | 'chunk' | 'query' | 'network';
+                'render' | 'vue' | 'script' | 'promise' | 'chunk' | 'query' | 'network';
             export type Currency = 'EUR' | 'USD' | 'GBP';
             export type Permission =
                 | 'VIEW_ANY_USER'
@@ -2078,8 +2311,65 @@ declare namespace Shared {
                 | 'RESTORE_AVAILABILITY_EXCEPTION'
                 | 'BULK_DELETE_AVAILABILITY_EXCEPTION'
                 | 'BULK_RESTORE_AVAILABILITY_EXCEPTION'
-                | 'EXPORT_AVAILABILITY_EXCEPTION';
+                | 'EXPORT_AVAILABILITY_EXCEPTION'
+                | 'VIEW_ANY_INSURANCE_COMPANY'
+                | 'VIEW_INSURANCE_COMPANY'
+                | 'CREATE_INSURANCE_COMPANY'
+                | 'UPDATE_INSURANCE_COMPANY'
+                | 'DELETE_INSURANCE_COMPANY'
+                | 'RESTORE_INSURANCE_COMPANY'
+                | 'BULK_DELETE_INSURANCE_COMPANY'
+                | 'BULK_RESTORE_INSURANCE_COMPANY'
+                | 'VIEW_ANY_TYPE_DAMAGE'
+                | 'VIEW_TYPE_DAMAGE'
+                | 'CREATE_TYPE_DAMAGE'
+                | 'UPDATE_TYPE_DAMAGE'
+                | 'DELETE_TYPE_DAMAGE'
+                | 'RESTORE_TYPE_DAMAGE'
+                | 'BULK_DELETE_TYPE_DAMAGE'
+                | 'BULK_RESTORE_TYPE_DAMAGE'
+                | 'VIEW_ANY_CAUSE_OF_LOSS'
+                | 'VIEW_CAUSE_OF_LOSS'
+                | 'CREATE_CAUSE_OF_LOSS'
+                | 'UPDATE_CAUSE_OF_LOSS'
+                | 'DELETE_CAUSE_OF_LOSS'
+                | 'RESTORE_CAUSE_OF_LOSS'
+                | 'BULK_DELETE_CAUSE_OF_LOSS'
+                | 'BULK_RESTORE_CAUSE_OF_LOSS'
+                | 'VIEW_ANY_SERVICE_CATEGORY'
+                | 'VIEW_SERVICE_CATEGORY'
+                | 'CREATE_SERVICE_CATEGORY'
+                | 'UPDATE_SERVICE_CATEGORY'
+                | 'DELETE_SERVICE_CATEGORY'
+                | 'RESTORE_SERVICE_CATEGORY'
+                | 'BULK_DELETE_SERVICE_CATEGORY'
+                | 'BULK_RESTORE_SERVICE_CATEGORY'
+                | 'VIEW_ANY_PUBLIC_COMPANY'
+                | 'VIEW_PUBLIC_COMPANY'
+                | 'CREATE_PUBLIC_COMPANY'
+                | 'UPDATE_PUBLIC_COMPANY'
+                | 'DELETE_PUBLIC_COMPANY'
+                | 'RESTORE_PUBLIC_COMPANY'
+                | 'BULK_DELETE_PUBLIC_COMPANY'
+                | 'BULK_RESTORE_PUBLIC_COMPANY'
+                | 'VIEW_ANY_ALLIANCE_COMPANY'
+                | 'VIEW_ALLIANCE_COMPANY'
+                | 'CREATE_ALLIANCE_COMPANY'
+                | 'UPDATE_ALLIANCE_COMPANY'
+                | 'DELETE_ALLIANCE_COMPANY'
+                | 'RESTORE_ALLIANCE_COMPANY'
+                | 'BULK_DELETE_ALLIANCE_COMPANY'
+                | 'BULK_RESTORE_ALLIANCE_COMPANY'
+                | 'VIEW_ANY_MORTGAGE_COMPANY'
+                | 'VIEW_MORTGAGE_COMPANY'
+                | 'CREATE_MORTGAGE_COMPANY'
+                | 'UPDATE_MORTGAGE_COMPANY'
+                | 'DELETE_MORTGAGE_COMPANY'
+                | 'RESTORE_MORTGAGE_COMPANY'
+                | 'BULK_DELETE_MORTGAGE_COMPANY'
+                | 'BULK_RESTORE_MORTGAGE_COMPANY';
             export type Role = 'SUPER_ADMIN' | 'ADMIN';
+            export type Severity = 'low' | 'medium' | 'high';
         }
     }
     namespace Infrastructure {

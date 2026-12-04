@@ -140,6 +140,69 @@ enum Permission: string
     case BulkRestoreAvailabilityException = 'BULK_RESTORE_AVAILABILITY_EXCEPTION';
     case ExportAvailabilityException = 'EXPORT_AVAILABILITY_EXCEPTION';
 
+    case ViewAnyInsuranceCompany = 'VIEW_ANY_INSURANCE_COMPANY';
+    case ViewInsuranceCompany = 'VIEW_INSURANCE_COMPANY';
+    case CreateInsuranceCompany = 'CREATE_INSURANCE_COMPANY';
+    case UpdateInsuranceCompany = 'UPDATE_INSURANCE_COMPANY';
+    case DeleteInsuranceCompany = 'DELETE_INSURANCE_COMPANY';
+    case RestoreInsuranceCompany = 'RESTORE_INSURANCE_COMPANY';
+    case BulkDeleteInsuranceCompany = 'BULK_DELETE_INSURANCE_COMPANY';
+    case BulkRestoreInsuranceCompany = 'BULK_RESTORE_INSURANCE_COMPANY';
+
+    case ViewAnyTypeDamage = 'VIEW_ANY_TYPE_DAMAGE';
+    case ViewTypeDamage = 'VIEW_TYPE_DAMAGE';
+    case CreateTypeDamage = 'CREATE_TYPE_DAMAGE';
+    case UpdateTypeDamage = 'UPDATE_TYPE_DAMAGE';
+    case DeleteTypeDamage = 'DELETE_TYPE_DAMAGE';
+    case RestoreTypeDamage = 'RESTORE_TYPE_DAMAGE';
+    case BulkDeleteTypeDamage = 'BULK_DELETE_TYPE_DAMAGE';
+    case BulkRestoreTypeDamage = 'BULK_RESTORE_TYPE_DAMAGE';
+
+    case ViewAnyCauseOfLoss = 'VIEW_ANY_CAUSE_OF_LOSS';
+    case ViewCauseOfLoss = 'VIEW_CAUSE_OF_LOSS';
+    case CreateCauseOfLoss = 'CREATE_CAUSE_OF_LOSS';
+    case UpdateCauseOfLoss = 'UPDATE_CAUSE_OF_LOSS';
+    case DeleteCauseOfLoss = 'DELETE_CAUSE_OF_LOSS';
+    case RestoreCauseOfLoss = 'RESTORE_CAUSE_OF_LOSS';
+    case BulkDeleteCauseOfLoss = 'BULK_DELETE_CAUSE_OF_LOSS';
+    case BulkRestoreCauseOfLoss = 'BULK_RESTORE_CAUSE_OF_LOSS';
+
+    case ViewAnyServiceCategory = 'VIEW_ANY_SERVICE_CATEGORY';
+    case ViewServiceCategory = 'VIEW_SERVICE_CATEGORY';
+    case CreateServiceCategory = 'CREATE_SERVICE_CATEGORY';
+    case UpdateServiceCategory = 'UPDATE_SERVICE_CATEGORY';
+    case DeleteServiceCategory = 'DELETE_SERVICE_CATEGORY';
+    case RestoreServiceCategory = 'RESTORE_SERVICE_CATEGORY';
+    case BulkDeleteServiceCategory = 'BULK_DELETE_SERVICE_CATEGORY';
+    case BulkRestoreServiceCategory = 'BULK_RESTORE_SERVICE_CATEGORY';
+
+    case ViewAnyPublicCompany = 'VIEW_ANY_PUBLIC_COMPANY';
+    case ViewPublicCompany = 'VIEW_PUBLIC_COMPANY';
+    case CreatePublicCompany = 'CREATE_PUBLIC_COMPANY';
+    case UpdatePublicCompany = 'UPDATE_PUBLIC_COMPANY';
+    case DeletePublicCompany = 'DELETE_PUBLIC_COMPANY';
+    case RestorePublicCompany = 'RESTORE_PUBLIC_COMPANY';
+    case BulkDeletePublicCompany = 'BULK_DELETE_PUBLIC_COMPANY';
+    case BulkRestorePublicCompany = 'BULK_RESTORE_PUBLIC_COMPANY';
+
+    case ViewAnyAllianceCompany = 'VIEW_ANY_ALLIANCE_COMPANY';
+    case ViewAllianceCompany = 'VIEW_ALLIANCE_COMPANY';
+    case CreateAllianceCompany = 'CREATE_ALLIANCE_COMPANY';
+    case UpdateAllianceCompany = 'UPDATE_ALLIANCE_COMPANY';
+    case DeleteAllianceCompany = 'DELETE_ALLIANCE_COMPANY';
+    case RestoreAllianceCompany = 'RESTORE_ALLIANCE_COMPANY';
+    case BulkDeleteAllianceCompany = 'BULK_DELETE_ALLIANCE_COMPANY';
+    case BulkRestoreAllianceCompany = 'BULK_RESTORE_ALLIANCE_COMPANY';
+
+    case ViewAnyMortgageCompany = 'VIEW_ANY_MORTGAGE_COMPANY';
+    case ViewMortgageCompany = 'VIEW_MORTGAGE_COMPANY';
+    case CreateMortgageCompany = 'CREATE_MORTGAGE_COMPANY';
+    case UpdateMortgageCompany = 'UPDATE_MORTGAGE_COMPANY';
+    case DeleteMortgageCompany = 'DELETE_MORTGAGE_COMPANY';
+    case RestoreMortgageCompany = 'RESTORE_MORTGAGE_COMPANY';
+    case BulkDeleteMortgageCompany = 'BULK_DELETE_MORTGAGE_COMPANY';
+    case BulkRestoreMortgageCompany = 'BULK_RESTORE_MORTGAGE_COMPANY';
+
     /**
      * @return list<string>
      */

@@ -112,7 +112,50 @@ class RolePermissionSeeder extends Seeder
         'MORTGAGE_COMPANY',
         'CUSTOMER',
         'PROPERTIES',
+        'SERVICE_CATEGORY',
     ];
+
+    /**
+     * Reference catalogues claim intake reads from. ADMIN manages them; the
+     * inspector (TECHNICAL_SERVICES) only reads them.
+     *
+     * @var list<string>
+     */
+    private const array CATALOG_MODULES = [
+        'INSURANCE_COMPANY',
+        'PUBLIC_COMPANY',
+        'ALLIANCE_COMPANY',
+        'MORTGAGE_COMPANY',
+        'TYPE_DAMAGE',
+        'CAUSE_OF_LOSS',
+        'SERVICE_CATEGORY',
+    ];
+
+    /** @var list<string> */
+    private const array CATALOG_MANAGE_ACTIONS = [
+        'VIEW_ANY',
+        'VIEW',
+        'CREATE',
+        'UPDATE',
+        'DELETE',
+        'RESTORE',
+        'BULK_DELETE',
+        'BULK_RESTORE',
+    ];
+
+    /** @var list<string> */
+    private const array CATALOG_READ_ACTIONS = ['VIEW_ANY', 'VIEW'];
+
+    /** The person who inspects the property and takes the claim. */
+    private const string INSPECTOR_ROLE = 'TECHNICAL_SERVICES';
+
+    /**
+     * No delete and no export. A permission cannot say "only the assigned
+     * ones": the Claim module owes a policy for that before it ships routes.
+     *
+     * @var list<string>
+     */
+    private const array INSPECTOR_CLAIM_ACTIONS = ['VIEW_ANY', 'VIEW', 'CREATE', 'UPDATE'];
 
     /**
      * Singleton records: provisioned in place, never listed or created anew.
@@ -302,15 +345,40 @@ class RolePermissionSeeder extends Seeder
             $this->grantModulesToAdmin();
             $this->grantLeadAppointmentMatrix();
             $this->grantSelfServiceModules();
+
+            foreach ($this->catalogGrants() as $role => $names) {
+                $this->grant($role, $names);
+            }
         } else {
             $this->grantNewPermissionsToSuperAdmin($newPermissions);
             $this->grant(
                 RoleName::Admin->value,
                 array_values(array_intersect($newPermissions, $this->inboxPermissionNames())),
             );
+
+            foreach ($this->catalogGrants() as $role => $names) {
+                $this->grant($role, array_values(array_intersect($newPermissions, $names)));
+            }
         }
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();
+    }
+
+    /**
+     * The catalogue permission matrix by role. SUPER_ADMIN is not listed: it
+     * holds everything.
+     *
+     * @return array<string, list<string>>
+     */
+    public function catalogGrants(): array
+    {
+        return [
+            RoleName::Admin->value => $this->matrix(self::CATALOG_MODULES, self::CATALOG_MANAGE_ACTIONS),
+            self::INSPECTOR_ROLE => [
+                ...$this->matrix(self::CATALOG_MODULES, self::CATALOG_READ_ACTIONS),
+                ...$this->matrix(['CLAIM', 'SCOPE_SHEET'], self::INSPECTOR_CLAIM_ACTIONS),
+            ],
+        ];
     }
 
     private function ensureRoles(): void

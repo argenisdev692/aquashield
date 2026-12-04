@@ -15,7 +15,7 @@ vi.mock('@inertiajs/react', () => ({
     usePage: () => ({ props: pageProps }),
 }));
 
-import HeaderFeeds from './HeaderFeeds';
+import HeaderFeeds from '@/Components/HeaderFeeds';
 
 const fetchMock = vi.fn<typeof fetch>();
 

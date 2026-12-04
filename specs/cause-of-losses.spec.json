@@ -1,0 +1,25 @@
+{
+  "kind": "catalog",
+  "existingTable": true,
+  "module": "CauseOfLosses",
+  "entity": "CauseOfLoss",
+  "table": "cause_of_losses",
+  "route": "cause-of-losses",
+  "permission": "CAUSE_OF_LOSS",
+  "label": "cause of loss",
+  "labelPlural": "causes of loss",
+  "name": "cause_loss_name",
+  "seeder": "CauseOfLossSeeder",
+  "fields": [
+    {
+      "name": "description",
+      "type": "text",
+      "searchable": true
+    },
+    {
+      "name": "severity",
+      "type": "severity",
+      "sortable": true
+    }
+  ]
+}

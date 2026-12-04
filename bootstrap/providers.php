@@ -12,10 +12,17 @@ use Modules\Backups\Providers\BackupsServiceProvider;
 use Modules\Blog\Providers\BlogServiceProvider;
 use Modules\Campaigns\Providers\CampaignServiceProvider;
 use Modules\CompanyData\Providers\CompanyServiceProvider;
+use Modules\AllianceCompanies\Providers\AllianceCompaniesServiceProvider;
+use Modules\CauseOfLosses\Providers\CauseOfLossesServiceProvider;
 use Modules\ContactSupport\Providers\ContactSupportServiceProvider;
+use Modules\InsuranceCompanies\Providers\InsuranceCompaniesServiceProvider;
 use Modules\LeadAppointment\Providers\LeadAppointmentServiceProvider;
+use Modules\MortgageCompanies\Providers\MortgageCompaniesServiceProvider;
 use Modules\Post\Providers\PostServiceProvider;
+use Modules\PublicCompanies\Providers\PublicCompaniesServiceProvider;
+use Modules\ServiceCategories\Providers\ServiceCategoriesServiceProvider;
 use Modules\SocialMedia\Providers\SocialMediaServiceProvider;
+use Modules\TypeDamages\Providers\TypeDamagesServiceProvider;
 use Modules\Users\Providers\UsersServiceProvider;
 use Shared\Providers\SharedServiceProvider;
 
@@ -37,4 +44,11 @@ return [
     SocialMediaServiceProvider::class,
     UsersServiceProvider::class,
     SharedServiceProvider::class,
+    InsuranceCompaniesServiceProvider::class,
+    TypeDamagesServiceProvider::class,
+    CauseOfLossesServiceProvider::class,
+    ServiceCategoriesServiceProvider::class,
+    PublicCompaniesServiceProvider::class,
+    AllianceCompaniesServiceProvider::class,
+    MortgageCompaniesServiceProvider::class,
 ];
