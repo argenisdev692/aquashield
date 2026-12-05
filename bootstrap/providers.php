@@ -8,13 +8,15 @@ use App\Providers\TelescopeServiceProvider;
 use App\Providers\TypeScriptTransformerServiceProvider;
 use Modules\AccessControl\Providers\AccessControlServiceProvider;
 use Modules\ActivityLog\Providers\ActivityLogServiceProvider;
+use Modules\AllianceCompanies\Providers\AllianceCompaniesServiceProvider;
 use Modules\Backups\Providers\BackupsServiceProvider;
 use Modules\Blog\Providers\BlogServiceProvider;
 use Modules\Campaigns\Providers\CampaignServiceProvider;
-use Modules\CompanyData\Providers\CompanyServiceProvider;
-use Modules\AllianceCompanies\Providers\AllianceCompaniesServiceProvider;
 use Modules\CauseOfLosses\Providers\CauseOfLossesServiceProvider;
+use Modules\ClaimStatuses\Providers\ClaimStatusesServiceProvider;
+use Modules\CompanyData\Providers\CompanyServiceProvider;
 use Modules\ContactSupport\Providers\ContactSupportServiceProvider;
+use Modules\EmailData\Providers\EmailDataServiceProvider;
 use Modules\InsuranceCompanies\Providers\InsuranceCompaniesServiceProvider;
 use Modules\LeadAppointment\Providers\LeadAppointmentServiceProvider;
 use Modules\MortgageCompanies\Providers\MortgageCompaniesServiceProvider;
@@ -46,6 +48,8 @@ return [
     SocialMediaServiceProvider::class,
     UsersServiceProvider::class,
     ZonesServiceProvider::class,
+    ClaimStatusesServiceProvider::class,
+    EmailDataServiceProvider::class,
     SharedServiceProvider::class,
     InsuranceCompaniesServiceProvider::class,
     TypeDamagesServiceProvider::class,

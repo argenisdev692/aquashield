@@ -87,7 +87,13 @@ export default function CatalogShow({
     canUpdate,
     canDelete,
     canRestore,
-}: CatalogShowProps & { catalog: CatalogDefinition; record: CatalogRecord }) {
+    actions,
+}: CatalogShowProps & {
+    catalog: CatalogDefinition;
+    record: CatalogRecord;
+    /** Links one catalogue adds to the toolbar. */
+    actions?: React.ReactNode;
+}) {
     const [deleteOpen, setDeleteOpen] = useState(false);
     const [deletePending, setDeletePending] = useState(false);
     const [restorePending, setRestorePending] = useState(false);
@@ -148,6 +154,7 @@ export default function CatalogShow({
                     <ArrowLeft className="size-4" aria-hidden="true" />
                     {catalog.title}
                 </Button>
+                {actions}
                 {canUpdate && !deleted ? (
                     <Button
                         render={<Link href={`${base}/${record.uuid}/edit`} />}
@@ -251,7 +258,9 @@ export default function CatalogShow({
                     }
                 }}
                 title={`Delete ${catalog.singular}?`}
-                description="The record is soft-deleted and can be restored later."
+                description={
+                    catalog.deleteNote ?? 'The record is soft-deleted and can be restored later.'
+                }
                 confirmLabel="Delete"
                 confirmVariant="destructive"
                 loading={deletePending}

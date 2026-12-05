@@ -221,6 +221,33 @@ enum Permission: string
     case BulkDeleteZone = 'BULK_DELETE_ZONE';
     case BulkRestoreZone = 'BULK_RESTORE_ZONE';
 
+    case ViewAnyClaimStatus = 'VIEW_ANY_CLAIM_STATU';
+    case ViewClaimStatus = 'VIEW_CLAIM_STATU';
+    case CreateClaimStatus = 'CREATE_CLAIM_STATU';
+    case UpdateClaimStatus = 'UPDATE_CLAIM_STATU';
+    case DeleteClaimStatus = 'DELETE_CLAIM_STATU';
+    case RestoreClaimStatus = 'RESTORE_CLAIM_STATU';
+    case BulkDeleteClaimStatus = 'BULK_DELETE_CLAIM_STATU';
+    case BulkRestoreClaimStatus = 'BULK_RESTORE_CLAIM_STATU';
+
+    case ViewAnyEmailData = 'VIEW_ANY_EMAIL_DATA';
+    case ViewEmailData = 'VIEW_EMAIL_DATA';
+    case CreateEmailData = 'CREATE_EMAIL_DATA';
+    case UpdateEmailData = 'UPDATE_EMAIL_DATA';
+    case DeleteEmailData = 'DELETE_EMAIL_DATA';
+    case RestoreEmailData = 'RESTORE_EMAIL_DATA';
+    case BulkDeleteEmailData = 'BULK_DELETE_EMAIL_DATA';
+    case BulkRestoreEmailData = 'BULK_RESTORE_EMAIL_DATA';
+
+    case ViewAnyCategoryProduct = 'VIEW_ANY_CATEGORY_PRODUCT';
+    case ViewCategoryProduct = 'VIEW_CATEGORY_PRODUCT';
+    case CreateCategoryProduct = 'CREATE_CATEGORY_PRODUCT';
+    case UpdateCategoryProduct = 'UPDATE_CATEGORY_PRODUCT';
+    case DeleteCategoryProduct = 'DELETE_CATEGORY_PRODUCT';
+    case RestoreCategoryProduct = 'RESTORE_CATEGORY_PRODUCT';
+    case BulkDeleteCategoryProduct = 'BULK_DELETE_CATEGORY_PRODUCT';
+    case BulkRestoreCategoryProduct = 'BULK_RESTORE_CATEGORY_PRODUCT';
+
     /**
      * @return list<string>
      */

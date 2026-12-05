@@ -11,6 +11,7 @@
  */
 import type { LucideIcon } from 'lucide-react';
 import {
+    Boxes,
     Building2,
     CalendarClock,
     CalendarDays,
@@ -264,6 +265,14 @@ export const PRIMARY_NAV: readonly NavItem[] = [
         keywords: 'products price list items units estimate materials equipment services',
         section: 'catalogs',
         permission: 'VIEW_ANY_PRODUCT',
+    },
+    {
+        label: 'Product categories',
+        href: '/category-products',
+        icon: Boxes,
+        keywords: 'product categories groups price list classification',
+        section: 'catalogs',
+        permission: 'VIEW_ANY_CATEGORY_PRODUCT',
     },
     {
         label: 'Zones',

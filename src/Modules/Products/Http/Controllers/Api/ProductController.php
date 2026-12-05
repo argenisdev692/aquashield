@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Modules\Products\Actions\RestoreProductsAction;
 use Modules\Products\Actions\SaveProductAction;
 use Modules\Products\Data\ProductCollectionData;
 use Modules\Products\Data\ProductDetailData;
@@ -100,9 +101,10 @@ final readonly class ProductController
     #[PathParameter('uuid', description: 'Product UUID.', type: 'string', format: 'uuid')]
     #[OpenApiResponse(403, 'Forbidden', type: 'array{message: string}')]
     #[OpenApiResponse(404, 'Not found', type: 'array{message: string}')]
-    public function restore(string $uuid): JsonResponse
+    #[OpenApiResponse(422, 'The category is deleted', type: 'array{message: string, errors: array<string, list<string>>}')]
+    public function restore(RestoreProductsAction $restore, string $uuid): JsonResponse
     {
-        if (Product::query()->restoreEach([$uuid]) === 0) {
+        if ($restore->execute([$uuid]) === 0) {
             abort(404);
         }
 
@@ -120,9 +122,9 @@ final readonly class ProductController
 
     #[OpenApiResponse(403, 'Forbidden', type: 'array{message: string}')]
     #[OpenApiResponse(422, 'Validation error', type: 'array{message: string, errors: array<string, list<string>>}')]
-    public function bulkRestore(BulkRestoreProductsRequest $request): JsonResponse
+    public function bulkRestore(BulkRestoreProductsRequest $request, RestoreProductsAction $restore): JsonResponse
     {
-        $affected = Product::query()->restoreEach(BulkUuidsData::from($request->validated())->uuids);
+        $affected = $restore->execute(BulkUuidsData::from($request->validated())->uuids);
 
         return response()->json(new CatalogBulkResultData($affected));
     }

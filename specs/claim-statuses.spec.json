@@ -1,0 +1,20 @@
+{
+  "kind": "catalog",
+  "existingTable": true,
+  "module": "ClaimStatuses",
+  "entity": "ClaimStatus",
+  "table": "claim_status",
+  "route": "claim-statuses",
+  "permission": "CLAIM_STATU",
+  "label": "claim status",
+  "labelPlural": "claim statuses",
+  "name": "claim_status_name",
+  "seeder": "ClaimStatusSeeder",
+  "fields": [
+    {
+      "name": "background_color",
+      "type": "string",
+      "max": 7
+    }
+  ]
+}

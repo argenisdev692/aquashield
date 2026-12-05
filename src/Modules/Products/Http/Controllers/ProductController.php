@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Response as InertiaResponse;
+use Modules\Products\Actions\RestoreProductsAction;
 use Modules\Products\Actions\SaveProductAction;
 use Modules\Products\Data\ProductCollectionData;
 use Modules\Products\Data\ProductDetailData;
@@ -106,9 +107,9 @@ final readonly class ProductController
         return back()->with('status', 'Product deleted.');
     }
 
-    public function restore(string $uuid): RedirectResponse
+    public function restore(RestoreProductsAction $restore, string $uuid): RedirectResponse
     {
-        if (Product::query()->restoreEach([$uuid]) === 0) {
+        if ($restore->execute([$uuid]) === 0) {
             abort(404);
         }
 
@@ -122,9 +123,9 @@ final readonly class ProductController
         return back()->with('status', $this->summary($affected, 'deleted'));
     }
 
-    public function bulkRestore(BulkRestoreProductsRequest $request): RedirectResponse
+    public function bulkRestore(BulkRestoreProductsRequest $request, RestoreProductsAction $restore): RedirectResponse
     {
-        $affected = Product::query()->restoreEach(BulkUuidsData::from($request->validated())->uuids);
+        $affected = $restore->execute(BulkUuidsData::from($request->validated())->uuids);
 
         return back()->with('status', $this->summary($affected, 'restored'));
     }

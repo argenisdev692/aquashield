@@ -33,6 +33,7 @@ use Laravel\Sanctum\PersonalAccessToken;
 use Modules\AllianceCompanies\Models\AllianceCompany;
 use Modules\Blog\Models\BlogCategory;
 use Modules\CompanyData\Models\CompanyData;
+use Modules\EmailData\Models\EmailData;
 use Modules\InsuranceCompanies\Models\InsuranceCompany;
 use Modules\MortgageCompanies\Models\MortgageCompany;
 use Modules\Post\Infrastructure\Persistence\Eloquent\Models\PostAiGenerationEloquentModel;
@@ -190,6 +191,8 @@ use Spatie\Permission\Traits\HasRoles;
  * @property-read int|null $service_categories_count
  * @property-read Collection<int, Zone> $zones
  * @property-read int|null $zones_count
+ * @property-read Collection<int, EmailData> $emailData
+ * @property-read int|null $email_data_count
  *
  * @mixin \Eloquent
  */
@@ -415,6 +418,16 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function zones(): HasMany
     {
         return $this->hasMany(Zone::class);
+    }
+
+    /**
+     * Email records added by this user.
+     *
+     * @return HasMany<EmailData, $this>
+     */
+    public function emailData(): HasMany
+    {
+        return $this->hasMany(EmailData::class);
     }
 
     /**

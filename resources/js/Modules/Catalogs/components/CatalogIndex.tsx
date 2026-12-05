@@ -288,7 +288,9 @@ export default function CatalogIndex({
                     loading={table.pending}
                     busy={deletePending || writePending}
                     title={`All ${catalog.plural}`}
-                    description="Reference list used when a claim is taken."
+                    description={
+                        catalog.description ?? 'Reference list used when a claim is taken.'
+                    }
                     searchPlaceholder={`Search ${catalog.plural}…`}
                     rowState={(row) => (row.deleted_at !== null ? 'deleted' : 'default')}
                     rowActions={rowActions}
@@ -309,7 +311,10 @@ export default function CatalogIndex({
                     onBulkRestore={
                         canBulkRestore ? (rows) => bulk('bulk-restore', rows) : undefined
                     }
-                    deleteDescription="Selected records are soft-deleted and can be restored later."
+                    deleteDescription={
+                        catalog.deleteNote ??
+                        'Selected records are soft-deleted and can be restored later.'
+                    }
                     error={table.error}
                     actionError={writeError ?? tableErrorFrom(errors) ?? filterError}
                     onRetry={() => router.reload()}
@@ -353,7 +358,9 @@ export default function CatalogIndex({
                     }
                 }}
                 title={`Delete ${catalog.singular}?`}
-                description="The record is soft-deleted and can be restored later."
+                description={
+                    catalog.deleteNote ?? 'The record is soft-deleted and can be restored later.'
+                }
                 confirmLabel="Delete"
                 confirmVariant="destructive"
                 loading={deletePending}

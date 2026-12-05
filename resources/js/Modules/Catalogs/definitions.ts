@@ -1,5 +1,5 @@
 /**
- * What differs between the eight reference catalogues. Everything else — list,
+ * What differs between the reference catalogues. Everything else — list,
  * form and detail behaviour — is shared, because the backend is shared too
  * (`Shared\Infrastructure\Persistence\Catalog`).
  *
@@ -9,6 +9,7 @@
 
 export type CatalogResource =
     | 'alliance-companies'
+    | 'category-products'
     | 'cause-of-losses'
     | 'insurance-companies'
     | 'mortgage-companies'
@@ -55,6 +56,10 @@ export interface CatalogDefinition {
     sortable: readonly string[];
     /** The record carries `created_by`. */
     hasAuthor: boolean;
+    /** Under the list title, when "used when a claim is taken" is not true. */
+    description?: string;
+    /** Said before a delete, when the server can refuse one. */
+    deleteNote?: string;
 }
 
 /** The shape every catalogue `Data` class satisfies. */
@@ -227,6 +232,22 @@ export const SERVICE_CATEGORIES: CatalogDefinition = {
     fields: [{ key: 'type', label: 'Type', kind: 'text', maxLength: 255, column: true }],
     sortable: ['category', 'type', 'created_at', 'updated_at'],
     hasAuthor: true,
+};
+
+export const CATEGORY_PRODUCTS: CatalogDefinition = {
+    resource: 'category-products',
+    title: 'Product categories',
+    singular: 'product category',
+    plural: 'product categories',
+    nameKey: 'category_product_name',
+    nameLabel: 'Category name',
+    fields: [],
+    sortable: ['category_product_name', 'created_at', 'updated_at'],
+    hasAuthor: false,
+    description: 'Groups the price list. Each product belongs to one category.',
+    // `DeleteCategoryProductsAction` refuses a category with active products.
+    deleteNote:
+        'A category that still has products cannot be deleted: move or delete them first. A deleted category can be restored later.',
 };
 
 export const ZONES: CatalogDefinition = {

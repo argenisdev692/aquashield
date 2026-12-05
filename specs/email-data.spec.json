@@ -1,0 +1,20 @@
+{
+  "kind": "catalog",
+  "existingTable": true,
+  "module": "EmailData",
+  "entity": "EmailData",
+  "table": "email_data",
+  "route": "email-data",
+  "permission": "EMAIL_DATA",
+  "label": "email record",
+  "prop": "emailRecord",
+  "propPlural": "emailRecords",
+  "name": "email",
+  "seeder": "EmailDataSeeder",
+  "trackAuthor": true,
+  "fields": [
+    { "name": "phone", "type": "phone", "searchable": true },
+    { "name": "type", "type": "string", "max": 50, "searchable": true, "sortable": true },
+    { "name": "description", "type": "text", "searchable": true }
+  ]
+}

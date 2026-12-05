@@ -35,6 +35,12 @@ abstract class CatalogModel extends Model
     /** The catalogue's natural key: unique and the default order. */
     abstract public static function nameColumn(): string;
 
+    /** What a person calls the natural key, in messages. */
+    public static function nameLabel(): string
+    {
+        return 'name';
+    }
+
     /** @return list<string> columns the list search matches */
     abstract public static function searchColumns(): array;
 
@@ -99,7 +105,7 @@ abstract class CatalogModel extends Model
      */
     protected function conflictMessages(array $columns): array
     {
-        return [static::nameColumn() => 'This name is already in use.'];
+        return [static::nameColumn() => 'This '.static::nameLabel().' is already in use.'];
     }
 
     public function getActivitylogOptions(): LogOptions

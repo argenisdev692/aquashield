@@ -118,7 +118,7 @@
       "@php artisan config:clear --ansi @no_additional_args",
       "@lint",
       "@composer audit --no-dev --no-interaction",
-      "@php artisan test"
+      "@php artisan test --parallel --compact"
     ],
     "codegen": [
       "@php artisan ide-helper:models --write",

@@ -128,7 +128,15 @@ class RolePermissionSeeder extends Seeder
         'CAUSE_OF_LOSS',
         'SERVICE_CATEGORY',
         'ZONE',
+        'CLAIM_STATU',
     ];
+
+    /**
+     * Catalogues ADMIN manages and the inspector does not see.
+     *
+     * @var list<string>
+     */
+    private const array ADMIN_CATALOG_MODULES = ['CATEGORY_PRODUCT', 'EMAIL_DATA'];
 
     /** @var list<string> */
     private const array CATALOG_MANAGE_ACTIONS = [
@@ -372,7 +380,10 @@ class RolePermissionSeeder extends Seeder
     public function catalogGrants(): array
     {
         return [
-            RoleName::Admin->value => $this->matrix(self::CATALOG_MODULES, self::CATALOG_MANAGE_ACTIONS),
+            RoleName::Admin->value => $this->matrix(
+                [...self::CATALOG_MODULES, ...self::ADMIN_CATALOG_MODULES],
+                self::CATALOG_MANAGE_ACTIONS,
+            ),
             self::INSPECTOR_ROLE => [
                 ...$this->matrix(self::CATALOG_MODULES, self::CATALOG_READ_ACTIONS),
                 ...$this->matrix(['CLAIM', 'SCOPE_SHEET'], self::INSPECTOR_CLAIM_ACTIONS),

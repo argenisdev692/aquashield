@@ -653,6 +653,34 @@ declare namespace Modules {
             };
         }
     }
+    namespace ClaimStatuses {
+        namespace Data {
+            export type ClaimStatusCollectionData = {
+                data: Modules.ClaimStatuses.Data.ClaimStatusData[];
+                current_page: number;
+                per_page: number;
+                total: number;
+            };
+            export type ClaimStatusData = {
+                uuid: string;
+                claim_status_name: string;
+                background_color: string | null;
+                created_at: string | null;
+                updated_at: string | null;
+                deleted_at: string | null;
+            };
+            export type ClaimStatusDetailData = {
+                data: Modules.ClaimStatuses.Data.ClaimStatusData;
+            };
+            export type ClaimStatusFilterData = {
+                search: string | null;
+                trashed: boolean;
+                sort: string;
+                page: number;
+                perPage: number;
+            };
+        }
+    }
     namespace CompanyData {
         namespace Data {
             export type CompanyAssetsDto = {
@@ -818,6 +846,37 @@ declare namespace Modules {
                 readonly valid_from_field_name: string;
                 readonly encrypted_valid_from: string;
                 readonly with_csp: boolean;
+            };
+        }
+    }
+    namespace EmailData {
+        namespace Data {
+            export type EmailDataCollectionData = {
+                data: Modules.EmailData.Data.EmailDataData[];
+                current_page: number;
+                per_page: number;
+                total: number;
+            };
+            export type EmailDataData = {
+                uuid: string;
+                email: string;
+                phone: string | null;
+                type: string | null;
+                description: string | null;
+                created_by: string | null;
+                created_at: string | null;
+                updated_at: string | null;
+                deleted_at: string | null;
+            };
+            export type EmailDataDetailData = {
+                data: Modules.EmailData.Data.EmailDataData;
+            };
+            export type EmailDataFilterData = {
+                search: string | null;
+                trashed: boolean;
+                sort: string;
+                page: number;
+                perPage: number;
             };
         }
     }
@@ -1637,6 +1696,29 @@ declare namespace Modules {
     }
     namespace Products {
         namespace Data {
+            export type CategoryProductCollectionData = {
+                data: Modules.Products.Data.CategoryProductData[];
+                current_page: number;
+                per_page: number;
+                total: number;
+            };
+            export type CategoryProductData = {
+                uuid: string;
+                category_product_name: string;
+                created_at: string | null;
+                updated_at: string | null;
+                deleted_at: string | null;
+            };
+            export type CategoryProductDetailData = {
+                data: Modules.Products.Data.CategoryProductData;
+            };
+            export type CategoryProductFilterData = {
+                search: string | null;
+                trashed: boolean;
+                sort: string;
+                page: number;
+                perPage: number;
+            };
             export type ProductCollectionData = {
                 data: Modules.Products.Data.ProductData[];
                 current_page: number;
@@ -2452,7 +2534,31 @@ declare namespace Shared {
                 | 'DELETE_ZONE'
                 | 'RESTORE_ZONE'
                 | 'BULK_DELETE_ZONE'
-                | 'BULK_RESTORE_ZONE';
+                | 'BULK_RESTORE_ZONE'
+                | 'VIEW_ANY_CLAIM_STATU'
+                | 'VIEW_CLAIM_STATU'
+                | 'CREATE_CLAIM_STATU'
+                | 'UPDATE_CLAIM_STATU'
+                | 'DELETE_CLAIM_STATU'
+                | 'RESTORE_CLAIM_STATU'
+                | 'BULK_DELETE_CLAIM_STATU'
+                | 'BULK_RESTORE_CLAIM_STATU'
+                | 'VIEW_ANY_EMAIL_DATA'
+                | 'VIEW_EMAIL_DATA'
+                | 'CREATE_EMAIL_DATA'
+                | 'UPDATE_EMAIL_DATA'
+                | 'DELETE_EMAIL_DATA'
+                | 'RESTORE_EMAIL_DATA'
+                | 'BULK_DELETE_EMAIL_DATA'
+                | 'BULK_RESTORE_EMAIL_DATA'
+                | 'VIEW_ANY_CATEGORY_PRODUCT'
+                | 'VIEW_CATEGORY_PRODUCT'
+                | 'CREATE_CATEGORY_PRODUCT'
+                | 'UPDATE_CATEGORY_PRODUCT'
+                | 'DELETE_CATEGORY_PRODUCT'
+                | 'RESTORE_CATEGORY_PRODUCT'
+                | 'BULK_DELETE_CATEGORY_PRODUCT'
+                | 'BULK_RESTORE_CATEGORY_PRODUCT';
             export type Role = 'SUPER_ADMIN' | 'ADMIN';
             export type Severity = 'low' | 'medium' | 'high';
         }

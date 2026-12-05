@@ -26,7 +26,7 @@ final readonly class UniqueCatalogName implements ValidationRule
         }
 
         if ($query->whereNameEquals((string) $value)->exists()) {
-            $fail('This name is already in use. If the record was deleted, restore it.');
+            $fail('This '.$this->model::nameLabel().' is already in use. If the record was deleted, restore it.');
         }
     }
 }

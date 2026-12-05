@@ -20,12 +20,17 @@ it('lets ADMIN manage the catalogues and the inspector only read them on a fresh
     $admin = catalogRole('ADMIN');
     $inspector = catalogRole('TECHNICAL_SERVICES');
 
-    foreach (['INSURANCE_COMPANY', 'TYPE_DAMAGE', 'SERVICE_CATEGORY', 'ZONE'] as $module) {
+    foreach (['INSURANCE_COMPANY', 'TYPE_DAMAGE', 'SERVICE_CATEGORY', 'ZONE', 'CLAIM_STATU'] as $module) {
         expect($admin->hasPermissionTo("BULK_DELETE_{$module}"))->toBeTrue()
             ->and($admin->hasPermissionTo("EXPORT_{$module}"))->toBeFalse()
             ->and($inspector->hasPermissionTo("VIEW_ANY_{$module}"))->toBeTrue()
             ->and($inspector->hasPermissionTo("CREATE_{$module}"))->toBeFalse()
             ->and($inspector->hasPermissionTo("DELETE_{$module}"))->toBeFalse();
+    }
+
+    foreach (['CATEGORY_PRODUCT', 'EMAIL_DATA'] as $module) {
+        expect($admin->hasPermissionTo("BULK_DELETE_{$module}"))->toBeTrue()
+            ->and($inspector->hasPermissionTo("VIEW_ANY_{$module}"))->toBeFalse();
     }
 
     expect($inspector->hasPermissionTo('CREATE_CLAIM'))->toBeTrue()

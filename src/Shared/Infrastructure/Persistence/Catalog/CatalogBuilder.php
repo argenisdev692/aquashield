@@ -118,8 +118,8 @@ final class CatalogBuilder extends Builder
                 ->exists();
 
             return $taken
-                ? new CatalogAvailabilityData(false, true, 'This name is already in use.')
-                : new CatalogAvailabilityData(true, false, 'Name is available.');
+                ? new CatalogAvailabilityData(false, true, 'This '.$this->model::nameLabel().' is already in use.')
+                : new CatalogAvailabilityData(true, false, ucfirst($this->model::nameLabel()).' is available.');
         }
 
         if (! in_array('phone', $this->model->getFillable(), true)) {
