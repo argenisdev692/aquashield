@@ -22,7 +22,8 @@ import {
     useCatalogAvailability,
     type CatalogFieldAvailability,
 } from '../hooks/useCatalogAvailability';
-import { catalogForm, catalogSchema } from '../schemas/catalog';
+import { catalogForm, catalogSchema, isEmailAddress } from '../schemas/catalog';
+import ColorField from './ColorField';
 
 const AVAILABILITY_TONE: Record<CatalogFieldAvailability['state'], string> = {
     idle: '',
@@ -75,7 +76,9 @@ export default function CatalogForm({ catalog, record }: CatalogFormProps) {
         'name',
         name,
         record?.uuid ?? null,
-        name !== (record?.[catalog.nameKey] ?? ''),
+        // Half an address would read as "available": ask once it is one.
+        name !== (record?.[catalog.nameKey] ?? '') &&
+            (catalog.nameKind !== 'email' || isEmailAddress(name.trim())),
     );
     const phoneAvailability = useCatalogAvailability(
         catalog.resource,
@@ -151,9 +154,24 @@ export default function CatalogForm({ catalog, record }: CatalogFormProps) {
             case 'phone':
                 return (
                     <div>
-                        <PhoneField {...shared} value={value} onChange={change} />
+                        <PhoneField
+                            {...shared}
+                            value={value}
+                            onChange={change}
+                            describedBy={phoneHintId}
+                        />
                         <AvailabilityMessage id={phoneHintId} value={phoneAvailability} />
                     </div>
+                );
+            case 'color':
+                return (
+                    <ColorField
+                        {...shared}
+                        value={value}
+                        onChange={change}
+                        presets={field.presets ?? []}
+                        preview={name.trim() || catalog.singular}
+                    />
                 );
             case 'textarea':
                 return (
@@ -211,6 +229,11 @@ export default function CatalogForm({ catalog, record }: CatalogFormProps) {
                             <TextField
                                 label={catalog.nameLabel}
                                 name={catalog.nameKey}
+                                type={catalog.nameKind ?? 'text'}
+                                // The browser would offer the user's own address.
+                                autocomplete="off"
+                                autoCapitalize={catalog.nameKind === 'email' ? 'none' : undefined}
+                                hint={catalog.nameHint}
                                 value={name}
                                 onChange={(value) => setField(catalog.nameKey, value)}
                                 onBlur={() => touch(catalog.nameKey)}

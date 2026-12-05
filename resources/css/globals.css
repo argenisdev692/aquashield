@@ -185,6 +185,12 @@
        the place to change it is here. */
     --color-aq-sheen: #ffffff;
 
+    /* Label on a stored record colour. Theme-independent, and pure white and
+       black on purpose: the better of the two is never below 4.58:1 on any
+       fill, which a navy ink cannot promise. */
+    --color-aq-swatch-light: #ffffff;
+    --color-aq-swatch-dark: #000000;
+
     /* Hairlines, bridged to real utilities. The raw properties stay in :root
        (the grid overlay reads them without a utility), but the bridge is what
        lets a call site write `border-aq-line` instead of the arbitrary-value
@@ -773,6 +779,24 @@
 @media (prefers-reduced-motion: reduce) {
     .aq-rise {
         animation: none;
+    }
+}
+
+/* The dashboard wave settles into place once. This is the declared exception to
+   the 0.4s ceiling (SKILL §13): ambient decoration nobody waits for. It must stay
+   under 5s and never loop, or WCAG 2.2.2 would require a pause control. Only
+   `from` is set, so it ends on the element's own opacity. */
+@media (prefers-reduced-motion: no-preference) {
+    .aq-wave-drift {
+        animation: aq-wave-drift 3.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+}
+
+/* From the left only: moving in from the right would widen the page. */
+@keyframes aq-wave-drift {
+    from {
+        opacity: 0;
+        transform: translateX(-3rem);
     }
 }
 

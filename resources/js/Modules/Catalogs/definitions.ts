@@ -11,6 +11,8 @@ export type CatalogResource =
     | 'alliance-companies'
     | 'category-products'
     | 'cause-of-losses'
+    | 'claim-statuses'
+    | 'email-data'
     | 'insurance-companies'
     | 'mortgage-companies'
     | 'public-companies'
@@ -18,7 +20,8 @@ export type CatalogResource =
     | 'type-damages'
     | 'zones';
 
-export type CatalogFieldKind = 'text' | 'textarea' | 'phone' | 'email' | 'url' | 'date' | 'select';
+export type CatalogFieldKind =
+    'text' | 'textarea' | 'phone' | 'email' | 'url' | 'date' | 'select' | 'color';
 
 export interface CatalogOption {
     value: string;
@@ -34,6 +37,8 @@ export interface CatalogField {
     hint?: string;
     /** The choices of a `select`; a new record starts on the first. */
     options?: readonly CatalogOption[];
+    /** Quick picks of a `color`; unlike `options`, any other value is accepted. */
+    presets?: readonly CatalogOption[];
     /** Offers a `select` as a list filter, sent as `filter[key]`; names "any". */
     filterAllLabel?: string;
     /** The server's character rule for a `text` field. */
@@ -50,6 +55,10 @@ export interface CatalogDefinition {
     /** The unique natural key, always required. */
     nameKey: string;
     nameLabel: string;
+    /** An `email` name is typed, checked and linked as an address. */
+    nameKind?: 'email';
+    /** Under the name input. */
+    nameHint?: string;
     /** Every writable field except the name. */
     fields: readonly CatalogField[];
     /** The server's `sortable()` allowlist. */
@@ -289,4 +298,73 @@ export const ZONES: CatalogDefinition = {
     ],
     sortable: ['zone_name', 'zone_type', 'code', 'created_at', 'updated_at'],
     hasAuthor: true,
+};
+
+/**
+ * The palette of `ClaimStatusSeeder`, so a new status can match the seeded
+ * ones. This is stored record data, not a UI token.
+ */
+const STATUS_COLOR_PRESETS: readonly CatalogOption[] = [
+    { value: '#0077A8', label: 'Teal' },
+    { value: '#2563EB', label: 'Blue' },
+    { value: '#B45309', label: 'Amber' },
+    { value: '#067A5B', label: 'Green' },
+    { value: '#8250E6', label: 'Violet' },
+    { value: '#D61F4A', label: 'Red' },
+    { value: '#587091', label: 'Slate' },
+];
+
+export const CLAIM_STATUSES: CatalogDefinition = {
+    resource: 'claim-statuses',
+    title: 'Claim statuses',
+    singular: 'claim status',
+    plural: 'claim statuses',
+    nameKey: 'claim_status_name',
+    nameLabel: 'Status name',
+    fields: [
+        {
+            key: 'background_color',
+            label: 'Background color',
+            kind: 'color',
+            presets: STATUS_COLOR_PRESETS,
+            hint: 'Optional. # and six digits.',
+            column: true,
+        },
+    ],
+    sortable: ['claim_status_name', 'created_at', 'updated_at'],
+    hasAuthor: false,
+    description: 'The stages a claim moves through, each with an optional color.',
+};
+
+export const EMAIL_DATA: CatalogDefinition = {
+    resource: 'email-data',
+    title: 'Email data',
+    singular: 'email record',
+    plural: 'email records',
+    nameKey: 'email',
+    nameLabel: 'Email address',
+    nameKind: 'email',
+    // `EmailData` audits every fillable column: see the module's ARCHITECTURE.md.
+    nameHint: 'Company mailboxes only. Changes are recorded in the activity log.',
+    fields: [
+        {
+            key: 'type',
+            label: 'Type',
+            kind: 'text',
+            maxLength: 50,
+            hint: 'Optional, for example Info or Claims.',
+            column: true,
+        },
+        { key: 'phone', label: 'Phone', kind: 'phone', maxLength: 20, column: true },
+        {
+            key: 'description',
+            label: 'Description',
+            kind: 'textarea',
+            maxLength: 2000,
+            column: true,
+        },
+    ],
+    sortable: ['email', 'type', 'created_at', 'updated_at'],
+    hasAuthor: true,
+    description: 'Company mailboxes and the phone that goes with each.',
 };

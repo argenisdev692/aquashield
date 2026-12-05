@@ -11,6 +11,7 @@
  */
 import type { LucideIcon } from 'lucide-react';
 import {
+    AtSign,
     Boxes,
     Building2,
     CalendarClock,
@@ -37,6 +38,7 @@ import {
     Wrench,
     Package,
     MapPin,
+    Flag,
 } from 'lucide-react';
 
 export const DASHBOARD_PATH = '/dashboard';
@@ -48,7 +50,15 @@ export const CONTACT_INBOX_PATH = '/contact-supports';
  * the palette keeps the same mental model as the rail.
  */
 export type NavSection =
-    'primary' | 'workspace' | 'content' | 'catalogs' | 'organization' | 'system' | 'account';
+    | 'primary'
+    | 'workspace'
+    | 'content'
+    | 'companies'
+    | 'claims'
+    | 'pricing'
+    | 'organization'
+    | 'system'
+    | 'account';
 
 export interface NavItem {
     readonly label: string;
@@ -161,6 +171,14 @@ export const PRIMARY_NAV: readonly NavItem[] = [
         permission: 'VIEW_COMPANY_DATA',
     },
     {
+        label: 'Email data',
+        href: '/email-data',
+        icon: AtSign,
+        keywords: 'email data addresses mailboxes company contact',
+        section: 'organization',
+        permission: 'VIEW_ANY_EMAIL_DATA',
+    },
+    {
         label: 'Users',
         href: '/users',
         icon: Users,
@@ -207,7 +225,7 @@ export const PRIMARY_NAV: readonly NavItem[] = [
         href: '/insurance-companies',
         icon: Building2,
         keywords: 'carrier insurer insurance companies claim',
-        section: 'catalogs',
+        section: 'companies',
         permission: 'VIEW_ANY_INSURANCE_COMPANY',
     },
     {
@@ -215,7 +233,7 @@ export const PRIMARY_NAV: readonly NavItem[] = [
         href: '/public-companies',
         icon: Landmark,
         keywords: 'public adjuster company companies',
-        section: 'catalogs',
+        section: 'companies',
         permission: 'VIEW_ANY_PUBLIC_COMPANY',
     },
     {
@@ -223,7 +241,7 @@ export const PRIMARY_NAV: readonly NavItem[] = [
         href: '/alliance-companies',
         icon: Handshake,
         keywords: 'alliance partner companies',
-        section: 'catalogs',
+        section: 'companies',
         permission: 'VIEW_ANY_ALLIANCE_COMPANY',
     },
     {
@@ -231,15 +249,23 @@ export const PRIMARY_NAV: readonly NavItem[] = [
         href: '/mortgage-companies',
         icon: Banknote,
         keywords: 'mortgage lender bank servicer',
-        section: 'catalogs',
+        section: 'companies',
         permission: 'VIEW_ANY_MORTGAGE_COMPANY',
+    },
+    {
+        label: 'Claim statuses',
+        href: '/claim-statuses',
+        icon: Flag,
+        keywords: 'claim statuses status stages workflow colors',
+        section: 'claims',
+        permission: 'VIEW_ANY_CLAIM_STATU',
     },
     {
         label: 'Damage types',
         href: '/type-damages',
         icon: Droplets,
         keywords: 'damage types severity water roof',
-        section: 'catalogs',
+        section: 'claims',
         permission: 'VIEW_ANY_TYPE_DAMAGE',
     },
     {
@@ -247,23 +273,23 @@ export const PRIMARY_NAV: readonly NavItem[] = [
         href: '/cause-of-losses',
         icon: CloudLightning,
         keywords: 'cause of loss peril storm severity',
-        section: 'catalogs',
+        section: 'claims',
         permission: 'VIEW_ANY_CAUSE_OF_LOSS',
     },
     {
-        label: 'Service categories',
-        href: '/service-categories',
-        icon: Wrench,
-        keywords: 'service categories type',
-        section: 'catalogs',
-        permission: 'VIEW_ANY_SERVICE_CATEGORY',
+        label: 'Zones',
+        href: '/zones',
+        icon: MapPin,
+        keywords: 'zones areas rooms interior exterior roof property',
+        section: 'claims',
+        permission: 'VIEW_ANY_ZONE',
     },
     {
         label: 'Products',
         href: '/products',
         icon: Package,
         keywords: 'products price list items units estimate materials equipment services',
-        section: 'catalogs',
+        section: 'pricing',
         permission: 'VIEW_ANY_PRODUCT',
     },
     {
@@ -271,16 +297,16 @@ export const PRIMARY_NAV: readonly NavItem[] = [
         href: '/category-products',
         icon: Boxes,
         keywords: 'product categories groups price list classification',
-        section: 'catalogs',
+        section: 'pricing',
         permission: 'VIEW_ANY_CATEGORY_PRODUCT',
     },
     {
-        label: 'Zones',
-        href: '/zones',
-        icon: MapPin,
-        keywords: 'zones areas rooms interior exterior roof property',
-        section: 'catalogs',
-        permission: 'VIEW_ANY_ZONE',
+        label: 'Service categories',
+        href: '/service-categories',
+        icon: Wrench,
+        keywords: 'service categories type',
+        section: 'pricing',
+        permission: 'VIEW_ANY_SERVICE_CATEGORY',
     },
 ];
 
@@ -310,7 +336,9 @@ const NAV_SECTIONS: readonly { key: Exclude<NavSection, 'account'>; label?: stri
     { key: 'primary' },
     { key: 'workspace', label: 'Workspace' },
     { key: 'content', label: 'Content' },
-    { key: 'catalogs', label: 'Catalogs' },
+    { key: 'companies', label: 'Companies' },
+    { key: 'claims', label: 'Claim setup' },
+    { key: 'pricing', label: 'Products & services' },
     { key: 'organization', label: 'Organization' },
     { key: 'system', label: 'System' },
 ];

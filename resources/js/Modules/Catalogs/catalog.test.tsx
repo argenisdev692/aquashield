@@ -51,6 +51,18 @@ describe('catalog schema', () => {
         );
     });
 
+    it('takes a company email on any domain, as the server does', () => {
+        const accepts = (email: string): boolean =>
+            catalogSchema(INSURANCE_COMPANIES).safeParse({
+                ...catalogForm(INSURANCE_COMPANIES),
+                insurance_company_name: 'Openly',
+                email,
+            }).success;
+
+        expect(['', 'claims@openly.com', 'mail.claims@kemper.com'].filter(accepts)).toHaveLength(3);
+        expect(['claims', 'claims@', 'a b@openly.com'].filter(accepts)).toEqual([]);
+    });
+
     it('refuses a link that is not http and defaults the severity', () => {
         const form = {
             ...catalogForm(INSURANCE_COMPANIES),

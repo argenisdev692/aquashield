@@ -48,6 +48,8 @@ interface PhoneFieldProps {
     country?: CountryCode;
     /** Optional: the parent owns the country (e.g. to persist it). */
     onCountryChange?: (country: CountryCode) => void;
+    /** Extra id for `aria-describedby`, for a second live message beside the field. */
+    describedBy?: string;
 }
 
 export default function PhoneField({
@@ -63,6 +65,7 @@ export default function PhoneField({
     disabled = false,
     country: countryProp = DEFAULT_PHONE_COUNTRY,
     onCountryChange,
+    describedBy: extraDescribedBy,
 }: PhoneFieldProps) {
     const uid = useId();
     const id = `${name.replace(/[^a-zA-Z0-9_-]/g, '-')}-${uid}`;
@@ -149,7 +152,9 @@ export default function PhoneField({
                         spellCheck={false}
                         maxLength={24}
                         aria-invalid={invalid ? true : undefined}
-                        aria-describedby={describedBy}
+                        aria-describedby={
+                            [describedBy, extraDescribedBy].filter(Boolean).join(' ') || undefined
+                        }
                     />
                 </InputGroup>
             )}

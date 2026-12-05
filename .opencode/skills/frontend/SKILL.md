@@ -531,6 +531,8 @@ class for the month grid, an action for the booking. See `backend-php/SKILL-ARCH
 - Never animate `background-color` or `font-size` — transition a token in CSS instead.
 - Never exceed 0.4 s. Never scale past 1.04 on hover. Respect `prefers-reduced-motion` via
   `useReducedMotion()` — every variant in `lib/motion.ts` already branches on it.
+- One exception to the 0.4 s ceiling: `.aq-wave-drift`, the dashboard's one-time ambient entrance
+  (3.5 s). It stays under 5 s, never loops and runs only when motion is welcome (WCAG 2.2.2).
 - `<ViewTransition>` is for React-driven enter/exit/share animations inside `startTransition`. Do
   not stack it on the same element as a Motion `AnimatePresence` exit.
 - The export is `AnimatePresence`, not `Presence`.

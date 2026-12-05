@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { emailSchema } from '@/lib/email';
+import { HEX_COLOR } from '../color';
 import type { CatalogDefinition, CatalogField, CatalogRecord } from '../definitions';
 
 export type CatalogForm = Record<string, string>;
@@ -17,6 +17,27 @@ const isHttpUrl = (value: string): boolean => {
 
 const bounded = (max: number) => z.string().trim().max(max, `${max} characters maximum`);
 
+/**
+ * Format only, like the server's `email:rfc`. A company mailbox may use any
+ * domain, so the account sign-up provider list in `@/lib/email` does not apply.
+ */
+export const isEmailAddress = (value: string): boolean => z.email().safeParse(value).success;
+
+function nameSchema(catalog: CatalogDefinition): z.ZodType<string> {
+    const required = z
+        .string()
+        .trim()
+        .min(1, `Enter the ${catalog.nameLabel.toLowerCase()}`)
+        .max(255, '255 characters maximum');
+
+    return catalog.nameKind === 'email'
+        ? required.refine(
+              (value) => value === '' || isEmailAddress(value),
+              'Enter a valid email address',
+          )
+        : required;
+}
+
 function fieldSchema(field: CatalogField): z.ZodType<string> {
     switch (field.kind) {
         case 'select':
@@ -28,6 +49,15 @@ function fieldSchema(field: CatalogField): z.ZodType<string> {
                 );
         case 'date':
             return z.string();
+        case 'color':
+            // `size:7` + `hex_color` in `ClaimStatusValidation`.
+            return z
+                .string()
+                .trim()
+                .refine(
+                    (value) => value === '' || HEX_COLOR.test(value),
+                    'Enter # followed by six digits or letters A to F',
+                );
         case 'phone':
             // The catalogue seeds hold numbers libphonenumber rejects, so the
             // client checks exactly what the server checks.
@@ -37,7 +67,7 @@ function fieldSchema(field: CatalogField): z.ZodType<string> {
             );
         case 'email':
             return bounded(field.maxLength ?? 255).refine(
-                (value) => value === '' || emailSchema.safeParse(value).success,
+                (value) => value === '' || isEmailAddress(value),
                 'Enter a valid email address',
             );
         case 'url':
@@ -56,11 +86,7 @@ function fieldSchema(field: CatalogField): z.ZodType<string> {
 
 export function catalogSchema(catalog: CatalogDefinition) {
     const shape: Record<string, z.ZodType<string>> = {
-        [catalog.nameKey]: z
-            .string()
-            .trim()
-            .min(1, `Enter the ${catalog.nameLabel.toLowerCase()}`)
-            .max(255, '255 characters maximum'),
+        [catalog.nameKey]: nameSchema(catalog),
     };
 
     for (const field of catalog.fields) {

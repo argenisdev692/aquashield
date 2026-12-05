@@ -90,6 +90,45 @@ describe('groupedPrimaryNav', () => {
     });
 });
 
+describe('catalog groups', () => {
+    const catalogPermissions = [
+        'INSURANCE_COMPANY',
+        'PUBLIC_COMPANY',
+        'ALLIANCE_COMPANY',
+        'MORTGAGE_COMPANY',
+        'CLAIM_STATU',
+        'TYPE_DAMAGE',
+        'CAUSE_OF_LOSS',
+        'ZONE',
+        'PRODUCT',
+        'CATEGORY_PRODUCT',
+        'SERVICE_CATEGORY',
+        'EMAIL_DATA',
+    ].map((module) => `VIEW_ANY_${module}`);
+
+    it('splits the catalogs into companies, claim setup and products', () => {
+        const groups = groupedPrimaryNav(catalogPermissions).map((group) => [
+            group.label,
+            group.items.map((item) => item.href),
+        ]);
+
+        expect(groups.slice(1)).toEqual([
+            [
+                'Companies',
+                [
+                    '/insurance-companies',
+                    '/public-companies',
+                    '/alliance-companies',
+                    '/mortgage-companies',
+                ],
+            ],
+            ['Claim setup', ['/claim-statuses', '/type-damages', '/cause-of-losses', '/zones']],
+            ['Products & services', ['/products', '/category-products', '/service-categories']],
+            ['Organization', ['/email-data']],
+        ]);
+    });
+});
+
 describe('the rail', () => {
     it('has no Settings row or page anchors: the account block opens settings', () => {
         const hrefs = groupedPrimaryNav(allPermissions, manageBoth).flatMap((group) =>

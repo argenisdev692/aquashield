@@ -26,6 +26,7 @@ import {
     type CatalogPage,
     type CatalogRecord,
 } from '../definitions';
+import ColorBadge from './ColorBadge';
 
 export interface CatalogIndexProps {
     records: CatalogPage;
@@ -66,8 +67,8 @@ const filtersFor = (catalog: CatalogDefinition): CrudFilterDef[] => [
 
 const MUTED = 'text-surface-600 dark:text-surface-300';
 
-/** The cell's text, or `null` when there is nothing to show. */
-function cellText(field: CatalogField, value: string | null | undefined): string | null {
+/** The cell's content, or `null` when there is nothing to show. */
+function cellContent(field: CatalogField, value: string | null | undefined): React.ReactNode {
     if (value === null || value === undefined || value === '') {
         return null;
     }
@@ -79,6 +80,8 @@ function cellText(field: CatalogField, value: string | null | undefined): string
             return optionLabel(field, value);
         case 'date':
             return formatIsoDate(value) || null;
+        case 'color':
+            return <ColorBadge color={value}>{value}</ColorBadge>;
         default:
             return value;
     }
@@ -111,7 +114,7 @@ function columnsFor(catalog: CatalogDefinition): SimpleColumn<CatalogRecord>[] {
                 className: `max-w-72 ${MUTED}`,
                 cell: ({ row }): React.ReactNode => (
                     <span className="block truncate" title={row[field.key] ?? undefined}>
-                        {cellText(field, row[field.key]) ?? <NotSet />}
+                        {cellContent(field, row[field.key]) ?? <NotSet />}
                     </span>
                 ),
             })),

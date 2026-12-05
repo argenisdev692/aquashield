@@ -31,6 +31,14 @@ machine, second aggregate, tenancy rule or replaceable persistence.
   taken name blocks.
 - Migrations and the factory live in the project's `database/` folder (FLAT layout).
 
+## Frontend
+
+- `Pages/ClaimStatuses/` are thin entry points over the shared `resources/js/Modules/Catalogs`
+  screens, configured by `CLAIM_STATUSES` in `definitions.ts`.
+- The `color` field kind picks black or white text for the stored fill (never below 4.58:1), so
+  the unenforced contrast above does not make a status unreadable.
+- The preset swatches in `definitions.ts` repeat the `ClaimStatusSeeder` palette.
+
 ## Security and consistency
 
 - Every route is behind `auth`, `verified`, `throttle:60,1` and one `*_CLAIM_STATU`
@@ -43,4 +51,3 @@ machine, second aggregate, tenancy rule or replaceable persistence.
 ## Accepted debt
 
 - No export: not requested.
-- The Inertia pages (`ClaimStatuses/Index|Create|Show|Edit`) are not built; use `/frontend-new`.

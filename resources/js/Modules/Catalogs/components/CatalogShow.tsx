@@ -16,6 +16,7 @@ import {
     type CatalogField,
     type CatalogRecord,
 } from '../definitions';
+import ColorBadge from './ColorBadge';
 
 export interface CatalogShowProps {
     canUpdate: boolean;
@@ -57,6 +58,8 @@ function fieldValue(field: CatalogField, value: string | null | undefined): Reac
             return optionLabel(field, value);
         case 'date':
             return formatIsoDate(value) || <NotSet />;
+        case 'color':
+            return <ColorBadge color={value}>{value}</ColorBadge>;
         default:
             return value;
     }
@@ -216,12 +219,19 @@ export default function CatalogShow({
                 <Card>
                     <CardHeader>
                         <CardTitle id={headingId} className="flex flex-wrap items-center gap-2">
-                            {name}
+                            <span className="min-w-0 wrap-anywhere">{name}</span>
                             {deleted ? <Tag variant="destructive">Deleted</Tag> : null}
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
                         <dl className="grid gap-5 sm:grid-cols-2">
+                            {catalog.nameKind === 'email' ? (
+                                <Detail label={catalog.nameLabel} wide>
+                                    <a href={`mailto:${name}`} className={LINK_CLASS}>
+                                        {name}
+                                    </a>
+                                </Detail>
+                            ) : null}
                             {catalog.fields.map((field) => (
                                 <Detail
                                     key={field.key}

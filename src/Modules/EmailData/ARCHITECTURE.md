@@ -33,6 +33,13 @@ machine, second aggregate, tenancy rule or replaceable persistence.
   taken address blocks; a shared phone only warns.
 - Migrations and the factory live in the project's `database/` folder (FLAT layout).
 
+## Frontend
+
+- `Pages/EmailData/` are thin entry points over the shared `resources/js/Modules/Catalogs`
+  screens, configured by `EMAIL_DATA` in `definitions.ts`.
+- The client checks the address format only, never a provider allowlist: any company domain is
+  valid. The availability probe waits until the value is a complete address.
+
 ## Security and consistency
 
 - Every route is behind `auth`, `verified`, `throttle:60,1` and one `*_EMAIL_DATA`
@@ -45,4 +52,3 @@ machine, second aggregate, tenancy rule or replaceable persistence.
 ## Accepted debt
 
 - No export: not requested.
-- The Inertia pages (`EmailData/Index|Create|Show|Edit`) are not built; use `/frontend-new`.
