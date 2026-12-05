@@ -11,28 +11,46 @@ class ClaimStatusSeeder extends Seeder
 {
     use SeedsCatalogRows;
 
+    /*
+     * One colour per claim stage; the name tells the exact status. Each reads
+     * with white text (4.5:1) and stands out on the light and dark cards (3:1).
+     */
+    private const string INTAKE = '#0077A8';
+
+    private const string IN_PROGRESS = '#2563EB';
+
+    private const string WAITING = '#B45309';
+
+    private const string APPROVED = '#067A5B';
+
+    private const string DISPUTE = '#8250E6';
+
+    private const string NEGATIVE = '#D61F4A';
+
+    private const string INACTIVE = '#587091';
+
     /** @var array<string, string> name => background colour (stored data, not a UI token) */
     private const array STATUSES = [
-        'New' => '#4CAF50',
-        'Initial Review' => '#2196F3',
-        'Additional Information Required' => '#FFC107',
-        'Awaiting Documentation' => '#FF9800',
-        'Under Investigation' => '#9C27B0',
-        'Medical Evaluation' => '#00BCD4',
-        'In Negotiation' => '#795548',
-        'Partially Approved' => '#8BC34A',
-        'Approved' => '#4CAF50',
-        'Payment Processing' => '#009688',
-        'Paid' => '#3F51B5',
-        'Rejected' => '#F44336',
-        'Under Appeal' => '#FF5722',
-        'Closed' => '#607D8B',
-        'Reopened' => '#E91E63',
-        'In Litigation' => '#9E9E9E',
-        'Waiting for Third Party' => '#CDDC39',
-        'Cancelled' => '#FF5252',
-        'Duplicate' => '#7C4DFF',
-        'Suspended' => '#DC2626',
+        'New' => self::INTAKE,
+        'Initial Review' => self::INTAKE,
+        'Additional Information Required' => self::WAITING,
+        'Awaiting Documentation' => self::WAITING,
+        'Under Investigation' => self::IN_PROGRESS,
+        'Medical Evaluation' => self::IN_PROGRESS,
+        'In Negotiation' => self::IN_PROGRESS,
+        'Partially Approved' => self::APPROVED,
+        'Approved' => self::APPROVED,
+        'Payment Processing' => self::APPROVED,
+        'Paid' => self::APPROVED,
+        'Rejected' => self::NEGATIVE,
+        'Under Appeal' => self::DISPUTE,
+        'Closed' => self::INACTIVE,
+        'Reopened' => self::INTAKE,
+        'In Litigation' => self::DISPUTE,
+        'Waiting for Third Party' => self::WAITING,
+        'Cancelled' => self::INACTIVE,
+        'Duplicate' => self::INACTIVE,
+        'Suspended' => self::WAITING,
     ];
 
     public function run(): void

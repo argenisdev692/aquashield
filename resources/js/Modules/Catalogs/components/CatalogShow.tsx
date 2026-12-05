@@ -1,16 +1,17 @@
 import { Link, router } from '@inertiajs/react';
 import { ArrowLeft, Loader2, Pencil, RotateCcw, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { CrudDialog } from '@/Components/DataTable';
+import NotSet from '@/Components/NotSet';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Tag } from '@/Components/ui/tag';
 import { formatDateTime, formatIsoDate } from '@/lib/date';
-import { writeFailureHandlers } from '@/lib/inertia-errors';
+import { interruptibleWriteHandlers } from '@/lib/inertia-errors';
 import { formatPhoneDisplay } from '@/lib/phone';
 import {
     catalogName,
-    severityLabel,
+    optionLabel,
     type CatalogDefinition,
     type CatalogField,
     type CatalogRecord,
@@ -28,7 +29,7 @@ const LINK_CLASS =
 /** Only `http(s)` becomes a link: the server allowlists it, this re-checks. */
 function fieldValue(field: CatalogField, value: string | null | undefined): React.ReactNode {
     if (value === null || value === undefined || value === '') {
-        return '—';
+        return <NotSet />;
     }
 
     switch (field.kind) {
@@ -52,10 +53,10 @@ function fieldValue(field: CatalogField, value: string | null | undefined): Reac
             ) : (
                 value
             );
-        case 'severity':
-            return severityLabel(value);
+        case 'select':
+            return optionLabel(field, value);
         case 'date':
-            return formatIsoDate(value) || '—';
+            return formatIsoDate(value) || <NotSet />;
         default:
             return value;
     }
@@ -75,7 +76,7 @@ function Detail({
             <dt className="text-xs font-medium tracking-wide text-surface-500 dark:text-surface-300">
                 {label}
             </dt>
-            <dd className="mt-1 text-sm whitespace-pre-wrap">{children}</dd>
+            <dd className="mt-1 text-sm break-words whitespace-pre-wrap">{children}</dd>
         </div>
     );
 }
@@ -95,6 +96,10 @@ export default function CatalogShow({
     const base = `/${catalog.resource}`;
     const name = catalogName(catalog, record);
     const deleted = record.deleted_at !== null;
+    const headingId = useId();
+    const detailsRef = useRef<HTMLElement>(null);
+    // Delete and Restore replace each other, so focus needs somewhere that stays.
+    const [wasDeleted, setWasDeleted] = useState(false);
 
     const confirmDelete = (): void => {
         if (deletePending) {
@@ -105,11 +110,14 @@ export default function CatalogShow({
         setDeleteError(null);
         router.delete(`${base}/${record.uuid}`, {
             preserveScroll: true,
-            ...writeFailureHandlers(
+            ...interruptibleWriteHandlers(
                 setDeleteError,
                 `The ${catalog.singular} could not be deleted. Try again.`,
             ),
-            onSuccess: () => setDeleteOpen(false),
+            onSuccess: () => {
+                setWasDeleted(true);
+                setDeleteOpen(false);
+            },
             onFinish: () => setDeletePending(false),
         });
     };
@@ -126,7 +134,8 @@ export default function CatalogShow({
             {},
             {
                 preserveScroll: true,
-                ...writeFailureHandlers(setActionError),
+                ...interruptibleWriteHandlers(setActionError),
+                onSuccess: () => detailsRef.current?.focus(),
                 onFinish: () => setRestorePending(false),
             },
         );
@@ -172,6 +181,7 @@ export default function CatalogShow({
                         variant="destructive"
                         onClick={() => {
                             setDeleteError(null);
+                            setWasDeleted(false);
                             setDeleteOpen(true);
                         }}
                     >
@@ -190,37 +200,48 @@ export default function CatalogShow({
                 </p>
             ) : null}
 
-            <Card>
-                <CardHeader>
-                    <CardTitle className="flex flex-wrap items-center gap-2">
-                        {name}
-                        {deleted ? <Tag variant="destructive">Deleted</Tag> : null}
-                    </CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <dl className="grid gap-5 sm:grid-cols-2">
-                        {catalog.fields.map((field) => (
-                            <Detail
-                                key={field.key}
-                                label={field.label}
-                                wide={field.kind === 'textarea'}
-                            >
-                                {fieldValue(field, record[field.key])}
+            <section
+                ref={detailsRef}
+                tabIndex={-1}
+                aria-labelledby={headingId}
+                className="rounded-xl transition-shadow duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none"
+            >
+                <Card>
+                    <CardHeader>
+                        <CardTitle id={headingId} className="flex flex-wrap items-center gap-2">
+                            {name}
+                            {deleted ? <Tag variant="destructive">Deleted</Tag> : null}
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <dl className="grid gap-5 sm:grid-cols-2">
+                            {catalog.fields.map((field) => (
+                                <Detail
+                                    key={field.key}
+                                    label={field.label}
+                                    wide={field.kind === 'textarea'}
+                                >
+                                    {fieldValue(field, record[field.key])}
+                                </Detail>
+                            ))}
+                            {catalog.hasAuthor ? (
+                                <Detail label="Added by">{record.created_by ?? <NotSet />}</Detail>
+                            ) : null}
+                            <Detail label="Created">
+                                {formatDateTime(record.created_at) || <NotSet />}
                             </Detail>
-                        ))}
-                        {catalog.hasAuthor ? (
-                            <Detail label="Added by">{record.created_by ?? '—'}</Detail>
-                        ) : null}
-                        <Detail label="Created">{formatDateTime(record.created_at) || '—'}</Detail>
-                        <Detail label="Updated">{formatDateTime(record.updated_at) || '—'}</Detail>
-                        {deleted ? (
-                            <Detail label="Deleted">
-                                {formatDateTime(record.deleted_at) || '—'}
+                            <Detail label="Updated">
+                                {formatDateTime(record.updated_at) || <NotSet />}
                             </Detail>
-                        ) : null}
-                    </dl>
-                </CardContent>
-            </Card>
+                            {deleted ? (
+                                <Detail label="Deleted">
+                                    {formatDateTime(record.deleted_at) || <NotSet />}
+                                </Detail>
+                            ) : null}
+                        </dl>
+                    </CardContent>
+                </Card>
+            </section>
 
             <CrudDialog
                 open={deleteOpen}
@@ -235,6 +256,7 @@ export default function CatalogShow({
                 confirmVariant="destructive"
                 loading={deletePending}
                 error={deleteError}
+                finalFocus={wasDeleted ? detailsRef : undefined}
                 onConfirm={confirmDelete}
             >
                 <p className="text-sm text-surface-600 dark:text-surface-300">{name}</p>

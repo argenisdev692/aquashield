@@ -1,6 +1,6 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { Eye, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
     CrudDialog,
     CrudFilters,
@@ -10,16 +10,17 @@ import {
     type DataTableRowAction,
     type SimpleColumn,
 } from '@/Components/DataTable';
+import NotSet from '@/Components/NotSet';
 import { Button } from '@/Components/ui/button';
 import { Tag } from '@/Components/ui/tag';
 import { useCrudTable } from '@/lib/crud-table';
 import { formatDateTime, formatIsoDate } from '@/lib/date';
-import { writeFailureHandlers } from '@/lib/inertia-errors';
+import { interruptibleWriteHandlers } from '@/lib/inertia-errors';
 import { formatPhoneDisplay } from '@/lib/phone';
 import { tableDefaultsFrom, tableErrorFrom } from '@/lib/table';
 import {
     catalogName,
-    severityLabel,
+    optionLabel,
     type CatalogDefinition,
     type CatalogField,
     type CatalogPage,
@@ -38,30 +39,46 @@ export interface CatalogIndexProps {
     canBulkRestore: boolean;
 }
 
-const filterDefs: CrudFilterDef[] = [
-    {
-        key: 'trashed',
-        label: 'Records',
-        type: 'select',
-        placeholder: 'Active only',
-        options: [{ value: '1', label: 'Deleted only' }],
-    },
+const TRASHED_FILTER: CrudFilterDef = {
+    key: 'trashed',
+    label: 'Records',
+    type: 'select',
+    placeholder: 'Active only',
+    options: [{ value: '1', label: 'Deleted only' }],
+};
+
+const filtersFor = (catalog: CatalogDefinition): CrudFilterDef[] => [
+    ...catalog.fields.flatMap((field): CrudFilterDef[] =>
+        field.filterAllLabel === undefined
+            ? []
+            : [
+                  {
+                      key: field.key,
+                      label: field.label,
+                      type: 'select',
+                      placeholder: field.filterAllLabel,
+                      options: field.options ?? [],
+                  },
+              ],
+    ),
+    TRASHED_FILTER,
 ];
 
 const MUTED = 'text-surface-600 dark:text-surface-300';
 
-function cellText(field: CatalogField, value: string | null | undefined): string {
+/** The cell's text, or `null` when there is nothing to show. */
+function cellText(field: CatalogField, value: string | null | undefined): string | null {
     if (value === null || value === undefined || value === '') {
-        return '—';
+        return null;
     }
 
     switch (field.kind) {
         case 'phone':
             return formatPhoneDisplay(value);
-        case 'severity':
-            return severityLabel(value);
+        case 'select':
+            return optionLabel(field, value);
         case 'date':
-            return formatIsoDate(value) || '—';
+            return formatIsoDate(value) || null;
         default:
             return value;
     }
@@ -94,7 +111,7 @@ function columnsFor(catalog: CatalogDefinition): SimpleColumn<CatalogRecord>[] {
                 className: `max-w-72 ${MUTED}`,
                 cell: ({ row }): React.ReactNode => (
                     <span className="block truncate" title={row[field.key] ?? undefined}>
-                        {cellText(field, row[field.key])}
+                        {cellText(field, row[field.key]) ?? <NotSet />}
                     </span>
                 ),
             })),
@@ -104,7 +121,7 @@ function columnsFor(catalog: CatalogDefinition): SimpleColumn<CatalogRecord>[] {
             align: 'right',
             width: 'w-38',
             className: `whitespace-nowrap tabular-nums ${MUTED}`,
-            cell: ({ row }): React.ReactNode => formatDateTime(row.created_at) || '—',
+            cell: ({ row }): React.ReactNode => formatDateTime(row.created_at) || <NotSet />,
         },
     ];
 }
@@ -121,7 +138,7 @@ export default function CatalogIndex({
     canBulkDelete,
     canBulkRestore,
 }: CatalogIndexProps & { catalog: CatalogDefinition }) {
-    const page = usePage<{ errors?: Record<string, string> }>();
+    const { errors } = usePage<{ errors?: Record<string, string> }>().props;
     const base = `/${catalog.resource}`;
     const [pendingDelete, setPendingDelete] = useState<CatalogRecord | null>(null);
     const [deletePending, setDeletePending] = useState(false);
@@ -129,30 +146,49 @@ export default function CatalogIndex({
     const [writePending, setWritePending] = useState(false);
     const [writeError, setWriteError] = useState<string | null>(null);
     const table = useCrudTable({ endpoint: base, defaults: tableDefaultsFrom(filters) });
+    /*
+     * A deleted or restored row takes its trigger with it, which would leave
+     * focus on `<body>`. The result summary is the stable place to land.
+     */
+    const [rowRemoved, setRowRemoved] = useState(false);
+    const summaryRef = useRef<HTMLParagraphElement>(null);
+    const filterDefs = filtersFor(catalog);
+    // This screen's own filter keys: the shared `tableErrorFrom` list does not
+    // know them, and a refused one must not pass off the previous rows.
+    const filterError = filterDefs.map((def) => errors?.[def.key]).find(Boolean) ?? null;
 
     const writeOptions = () => ({
         preserveScroll: true,
-        ...writeFailureHandlers(setWriteError, 'The action could not be completed. Try again.'),
+        ...interruptibleWriteHandlers(setWriteError),
+        onSuccess: () => summaryRef.current?.focus(),
         onFinish: () => setWritePending(false),
     });
 
-    const startWrite = (): void => {
+    const startWrite = (): boolean => {
+        if (writePending) {
+            return false;
+        }
+
         setWriteError(null);
         setWritePending(true);
+
+        return true;
     };
 
     const bulk = (action: 'bulk-delete' | 'bulk-restore', rows: CatalogRecord[]): void => {
-        startWrite();
-        router.post(`${base}/${action}`, { uuids: rows.map((row) => row.uuid) }, writeOptions());
+        if (startWrite()) {
+            router.post(
+                `${base}/${action}`,
+                { uuids: rows.map((row) => row.uuid) },
+                writeOptions(),
+            );
+        }
     };
 
     const restore = (row: CatalogRecord): void => {
-        if (writePending) {
-            return;
+        if (startWrite()) {
+            router.patch(`${base}/${row.uuid}/restore`, {}, writeOptions());
         }
-
-        startWrite();
-        router.patch(`${base}/${row.uuid}/restore`, {}, writeOptions());
     };
 
     const confirmDelete = (): void => {
@@ -164,11 +200,14 @@ export default function CatalogIndex({
         setDeleteError(null);
         router.delete(`${base}/${pendingDelete.uuid}`, {
             preserveScroll: true,
-            ...writeFailureHandlers(
+            ...interruptibleWriteHandlers(
                 setDeleteError,
                 `The ${catalog.singular} could not be deleted. Try again.`,
             ),
-            onSuccess: () => setPendingDelete(null),
+            onSuccess: () => {
+                setRowRemoved(true);
+                setPendingDelete(null);
+            },
             onFinish: () => setDeletePending(false),
         });
     };
@@ -209,6 +248,7 @@ export default function CatalogIndex({
                 onClick: () => {
                     setWriteError(null);
                     setDeleteError(null);
+                    setRowRemoved(false);
                     setPendingDelete(row);
                 },
             });
@@ -225,7 +265,12 @@ export default function CatalogIndex({
     return (
         <>
             <div className="flex flex-col gap-4">
-                <p className={`text-sm ${MUTED}`}>
+                <p
+                    ref={summaryRef}
+                    role="status"
+                    tabIndex={-1}
+                    className={`rounded-sm text-sm transition-shadow duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none ${MUTED}`}
+                >
                     {records.total} {records.total === 1 ? 'record matches' : 'records match'} the
                     current view.{' '}
                     {filters.trashed
@@ -266,7 +311,7 @@ export default function CatalogIndex({
                     }
                     deleteDescription="Selected records are soft-deleted and can be restored later."
                     error={table.error}
-                    actionError={writeError ?? tableErrorFrom(page.props.errors)}
+                    actionError={writeError ?? tableErrorFrom(errors) ?? filterError}
                     onRetry={() => router.reload()}
                     emptyTitle={
                         table.hasActiveFilters
@@ -312,7 +357,10 @@ export default function CatalogIndex({
                 confirmLabel="Delete"
                 confirmVariant="destructive"
                 loading={deletePending}
+                // A second write would cancel the one still in flight.
+                confirmDisabled={writePending}
                 error={deleteError}
+                finalFocus={rowRemoved ? summaryRef : undefined}
                 onConfirm={confirmDelete}
             >
                 <p className={`text-sm ${MUTED}`}>

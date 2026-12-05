@@ -55,4 +55,4 @@ delete. No state machine, second aggregate, tenancy rule or replaceable persiste
 
 - No export: not requested. `EXPORT_ZONE` is seeded and unused.
 - No while-typing check for the code: the shared probe covers name and phone only.
-- The Inertia pages (`Zones/Index|Create|Show|Edit`) are not built; use `/frontend-new`.
+- The edit screen sends no record version, so the last of two edits wins (see above).

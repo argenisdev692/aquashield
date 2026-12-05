@@ -31,6 +31,11 @@ interface CrudDialogProps {
      * has to live here to be seen while the dialog is still open.
      */
     error?: React.ReactNode;
+    /**
+     * Where focus goes on close. Defaults to the opener; pass a ref when the
+     * confirmed action removes the opener from the page.
+     */
+    finalFocus?: React.ComponentProps<typeof DialogContent>['finalFocus'];
 }
 
 export default function CrudDialog({
@@ -47,6 +52,7 @@ export default function CrudDialog({
     cancelLabel = 'Cancel',
     confirmVariant = 'default',
     error,
+    finalFocus,
 }: CrudDialogProps) {
     /*
      * A dialog that can be dismissed mid-request turns a later 422 (an
@@ -63,7 +69,7 @@ export default function CrudDialog({
 
     return (
         <Dialog open={open} onOpenChange={handleOpenChange}>
-            <DialogContent className="sm:max-w-md">
+            <DialogContent className="sm:max-w-md" finalFocus={finalFocus}>
                 <DialogHeader>
                     <DialogTitle>{title}</DialogTitle>
                     {description && <DialogDescription>{description}</DialogDescription>}

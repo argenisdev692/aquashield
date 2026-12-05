@@ -34,6 +34,8 @@ import {
     Droplets,
     CloudLightning,
     Wrench,
+    Package,
+    MapPin,
 } from 'lucide-react';
 
 export const DASHBOARD_PATH = '/dashboard';
@@ -254,6 +256,22 @@ export const PRIMARY_NAV: readonly NavItem[] = [
         keywords: 'service categories type',
         section: 'catalogs',
         permission: 'VIEW_ANY_SERVICE_CATEGORY',
+    },
+    {
+        label: 'Products',
+        href: '/products',
+        icon: Package,
+        keywords: 'products price list items units estimate materials equipment services',
+        section: 'catalogs',
+        permission: 'VIEW_ANY_PRODUCT',
+    },
+    {
+        label: 'Zones',
+        href: '/zones',
+        icon: MapPin,
+        keywords: 'zones areas rooms interior exterior roof property',
+        section: 'catalogs',
+        permission: 'VIEW_ANY_ZONE',
     },
 ];
 

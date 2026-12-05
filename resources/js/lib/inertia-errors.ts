@@ -38,6 +38,9 @@ export function httpErrorCopy(status: number): string {
     }
 }
 
+export const INTERRUPTED_COPY =
+    'The action was interrupted before the server confirmed it. Check the record before trying again.';
+
 /**
  * Spread into an Inertia write so every way it can fail is reported in place:
  * a 422 bag, an HTTP failure or a dropped network.
@@ -62,4 +65,17 @@ export const writeFailureHandlers = (
 
         return false;
     },
+});
+
+/**
+ * `writeFailureHandlers` plus the race it does not cover. Inertia cancels an
+ * in-flight write when another visit starts (a debounced search, browser Back).
+ * The server may or may not have applied it, so silence would be a lie.
+ */
+export const interruptibleWriteHandlers = (
+    report: (message: string) => void,
+    fallback?: string,
+) => ({
+    ...writeFailureHandlers(report, fallback),
+    onCancel: (): void => report(INTERRUPTED_COPY),
 });

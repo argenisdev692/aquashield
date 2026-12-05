@@ -1,8 +1,9 @@
 import { router } from '@inertiajs/react';
-import { useId } from 'react';
+import { useId, useRef, useState } from 'react';
 import { CrudDialog } from '@/Components/DataTable';
 import {
     DateField,
+    FormAlert,
     FormErrorSummary,
     PhoneField,
     SelectField,
@@ -12,15 +13,11 @@ import {
 } from '@/Components/Forms';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { todayLocalIso } from '@/lib/date';
-import { useUnsavedChangesWarning, useZodForm } from '@/lib/forms';
+import { useFocusOnRejection, useUnsavedChangesWarning, useZodForm } from '@/lib/forms';
+import { writeFailureHandlers } from '@/lib/inertia-errors';
 import { useNavigationGuard } from '@/lib/leave-guard';
 import { cn } from '@/lib/utils';
-import {
-    SEVERITY_OPTIONS,
-    type CatalogDefinition,
-    type CatalogField,
-    type CatalogRecord,
-} from '../definitions';
+import { type CatalogDefinition, type CatalogField, type CatalogRecord } from '../definitions';
 import {
     useCatalogAvailability,
     type CatalogFieldAvailability,
@@ -64,6 +61,9 @@ export default function CatalogForm({ catalog, record }: CatalogFormProps) {
 
     useUnsavedChangesWarning(form.isDirty);
     const navigationGuard = useNavigationGuard(form.isDirty);
+    const [submitError, setSubmitError] = useState<string | null>(null);
+    const alertsRef = useRef<HTMLDivElement>(null);
+    useFocusOnRejection(form.processing, alertsRef);
 
     const name = form.data[catalog.nameKey] ?? '';
     const phone = form.data.phone ?? '';
@@ -88,8 +88,23 @@ export default function CatalogForm({ catalog, record }: CatalogFormProps) {
     const onSubmit = (event: React.FormEvent): void => {
         event.preventDefault();
 
+        if (form.processing) {
+            return;
+        }
+
+        setSubmitError(null);
         submit(() => {
-            const options = { preserveScroll: true, preserveState: 'errors' } as const;
+            // A 422 fills the fields. Anything else keeps the draft and says why.
+            const { onHttpException, onNetworkError } = writeFailureHandlers(
+                setSubmitError,
+                `The ${catalog.singular} could not be saved. Try again.`,
+            );
+            const options = {
+                preserveScroll: true,
+                preserveState: 'errors',
+                onHttpException,
+                onNetworkError,
+            } as const;
 
             if (record === undefined) {
                 form.post(base, options);
@@ -114,13 +129,13 @@ export default function CatalogForm({ catalog, record }: CatalogFormProps) {
         const change = (next: string | null): void => setField(field.key, next ?? '');
 
         switch (field.kind) {
-            case 'severity':
+            case 'select':
                 return (
                     <SelectField
                         {...shared}
                         value={value}
                         onChange={change}
-                        options={[...SEVERITY_OPTIONS]}
+                        options={[...(field.options ?? [])]}
                         required
                     />
                 );
@@ -178,7 +193,14 @@ export default function CatalogForm({ catalog, record }: CatalogFormProps) {
                 noValidate
                 inert={form.processing}
             >
-                <FormErrorSummary errors={errors} labels={labels} submitAttempts={submitAttempts} />
+                <div ref={alertsRef} className="flex flex-col gap-3 empty:hidden">
+                    <FormAlert message={submitError} />
+                    <FormErrorSummary
+                        errors={errors}
+                        labels={labels}
+                        submitAttempts={submitAttempts}
+                    />
+                </div>
 
                 <Card>
                     <CardHeader>

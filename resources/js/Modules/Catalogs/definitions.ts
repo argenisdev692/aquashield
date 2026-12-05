@@ -1,5 +1,5 @@
 /**
- * What differs between the seven reference catalogues. Everything else — list,
+ * What differs between the eight reference catalogues. Everything else — list,
  * form and detail behaviour — is shared, because the backend is shared too
  * (`Shared\Infrastructure\Persistence\Catalog`).
  *
@@ -14,18 +14,29 @@ export type CatalogResource =
     | 'mortgage-companies'
     | 'public-companies'
     | 'service-categories'
-    | 'type-damages';
+    | 'type-damages'
+    | 'zones';
 
-export type CatalogFieldKind =
-    'text' | 'textarea' | 'phone' | 'email' | 'url' | 'date' | 'severity';
+export type CatalogFieldKind = 'text' | 'textarea' | 'phone' | 'email' | 'url' | 'date' | 'select';
+
+export interface CatalogOption {
+    value: string;
+    label: string;
+}
 
 export interface CatalogField {
     key: string;
     label: string;
     kind: CatalogFieldKind;
-    /** Server `max:` rule; unused by dates and severity. */
+    /** Server `max:` rule; unused by dates and selects. */
     maxLength?: number;
     hint?: string;
+    /** The choices of a `select`; a new record starts on the first. */
+    options?: readonly CatalogOption[];
+    /** Offers a `select` as a list filter, sent as `filter[key]`; names "any". */
+    filterAllLabel?: string;
+    /** The server's character rule for a `text` field. */
+    pattern?: { regex: RegExp; message: string };
     /** Shown as a list column. */
     column?: boolean;
 }
@@ -62,14 +73,26 @@ export interface CatalogPage {
     total: number;
 }
 
-export const SEVERITY_OPTIONS = [
+const SEVERITY_OPTIONS: readonly CatalogOption[] = [
     { value: 'low', label: 'Low' },
     { value: 'medium', label: 'Medium' },
     { value: 'high', label: 'High' },
-] as const;
+];
 
-export const severityLabel = (value: string | null | undefined): string =>
-    SEVERITY_OPTIONS.find((option) => option.value === value)?.label ?? '—';
+/** Keyed by the generated enum, so a new server case fails the type check. */
+const ZONE_TYPE_LABELS: Record<Modules.Zones.Enums.ZoneType, string> = {
+    interior: 'Interior',
+    exterior: 'Exterior',
+    roof: 'Roof',
+};
+
+const ZONE_TYPE_OPTIONS: readonly CatalogOption[] = Object.entries(ZONE_TYPE_LABELS).map(
+    ([value, label]) => ({ value, label }),
+);
+
+/** A stored value the client does not know is shown as it is, never hidden. */
+export const optionLabel = (field: CatalogField, value: string): string =>
+    field.options?.find((option) => option.value === value)?.label ?? value;
 
 export const catalogName = (catalog: CatalogDefinition, record: CatalogRecord): string =>
     record[catalog.nameKey] ?? '';
@@ -87,7 +110,13 @@ const companyContact = (addressMax: number): CatalogField[] => [
 ];
 
 const describedSeverity: CatalogField[] = [
-    { key: 'severity', label: 'Severity', kind: 'severity', column: true },
+    {
+        key: 'severity',
+        label: 'Severity',
+        kind: 'select',
+        options: SEVERITY_OPTIONS,
+        column: true,
+    },
     {
         key: 'description',
         label: 'Description',
@@ -197,5 +226,46 @@ export const SERVICE_CATEGORIES: CatalogDefinition = {
     nameLabel: 'Category',
     fields: [{ key: 'type', label: 'Type', kind: 'text', maxLength: 255, column: true }],
     sortable: ['category', 'type', 'created_at', 'updated_at'],
+    hasAuthor: true,
+};
+
+export const ZONES: CatalogDefinition = {
+    resource: 'zones',
+    title: 'Zones',
+    singular: 'zone',
+    plural: 'zones',
+    nameKey: 'zone_name',
+    nameLabel: 'Zone name',
+    fields: [
+        {
+            key: 'zone_type',
+            label: 'Type',
+            kind: 'select',
+            options: ZONE_TYPE_OPTIONS,
+            filterAllLabel: 'All types',
+            column: true,
+        },
+        {
+            key: 'code',
+            label: 'Code',
+            kind: 'text',
+            maxLength: 20,
+            // `alpha_dash:ascii` in `ZoneValidation`; the server upper-cases it.
+            pattern: {
+                regex: /^[A-Za-z0-9_-]+$/,
+                message: 'Use only letters, numbers, hyphens and underscores',
+            },
+            hint: 'Optional. Saved in upper case.',
+            column: true,
+        },
+        {
+            key: 'description',
+            label: 'Description',
+            kind: 'textarea',
+            maxLength: 2000,
+            column: true,
+        },
+    ],
+    sortable: ['zone_name', 'zone_type', 'code', 'created_at', 'updated_at'],
     hasAuthor: true,
 };

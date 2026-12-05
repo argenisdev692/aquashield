@@ -12,7 +12,7 @@
  * - `clearError(name)` runs on input, so an error disappears when the user acts.
  * - `submit(action)` validates everything, then runs the Inertia call.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useForm as useInertiaForm } from '@inertiajs/react';
 import type { FormDataKeys, FormDataType } from '@inertiajs/core';
 import type { ZodType } from 'zod';
@@ -421,6 +421,32 @@ export function useFocusFirstInvalid(submitAttempts: number, errors: FormErrorMa
             }
         }
     }, [submitAttempts, count]);
+}
+
+/**
+ * For a form that is `inert` while saving, which drops focus to `<body>`. When
+ * the save comes back rejected, focus the message that explains it: the first
+ * `role="alert"` inside `alerts`. A successful save redirects, so the form
+ * unmounts and there is nothing to find.
+ */
+export function useFocusOnRejection(
+    processing: boolean,
+    alerts: RefObject<HTMLElement | null>,
+): void {
+    const wasSent = useRef(false);
+
+    useEffect(() => {
+        if (processing) {
+            wasSent.current = true;
+
+            return;
+        }
+
+        if (wasSent.current) {
+            wasSent.current = false;
+            alerts.current?.querySelector<HTMLElement>('[role="alert"]')?.focus();
+        }
+    }, [processing, alerts]);
 }
 
 /**

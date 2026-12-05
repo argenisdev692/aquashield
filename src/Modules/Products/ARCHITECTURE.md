@@ -52,4 +52,4 @@ business model, tenancy rule, external service or replaceable persistence.
   what happens to its products, including restore.
 - `order_position` is stored as free text and is not sortable: the seeded data never uses it.
 - Search is `LIKE` over three columns; add a trigram index if the list grows far beyond a few thousand.
-- The Inertia pages (`Products/Index|Create|Show|Edit`) are not built; use `/frontend-new`.
+- The edit screen sends no record version, so the last of two edits wins (see above).

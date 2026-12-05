@@ -19,8 +19,13 @@ const bounded = (max: number) => z.string().trim().max(max, `${max} characters m
 
 function fieldSchema(field: CatalogField): z.ZodType<string> {
     switch (field.kind) {
-        case 'severity':
-            return z.enum(['low', 'medium', 'high'], { error: 'Choose a severity' });
+        case 'select':
+            return z
+                .string()
+                .refine(
+                    (value) => field.options?.some((option) => option.value === value) === true,
+                    `Choose a ${field.label.toLowerCase()}`,
+                );
         case 'date':
             return z.string();
         case 'phone':
@@ -41,7 +46,11 @@ function fieldSchema(field: CatalogField): z.ZodType<string> {
                 'Enter a full address starting with http:// or https://',
             );
         default:
-            return bounded(field.maxLength ?? 255);
+            return bounded(field.maxLength ?? 255).refine(
+                (value) =>
+                    value === '' || field.pattern === undefined || field.pattern.regex.test(value),
+                field.pattern?.message ?? '',
+            );
     }
 }
 
@@ -75,7 +84,7 @@ export function catalogForm(catalog: CatalogDefinition, record?: CatalogRecord):
     const values: CatalogForm = { [catalog.nameKey]: record?.[catalog.nameKey] ?? '' };
 
     for (const field of catalog.fields) {
-        const empty = field.kind === 'severity' ? 'low' : '';
+        const empty = field.options?.[0]?.value ?? '';
         values[field.key] = record?.[field.key] ?? empty;
     }
 
