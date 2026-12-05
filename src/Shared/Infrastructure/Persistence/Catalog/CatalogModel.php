@@ -85,9 +85,21 @@ abstract class CatalogModel extends Model
             // No retry attempts: after a rollback the model still believes it
             // was inserted, so a second pass would silently write nothing.
             $this->getConnection()->transaction(fn (): bool => $this->fill($attributes)->save());
-        } catch (UniqueConstraintViolationException) {
-            throw ValidationException::withMessages([static::nameColumn() => 'This name is already in use.']);
+        } catch (UniqueConstraintViolationException $exception) {
+            throw ValidationException::withMessages($this->conflictMessages($exception->columns));
         }
+    }
+
+    /**
+     * The 422 of a write that lost a race on a unique index. A catalogue with a
+     * second unique column overrides this to name it.
+     *
+     * @param array<int, string> $columns columns of the violated index
+     * @return array<string, string>
+     */
+    protected function conflictMessages(array $columns): array
+    {
+        return [static::nameColumn() => 'This name is already in use.'];
     }
 
     public function getActivitylogOptions(): LogOptions

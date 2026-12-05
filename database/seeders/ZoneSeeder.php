@@ -6,6 +6,7 @@ namespace Database\Seeders;
 
 use Database\Seeders\Concerns\SeedsCatalogRows;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 class ZoneSeeder extends Seeder
 {
@@ -60,6 +61,11 @@ class ZoneSeeder extends Seeder
         $rows = [];
 
         foreach (self::ZONES as [$name, $type, $code, $description]) {
+            // The name is unique too: a zone whose code was edited is not new.
+            if (DB::table('zones')->whereRaw('lower(zone_name) = ?', [mb_strtolower($name)])->exists()) {
+                continue;
+            }
+
             $rows[] = [
                 'zone_name' => $name,
                 'zone_type' => $type,

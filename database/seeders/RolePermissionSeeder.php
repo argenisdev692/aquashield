@@ -129,6 +129,7 @@ class RolePermissionSeeder extends Seeder
         'TYPE_DAMAGE',
         'CAUSE_OF_LOSS',
         'SERVICE_CATEGORY',
+        'ZONE',
     ];
 
     /** @var list<string> */

@@ -19,11 +19,13 @@ use Modules\InsuranceCompanies\Providers\InsuranceCompaniesServiceProvider;
 use Modules\LeadAppointment\Providers\LeadAppointmentServiceProvider;
 use Modules\MortgageCompanies\Providers\MortgageCompaniesServiceProvider;
 use Modules\Post\Providers\PostServiceProvider;
+use Modules\Products\Providers\ProductsServiceProvider;
 use Modules\PublicCompanies\Providers\PublicCompaniesServiceProvider;
 use Modules\ServiceCategories\Providers\ServiceCategoriesServiceProvider;
 use Modules\SocialMedia\Providers\SocialMediaServiceProvider;
 use Modules\TypeDamages\Providers\TypeDamagesServiceProvider;
 use Modules\Users\Providers\UsersServiceProvider;
+use Modules\Zones\Providers\ZonesServiceProvider;
 use Shared\Providers\SharedServiceProvider;
 
 return [
@@ -43,6 +45,7 @@ return [
     PostServiceProvider::class,
     SocialMediaServiceProvider::class,
     UsersServiceProvider::class,
+    ZonesServiceProvider::class,
     SharedServiceProvider::class,
     InsuranceCompaniesServiceProvider::class,
     TypeDamagesServiceProvider::class,
@@ -51,4 +54,5 @@ return [
     PublicCompaniesServiceProvider::class,
     AllianceCompaniesServiceProvider::class,
     MortgageCompaniesServiceProvider::class,
+    ProductsServiceProvider::class,
 ];

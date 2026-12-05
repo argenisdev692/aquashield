@@ -203,6 +203,24 @@ enum Permission: string
     case BulkDeleteMortgageCompany = 'BULK_DELETE_MORTGAGE_COMPANY';
     case BulkRestoreMortgageCompany = 'BULK_RESTORE_MORTGAGE_COMPANY';
 
+    case ViewAnyProduct = 'VIEW_ANY_PRODUCT';
+    case ViewProduct = 'VIEW_PRODUCT';
+    case CreateProduct = 'CREATE_PRODUCT';
+    case UpdateProduct = 'UPDATE_PRODUCT';
+    case DeleteProduct = 'DELETE_PRODUCT';
+    case RestoreProduct = 'RESTORE_PRODUCT';
+    case BulkDeleteProduct = 'BULK_DELETE_PRODUCT';
+    case BulkRestoreProduct = 'BULK_RESTORE_PRODUCT';
+
+    case ViewAnyZone = 'VIEW_ANY_ZONE';
+    case ViewZone = 'VIEW_ZONE';
+    case CreateZone = 'CREATE_ZONE';
+    case UpdateZone = 'UPDATE_ZONE';
+    case DeleteZone = 'DELETE_ZONE';
+    case RestoreZone = 'RESTORE_ZONE';
+    case BulkDeleteZone = 'BULK_DELETE_ZONE';
+    case BulkRestoreZone = 'BULK_RESTORE_ZONE';
+
     /**
      * @return list<string>
      */

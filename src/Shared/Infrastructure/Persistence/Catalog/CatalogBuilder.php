@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Shared\Infrastructure\Persistence\Catalog;
 
-use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Str;
@@ -12,6 +11,7 @@ use Illuminate\Validation\ValidationException;
 use Shared\Application\DTOs\CatalogAvailabilityData;
 use Shared\Application\DTOs\CatalogFilterData;
 use Shared\Domain\Services\UsPhoneNormalizer;
+use Shared\Infrastructure\Persistence\AuditedBulkSoftDeletes;
 use Shared\Support\SearchPattern;
 
 /**
@@ -24,6 +24,8 @@ use Shared\Support\SearchPattern;
  */
 final class CatalogBuilder extends Builder
 {
+    use AuditedBulkSoftDeletes;
+
     /** Shorter digit runs are as likely to be a street number as a phone. */
     private const int PHONE_SEARCH_MIN_DIGITS = 7;
 
@@ -135,47 +137,5 @@ final class CatalogBuilder extends Builder
                 false,
                 'Also used by '.$other->getAttribute($this->model::nameColumn()).'. You can still save.',
             );
-    }
-
-    /**
-     * Soft delete one by one, so each row leaves its own audit entry.
-     *
-     * @param array<int, string> $uuids
-     * @return int rows deleted; unknown and already deleted ids are skipped
-     */
-    public function deleteEach(array $uuids): int
-    {
-        return $this->changeEach($uuids, static fn (CatalogModel $row): bool => (bool) $row->delete());
-    }
-
-    /**
-     * @param array<int, string> $uuids
-     * @return int rows restored; unknown and active ids are skipped
-     */
-    public function restoreEach(array $uuids): int
-    {
-        $trashed = (clone $this)
-            ->withoutGlobalScope(SoftDeletingScope::class)
-            ->whereNotNull($this->qualifyColumn('deleted_at'));
-
-        return $trashed->changeEach($uuids, static fn (CatalogModel $row): bool => (bool) $row->restore());
-    }
-
-    /**
-     * @param array<int, string> $uuids
-     * @param Closure(CatalogModel): bool $change
-     */
-    private function changeEach(array $uuids, Closure $change): int
-    {
-        return $this->model->getConnection()->transaction(function () use ($uuids, $change): int {
-            // Cloned so a deadlock retry does not stack the constraints twice.
-            return (clone $this)
-                ->whereIn('uuid', $uuids)
-                ->orderBy($this->model->getKeyName())
-                ->lockForUpdate()
-                ->get()
-                ->filter($change)
-                ->count();
-        }, attempts: 3);
     }
 }

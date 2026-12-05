@@ -33,16 +33,28 @@ abstract class CatalogFilterData extends Data
      */
     public static function forTableQuery(array $query): static
     {
+        return static::validateAndCreate(static::tableInput($query));
+    }
+
+    /**
+     * The payload that gets validated. A subclass with one more filter extends
+     * it here.
+     *
+     * @param array<string, mixed> $query
+     * @return array<string, mixed>
+     */
+    protected static function tableInput(array $query): array
+    {
         $filter = $query['filter'] ?? [];
         $nested = is_array($filter) ? $filter : [];
 
-        return static::validateAndCreate([
+        return [
             'search' => $query['search'] ?? null,
             'trashed' => $nested['trashed'] ?? $query['trashed'] ?? false,
             'sort' => $query['sort'] ?? static::sortable()[0],
             'page' => $query['page'] ?? 1,
             'per_page' => $query['per_page'] ?? Pagination::DEFAULT_PER_PAGE,
-        ]);
+        ];
     }
 
     /** @return array<string, array<int, mixed>> */

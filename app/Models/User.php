@@ -40,6 +40,7 @@ use Modules\Post\Infrastructure\Persistence\Eloquent\Models\PostEloquentModel;
 use Modules\PublicCompanies\Models\PublicCompany;
 use Modules\ServiceCategories\Models\ServiceCategory;
 use Modules\Users\Enums\UserStatus;
+use Modules\Zones\Models\Zone;
 use Spatie\OneTimePasswords\Models\Concerns\HasOneTimePasswords;
 use Spatie\OneTimePasswords\Models\OneTimePassword;
 use Spatie\Permission\Traits\HasRoles;
@@ -187,6 +188,8 @@ use Spatie\Permission\Traits\HasRoles;
  * @property-read int|null $public_companies_count
  * @property-read Collection<int, ServiceCategory> $serviceCategories
  * @property-read int|null $service_categories_count
+ * @property-read Collection<int, Zone> $zones
+ * @property-read int|null $zones_count
  *
  * @mixin \Eloquent
  */
@@ -402,6 +405,16 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function mortgageCompanies(): HasMany
     {
         return $this->hasMany(MortgageCompany::class);
+    }
+
+    /**
+     * Zones added by this user.
+     *
+     * @return HasMany<Zone, $this>
+     */
+    public function zones(): HasMany
+    {
+        return $this->hasMany(Zone::class);
     }
 
     /**

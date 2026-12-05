@@ -15,7 +15,6 @@ return new class extends Migration
             $table->uuid('uuid')->unique();
             $table->string('title');
             $table->text('description')->nullable();
-            $table->string('status')->default('active');
             $table->foreignId('user_id')->nullable()->constrained()->cascadeOnUpdate()->nullOnDelete();
             $table->foreignId('service_category_id')->constrained()->cascadeOnUpdate()->restrictOnDelete();
             $table->timestamps();

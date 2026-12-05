@@ -1635,6 +1635,40 @@ declare namespace Modules {
             }
         }
     }
+    namespace Products {
+        namespace Data {
+            export type ProductCollectionData = {
+                data: Modules.Products.Data.ProductData[];
+                current_page: number;
+                per_page: number;
+                total: number;
+            };
+            export type ProductData = {
+                uuid: string;
+                product_name: string;
+                product_description: string | null;
+                price: string | null;
+                unit: string | null;
+                order_position: string | null;
+                category_uuid: string;
+                category_name: string;
+                created_at: string | null;
+                updated_at: string | null;
+                deleted_at: string | null;
+            };
+            export type ProductDetailData = {
+                data: Modules.Products.Data.ProductData;
+            };
+            export type ProductFilterData = {
+                category: string | null;
+                search: string | null;
+                trashed: boolean;
+                sort: string;
+                page: number;
+                perPage: number;
+            };
+        }
+    }
     namespace PublicCompanies {
         namespace Data {
             export type PublicCompanyCollectionData = {
@@ -2147,6 +2181,41 @@ declare namespace Modules {
             export type UserStatus = 'invited' | 'active' | 'suspended';
         }
     }
+    namespace Zones {
+        namespace Data {
+            export type ZoneCollectionData = {
+                data: Modules.Zones.Data.ZoneData[];
+                current_page: number;
+                per_page: number;
+                total: number;
+            };
+            export type ZoneData = {
+                uuid: string;
+                zone_name: string;
+                zone_type: Modules.Zones.Enums.ZoneType;
+                code: string | null;
+                description: string | null;
+                created_by: string | null;
+                created_at: string | null;
+                updated_at: string | null;
+                deleted_at: string | null;
+            };
+            export type ZoneDetailData = {
+                data: Modules.Zones.Data.ZoneData;
+            };
+            export type ZoneFilterData = {
+                zoneType: Modules.Zones.Enums.ZoneType | null;
+                search: string | null;
+                trashed: boolean;
+                sort: string;
+                page: number;
+                perPage: number;
+            };
+        }
+        namespace Enums {
+            export type ZoneType = 'interior' | 'exterior' | 'roof';
+        }
+    }
 }
 declare namespace Shared {
     namespace Application {
@@ -2367,7 +2436,23 @@ declare namespace Shared {
                 | 'DELETE_MORTGAGE_COMPANY'
                 | 'RESTORE_MORTGAGE_COMPANY'
                 | 'BULK_DELETE_MORTGAGE_COMPANY'
-                | 'BULK_RESTORE_MORTGAGE_COMPANY';
+                | 'BULK_RESTORE_MORTGAGE_COMPANY'
+                | 'VIEW_ANY_PRODUCT'
+                | 'VIEW_PRODUCT'
+                | 'CREATE_PRODUCT'
+                | 'UPDATE_PRODUCT'
+                | 'DELETE_PRODUCT'
+                | 'RESTORE_PRODUCT'
+                | 'BULK_DELETE_PRODUCT'
+                | 'BULK_RESTORE_PRODUCT'
+                | 'VIEW_ANY_ZONE'
+                | 'VIEW_ZONE'
+                | 'CREATE_ZONE'
+                | 'UPDATE_ZONE'
+                | 'DELETE_ZONE'
+                | 'RESTORE_ZONE'
+                | 'BULK_DELETE_ZONE'
+                | 'BULK_RESTORE_ZONE';
             export type Role = 'SUPER_ADMIN' | 'ADMIN';
             export type Severity = 'low' | 'medium' | 'high';
         }

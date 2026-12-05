@@ -1,0 +1,33 @@
+{
+  "kind": "catalog",
+  "existingTable": true,
+  "module": "Zones",
+  "entity": "Zone",
+  "table": "zones",
+  "route": "zones",
+  "permission": "ZONE",
+  "label": "zone",
+  "name": "zone_name",
+  "seeder": "ZoneSeeder",
+  "trackAuthor": true,
+  "fields": [
+    {
+      "name": "zone_type",
+      "type": "string",
+      "max": 20,
+      "sortable": true
+    },
+    {
+      "name": "code",
+      "type": "string",
+      "max": 20,
+      "searchable": true,
+      "sortable": true
+    },
+    {
+      "name": "description",
+      "type": "text",
+      "searchable": true
+    }
+  ]
+}
