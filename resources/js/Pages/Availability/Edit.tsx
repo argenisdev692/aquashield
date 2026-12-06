@@ -40,7 +40,7 @@ export default function AvailabilityEdit({ exception, timezone }: AvailabilityEd
 
     const { form, errors, submit, submitAttempts, touch } = useZodForm({
         initial,
-        schema: availabilityExceptionSchema,
+        schema: availabilityExceptionSchema({ timezone, unchanged: exception.date }),
     });
     const invalidateCalendar = useAvailabilityCalendarInvalidator();
     const navigationGuard = useNavigationGuard(form.isDirty);
@@ -77,6 +77,7 @@ export default function AvailabilityEdit({ exception, timezone }: AvailabilityEd
                 <FormErrorSummary errors={errors} submitAttempts={submitAttempts} />
 
                 <form
+                    noValidate
                     onSubmit={(event) => {
                         event.preventDefault();
                         submit(() => {

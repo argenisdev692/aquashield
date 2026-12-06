@@ -16,6 +16,8 @@ beforeEach(function (): void {
 });
 
 it('accepts the legacy column aliases and stores the qualification fields', function (): void {
+    $followUp = now('America/Chicago')->addDays(5)->toDateString();
+
     $response = $this->actingAs($this->admin)->postJson('/leads', [
         'first_name' => 'Ada',
         'last_name' => 'Lovelace',
@@ -26,7 +28,7 @@ it('accepts the legacy column aliases and stores the qualification fields', func
         'insurance_property' => true,
         'intent_to_claim' => true,
         'message' => 'Please call in the morning.',
-        'follow_up_date' => '2026-12-01',
+        'follow_up_date' => $followUp,
         'additional_note' => 'Gate code 4412.',
         'latitude' => 29.7604,
         'longitude' => -95.3698,
@@ -50,7 +52,7 @@ it('accepts the legacy column aliases and stores the qualification fields', func
         ->assertJsonPath('zip_code', '77002')
         ->assertJsonPath('insurance_property', true)
         ->assertJsonPath('intent_to_claim', true)
-        ->assertJsonPath('follow_up_date', '2026-12-01')
+        ->assertJsonPath('follow_up_date', $followUp)
         ->assertJsonPath('latitude', 29.7604)
         ->assertJsonPath('longitude', -95.3698);
 });

@@ -110,6 +110,7 @@ export default function GeneratePanel({
             </CardHeader>
             <CardContent>
                 <form
+                    noValidate
                     onSubmit={(event) => {
                         event.preventDefault();
                         submit();

@@ -56,7 +56,7 @@ export default function ScheduleAppointmentDialog({
 
     const { form, errors, submit, submitAttempts, touch } = useZodForm({
         initial,
-        schema: appointmentFormSchema,
+        schema: appointmentFormSchema(timezone),
     });
 
     const mergedErrors = { ...errors, ...fieldErrors };

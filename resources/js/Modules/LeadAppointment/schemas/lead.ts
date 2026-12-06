@@ -1,6 +1,8 @@
 import { z } from 'zod';
+import { isNewPastDate, PAST_DATE_MESSAGE } from '@/lib/date';
 import { personNameSchema } from '@/lib/names';
 import { phoneField } from '@/lib/phone';
+import { regionTimezone } from '@/lib/regions';
 
 /**
  * Client mirror of StoreLeadRequest / UpdateLeadRequest.
@@ -83,7 +85,29 @@ const contactRefinement = (value: { email: string; phone: string }, ctx: z.Refin
     }
 };
 
-export const leadFormSchema = z.object(leadShape).superRefine(contactRefinement);
+/**
+ * `unchanged` holds the dates an existing lead started the form with. Saving
+ * them again is fine (an old lead is still editable); only a date the user
+ * CHANGES to a past day is refused, in the lead's region zone. A new lead has no
+ * `unchanged`, so any past date is refused. The server enforces the same.
+ */
+export const leadFormSchemaFor = (unchanged?: {
+    follow_up_date: string;
+    inspection_date: string;
+}) =>
+    z.object(leadShape).superRefine((value, ctx) => {
+        contactRefinement(value, ctx);
+
+        const timeZone = regionTimezone(value.region) ?? undefined;
+
+        for (const field of ['follow_up_date', 'inspection_date'] as const) {
+            if (isNewPastDate(value[field], timeZone, unchanged?.[field])) {
+                ctx.addIssue({ code: 'custom', path: [field], message: PAST_DATE_MESSAGE });
+            }
+        }
+    });
+
+export const leadFormSchema = leadFormSchemaFor();
 
 export type LeadFormValues = z.infer<typeof leadFormSchema>;
 

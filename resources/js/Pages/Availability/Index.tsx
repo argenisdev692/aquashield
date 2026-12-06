@@ -491,9 +491,17 @@ export default function AvailabilityIndex() {
                                      * the write itself stays on CREATE.
                                      */
                                     canEdit={canCreate || canUpdate}
+                                    /*
+                                     * A day before today cannot be given a new
+                                     * closure (the server refuses it), so only an
+                                     * existing row stays reachable: it is edited,
+                                     * never created.
+                                     */
                                     canEditDay={(day) =>
-                                        canUpdate ||
-                                        (canCreate && day.source !== 'company_exception')
+                                        day.date < calendar.today
+                                            ? canUpdate && day.source === 'company_exception'
+                                            : canUpdate ||
+                                              (canCreate && day.source !== 'company_exception')
                                     }
                                     onSelectDate={handleSelectDate}
                                 />
@@ -642,6 +650,7 @@ export default function AvailabilityIndex() {
                     open={closureOpen}
                     onOpenChange={setClosureOpen}
                     maxDays={calendar.maxDays}
+                    timezone={calendar.timezone}
                     onCreated={refresh}
                 />
             )}

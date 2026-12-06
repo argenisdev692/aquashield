@@ -19,6 +19,8 @@ interface ExceptionFormFieldsProps {
     onChange: (values: AvailabilityExceptionFormValues) => void;
     onBlur: (key: keyof AvailabilityExceptionFormValues) => void;
     disabled?: boolean;
+    /** First day the picker offers. Omitted when editing: a past closure keeps its date. */
+    minDate?: string;
     /** `holiday` came from the federal sync; editing promotes it to a durable manual override. */
     source?: string | null;
 }
@@ -29,6 +31,7 @@ export default function ExceptionFormFields({
     onChange,
     onBlur,
     disabled = false,
+    minDate,
     source = null,
 }: ExceptionFormFieldsProps) {
     const update = (patch: Partial<AvailabilityExceptionFormValues>): void => {
@@ -56,6 +59,7 @@ export default function ExceptionFormFields({
                 error={errors.date}
                 hint="One row per date. A second active row for the same day is refused by the server."
                 required
+                min={minDate}
                 disabled={disabled}
             />
 

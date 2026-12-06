@@ -18,12 +18,13 @@ import TimeField from '@/Components/Forms/TimeField';
 import UnsavedChangesDialog from '@/Components/Forms/UnsavedChangesDialog';
 import AppLayout from '@/Layouts/AppLayout';
 import { formatDateTime, todayIso } from '@/lib/date';
-import { useUnsavedChangesWarning, useZodForm } from '@/lib/forms';
+import { focusFieldByName, useUnsavedChangesWarning, useZodForm } from '@/lib/forms';
 import { useNavigationGuard } from '@/lib/leave-guard';
 import {
     durationBetween,
     localParts,
     rescheduleSchema,
+    slotFocusTarget,
     startsAtFrom,
     type RescheduleFormValues,
 } from '@/Modules/LeadAppointment/schemas/appointment';
@@ -46,7 +47,7 @@ export default function AppointmentsEdit({ appointment }: { appointment: Appoint
 
     const { form, errors, submit, submitAttempts, touch } = useZodForm({
         initial,
-        schema: rescheduleSchema,
+        schema: rescheduleSchema(appointment.timezone),
     });
 
     const invalidateLeadAppointment = useLeadAppointmentInvalidator();
@@ -100,9 +101,14 @@ export default function AppointmentsEdit({ appointment }: { appointment: Appoint
                     </p>
                 </section>
 
-                <FormErrorSummary errors={errors} submitAttempts={submitAttempts} />
+                <FormErrorSummary
+                    errors={errors}
+                    submitAttempts={submitAttempts}
+                    onFieldFocus={(field) => focusFieldByName(slotFocusTarget(field))}
+                />
 
                 <form
+                    noValidate
                     onSubmit={(event) => {
                         event.preventDefault();
                         submit(() => {
@@ -128,7 +134,7 @@ export default function AppointmentsEdit({ appointment }: { appointment: Appoint
                                 value={form.data.date === '' ? null : form.data.date}
                                 onChange={(value) => form.setData('date', value ?? '')}
                                 onBlur={() => touch('date')}
-                                error={errors.date ?? errors.starts_at}
+                                error={errors.date}
                                 required
                                 min={todayIso(appointment.timezone)}
                             />
@@ -137,6 +143,7 @@ export default function AppointmentsEdit({ appointment }: { appointment: Appoint
                                 date={form.data.date}
                                 region={appointment.region}
                                 onPickDate={(date) => form.setData('date', date)}
+                                timeZone={appointment.timezone}
                             />
                         </div>
 
@@ -146,7 +153,7 @@ export default function AppointmentsEdit({ appointment }: { appointment: Appoint
                             value={form.data.time}
                             onChange={(value) => form.setData('time', value)}
                             onBlur={() => touch('time')}
-                            error={errors.time ?? errors.starts_at}
+                            error={errors.time}
                             hint={`Times are read in ${appointment.timezone}.`}
                             required
                         />

@@ -51,6 +51,7 @@ export default function NewSceneForm({ campaignUuid, canEdit, onDirtyChange }: N
             </CardHeader>
             <CardContent>
                 <form
+                    noValidate
                     onSubmit={(event) => {
                         event.preventDefault();
                         submit();

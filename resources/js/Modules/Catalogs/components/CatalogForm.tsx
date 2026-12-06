@@ -34,6 +34,16 @@ const AVAILABILITY_TONE: Record<CatalogFieldAvailability['state'], string> = {
     error: 'text-surface-600 dark:text-surface-300',
 };
 
+/**
+ * The field's own error ("already taken" from the server, or Zod) says the same
+ * thing the live check does. Show one of them: the error wins, the live region
+ * stays mounted and empty.
+ */
+const withoutRepeat = (
+    value: CatalogFieldAvailability,
+    error: string | undefined,
+): CatalogFieldAvailability => (error === undefined ? value : { ...value, message: '' });
+
 /** Always mounted, so the live region announces its first message too. */
 function AvailabilityMessage({ id, value }: { id: string; value: CatalogFieldAvailability }) {
     return (
@@ -160,7 +170,10 @@ export default function CatalogForm({ catalog, record }: CatalogFormProps) {
                             onChange={change}
                             describedBy={phoneHintId}
                         />
-                        <AvailabilityMessage id={phoneHintId} value={phoneAvailability} />
+                        <AvailabilityMessage
+                            id={phoneHintId}
+                            value={withoutRepeat(phoneAvailability, errors[field.key])}
+                        />
                     </div>
                 );
             case 'color':
@@ -244,7 +257,10 @@ export default function CatalogForm({ catalog, record }: CatalogFormProps) {
                                 autoFocus={!editing}
                                 disabled={form.processing}
                             />
-                            <AvailabilityMessage id={nameHintId} value={nameAvailability} />
+                            <AvailabilityMessage
+                                id={nameHintId}
+                                value={withoutRepeat(nameAvailability, errors[catalog.nameKey])}
+                            />
                         </div>
 
                         {catalog.fields.map((field) => (

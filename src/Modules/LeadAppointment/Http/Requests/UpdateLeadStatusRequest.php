@@ -6,8 +6,10 @@ namespace Modules\LeadAppointment\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Modules\LeadAppointment\Application\Ports\LeadReader;
 use Modules\LeadAppointment\Domain\Enums\InspectionStatus;
 use Modules\LeadAppointment\Domain\Enums\LeadStatus;
+use Modules\LeadAppointment\Http\Rules\NotInThePast;
 use Shared\Domain\Enums\Permission;
 
 final class UpdateLeadStatusRequest extends FormRequest
@@ -48,12 +50,17 @@ final class UpdateLeadStatusRequest extends FormRequest
     /**
      * @return array<string, array<int, mixed>>
      */
-    public function rules(): array
+    public function rules(LeadReader $leads): array
     {
+        // Marking a lead "called" with the inspection date it already holds is
+        // not a new decision; only a different date has to be today or later.
+        $uuid = $this->route('uuid');
+        $current = is_string($uuid) ? $leads->find($uuid) : null;
+
         return [
             'status' => ['required', Rule::enum(LeadStatus::class)],
             'note' => ['nullable', 'string', 'max:2000'],
-            'inspection_date' => ['nullable', 'date_format:Y-m-d'],
+            'inspection_date' => ['nullable', 'date_format:Y-m-d', NotInThePast::forRegion($current?->region, $current?->inspectionDate)],
             'inspection_time' => ['nullable', 'date_format:H:i'],
             'inspection_status' => ['nullable', Rule::enum(InspectionStatus::class)],
         ];

@@ -31,6 +31,7 @@ import PhoneField from '@/Components/Forms/PhoneField';
 import SelectField from '@/Components/Forms/SelectField';
 import TextField from '@/Components/Forms/TextField';
 import UnsavedChangesDialog from '@/Components/Forms/UnsavedChangesDialog';
+import { todayLocalIso } from '@/lib/date';
 import { useHashTab } from '@/lib/hash-tab';
 import { useUnsavedChangesWarning, useZodForm } from '@/lib/forms';
 import { useNavigationGuard } from '@/lib/leave-guard';
@@ -74,14 +75,6 @@ const tabFromHash = (): TabValue => {
     const candidate = raw === 'two-factor' ? 'security' : raw;
 
     return isTabValue(candidate) ? candidate : 'profile';
-};
-
-const todayIso = (): string => {
-    const now = new Date();
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const day = String(now.getDate()).padStart(2, '0');
-
-    return `${now.getFullYear()}-${month}-${day}`;
 };
 
 const initialsOf = (name: string): string =>
@@ -519,7 +512,7 @@ export default function Profile() {
                                             }
                                             onBlur={() => detailsForm.touch('date_of_birth')}
                                             error={detailsForm.errors.date_of_birth}
-                                            max={todayIso()}
+                                            max={todayLocalIso()}
                                         />
 
                                         <SelectField

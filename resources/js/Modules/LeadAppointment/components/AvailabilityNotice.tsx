@@ -18,7 +18,7 @@ import { usePage } from '@inertiajs/react';
 import { CalendarCheck2, CalendarX2 } from 'lucide-react';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { formatWindows, type AvailabilityDay } from '@/lib/availability';
-import { formatIsoDate, isIsoDate, parseIsoDate, toIsoDate } from '@/lib/date';
+import { formatIsoDate, isIsoDate, isPastDate, parseIsoDate, toIsoDate } from '@/lib/date';
 import { useAvailabilityWindow } from '../hooks/useAvailabilityCalendar';
 
 type CalendarDay = AvailabilityDay;
@@ -35,6 +35,8 @@ interface AvailabilityNoticeProps {
     date: string;
     region: string | null;
     onPickDate: (date: string) => void;
+    /** Zone that decides which day is "today" — the one the server parses the start in. */
+    timeZone?: string;
 }
 
 const addDays = (isoDate: string, days: number): string => {
@@ -49,19 +51,27 @@ const addDays = (isoDate: string, days: number): string => {
     );
 };
 
-export default function AvailabilityNotice({ date, region, onPickDate }: AvailabilityNoticeProps) {
+export default function AvailabilityNotice({
+    date,
+    region,
+    onPickDate,
+    timeZone,
+}: AvailabilityNoticeProps) {
     const page = usePage();
     const canView = page.props.authPermissions.includes(VIEW_ANY_AVAILABILITY_RULE);
     const validDate = isIsoDate(date);
-    const to = validDate ? addDays(date, LOOKAHEAD_DAYS) : '';
+    // A past day cannot be booked, so "Open" or "Next open" there would mislead.
+    // The date field reports the problem; the notice stays out of the way.
+    const bookable = validDate && !isPastDate(date, timeZone);
+    const to = bookable ? addDays(date, LOOKAHEAD_DAYS) : '';
     const { days, isPending, isError } = useAvailabilityWindow(
         date,
         to,
         region,
-        canView && validDate,
+        canView && bookable,
     );
 
-    if (!canView || !validDate) {
+    if (!canView || !bookable) {
         return null;
     }
 

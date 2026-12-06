@@ -137,6 +137,7 @@ export default function CampaignCopyCard({
             </CardHeader>
             <CardContent>
                 <form
+                    noValidate
                     onSubmit={(event) => {
                         event.preventDefault();
                         submit();

@@ -296,7 +296,8 @@ describe('zone form pages', () => {
         );
 
         expect(focusedRole()).toBe('alert');
-        expect(document.activeElement?.textContent).toContain('This code is already in use.');
+        expect(document.activeElement?.textContent).toContain('Code');
+        expect(screen.getAllByText('This code is already in use.')).toHaveLength(1);
     });
 
     it('keeps the draft, explains a server failure and focuses it', () => {

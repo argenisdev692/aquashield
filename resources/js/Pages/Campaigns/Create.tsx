@@ -164,6 +164,7 @@ export default function CampaignsCreate() {
                     </CardHeader>
                     <CardContent>
                         <form
+                            noValidate
                             onSubmit={(event) => {
                                 event.preventDefault();
                                 form.submit(() => form.form.post('/campaigns'));

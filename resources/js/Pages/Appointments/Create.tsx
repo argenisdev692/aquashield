@@ -12,7 +12,7 @@ import FormActions from '@/Components/Forms/FormActions';
 import FormErrorSummary from '@/Components/Forms/FormErrorSummary';
 import UnsavedChangesDialog from '@/Components/Forms/UnsavedChangesDialog';
 import AppLayout from '@/Layouts/AppLayout';
-import { useUnsavedChangesWarning, useZodForm } from '@/lib/forms';
+import { focusFieldByName, useUnsavedChangesWarning, useZodForm } from '@/lib/forms';
 import { useNavigationGuard } from '@/lib/leave-guard';
 import AppointmentFormFields, {
     type AppointmentOptions,
@@ -20,6 +20,7 @@ import AppointmentFormFields, {
 import { useLeadAppointmentInvalidator } from '@/Modules/LeadAppointment/hooks/useLeadAppointmentInvalidator';
 import {
     appointmentFormSchema,
+    slotFocusTarget,
     startsAtFrom,
     type AppointmentFormValues,
 } from '@/Modules/LeadAppointment/schemas/appointment';
@@ -46,7 +47,7 @@ export default function AppointmentsCreate({ options, defaults }: CreateProps) {
 
     const { form, errors, submit, submitAttempts, touch } = useZodForm({
         initial,
-        schema: appointmentFormSchema,
+        schema: appointmentFormSchema(defaults.timezone),
     });
 
     const invalidateLeadAppointment = useLeadAppointmentInvalidator();
@@ -81,9 +82,14 @@ export default function AppointmentsCreate({ options, defaults }: CreateProps) {
                     </Button>
                 </div>
 
-                <FormErrorSummary errors={errors} submitAttempts={submitAttempts} />
+                <FormErrorSummary
+                    errors={errors}
+                    submitAttempts={submitAttempts}
+                    onFieldFocus={(field) => focusFieldByName(slotFocusTarget(field))}
+                />
 
                 <form
+                    noValidate
                     onSubmit={(event) => {
                         event.preventDefault();
                         submit(() => {

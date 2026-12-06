@@ -91,9 +91,12 @@ it('creates and lists a weekly availability rule', function (): void {
 });
 
 it('creates a bulk closure range without overwriting existing dates', function (): void {
+    // Relative on purpose: a closure that starts in the past is now refused.
+    $from = now('America/Chicago')->addDays(30);
+
     $this->actingAs($this->admin)->postJson('/availability-exceptions/bulk-range', [
-        'from' => '2026-12-27',
-        'to' => '2026-12-29',
+        'from' => $from->toDateString(),
+        'to' => $from->copy()->addDays(2)->toDateString(),
         'is_available' => false,
         'reason' => 'Holiday shutdown',
     ])->assertCreated()->assertJsonPath('created', 3);
@@ -102,15 +105,17 @@ it('creates a bulk closure range without overwriting existing dates', function (
 });
 
 it('rejects a bulk range that touches an existing exception', function (): void {
+    $first = now('America/Chicago')->addDays(30);
+
     AvailabilityException::factory()->create([
-        'date' => '2026-12-24',
+        'date' => $first->toDateString(),
         'is_available' => false,
         'reason' => 'Christmas Eve',
     ]);
 
     $this->actingAs($this->admin)->postJson('/availability-exceptions/bulk-range', [
-        'from' => '2026-12-24',
-        'to' => '2026-12-26',
+        'from' => $first->toDateString(),
+        'to' => $first->copy()->addDays(2)->toDateString(),
         'is_available' => false,
         'reason' => 'Holiday shutdown',
     ])->assertUnprocessable();
@@ -228,7 +233,7 @@ it('applies an exception on the last day of the calendar window', function (): v
 
 it('rejects a duplicate active exception with 422', function (): void {
     $payload = [
-        'date' => '2026-12-24',
+        'date' => now('America/Chicago')->addDays(30)->toDateString(),
         'is_available' => false,
         'reason' => 'Christmas Eve',
     ];

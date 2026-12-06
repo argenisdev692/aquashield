@@ -177,30 +177,34 @@ it('renders the edit form for an existing exception', function (): void {
 });
 
 it('stores an exception and redirects to the calendar', function (): void {
+    $date = now('America/Chicago')->addDays(30)->toDateString();
+
     $this->actingAs($this->admin)
         ->post('/availability', [
-            'date' => '2026-12-24',
+            'date' => $date,
             'is_available' => false,
             'reason' => 'Christmas Eve',
         ])
         ->assertRedirect('/availability')
         ->assertSessionHas('status');
 
-    expect(AvailabilityException::query()->whereDate('date', '2026-12-24')->sole()->reason)
+    expect(AvailabilityException::query()->whereDate('date', $date)->sole()->reason)
         ->toBe('Christmas Eve');
 });
 
 it('rejects a duplicate date with a field error instead of a 500', function (): void {
-    AvailabilityException::factory()->create(['date' => '2026-12-24']);
+    $date = now('America/Chicago')->addDays(30)->toDateString();
+
+    AvailabilityException::factory()->create(['date' => $date]);
 
     $this->actingAs($this->admin)
         ->post('/availability', [
-            'date' => '2026-12-24',
+            'date' => $date,
             'is_available' => false,
         ])
         ->assertSessionHasErrors('date');
 
-    expect(AvailabilityException::query()->whereDate('date', '2026-12-24')->count())->toBe(1);
+    expect(AvailabilityException::query()->whereDate('date', $date)->count())->toBe(1);
 });
 
 it('updates, soft-deletes and restores an exception', function (): void {

@@ -9,6 +9,7 @@ import { useState } from 'react';
 import DateField from '@/Components/Forms/DateField';
 import TextField from '@/Components/Forms/TextField';
 import { FormDialog } from '@/Components/Forms/FormOverlay';
+import { todayIso } from '@/lib/date';
 import { NO_SERVER_ERROR, serverErrorFrom, useZodForm, type ServerErrorState } from '@/lib/forms';
 import { useAvailabilityMutations } from '@/Modules/LeadAppointment/hooks/useAvailabilityMutations';
 import {
@@ -20,6 +21,8 @@ interface BulkClosureDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     maxDays: number;
+    /** Office zone that decides what 'today' is. */
+    timezone: string;
     onCreated: () => void;
 }
 
@@ -27,6 +30,7 @@ export default function BulkClosureDialog({
     open,
     onOpenChange,
     maxDays,
+    timezone,
     onCreated,
 }: BulkClosureDialogProps) {
     const mutations = useAvailabilityMutations();
@@ -36,7 +40,7 @@ export default function BulkClosureDialog({
 
     const { form, errors, submit, submitAttempts, touch } = useZodForm({
         initial,
-        schema: bulkClosureSchema,
+        schema: bulkClosureSchema(timezone),
     });
 
     const mergedErrors = { ...errors, ...serverError.fieldErrors };
@@ -92,6 +96,7 @@ export default function BulkClosureDialog({
                 onBlur={() => touch('from')}
                 error={mergedErrors.from}
                 required
+                min={todayIso(timezone)}
                 disabled={mutations.closeRange.isPending}
             />
 

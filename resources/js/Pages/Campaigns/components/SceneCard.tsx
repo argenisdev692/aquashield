@@ -248,6 +248,7 @@ export default function SceneCard({
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
                 <form
+                    noValidate
                     onSubmit={(event) => {
                         event.preventDefault();
                         submit();

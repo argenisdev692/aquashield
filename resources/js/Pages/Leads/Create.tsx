@@ -70,6 +70,7 @@ export default function LeadsCreate({
                 <FormErrorSummary errors={errors} submitAttempts={submitAttempts} />
 
                 <form
+                    noValidate
                     onSubmit={(event) => {
                         event.preventDefault();
                         submit(() => {

@@ -14,7 +14,7 @@ import { useUnsavedChangesWarning, useZodForm } from '@/lib/forms';
 import { useNavigationGuard } from '@/lib/leave-guard';
 import { regionForAddress } from '@/lib/regions';
 import { useLeadAppointmentInvalidator } from '@/Modules/LeadAppointment/hooks/useLeadAppointmentInvalidator';
-import { leadFormSchema, type LeadFormValues } from '@/Modules/LeadAppointment/schemas/lead';
+import { leadFormSchemaFor, type LeadFormValues } from '@/Modules/LeadAppointment/schemas/lead';
 import LeadForm from '@/Modules/LeadAppointment/components/LeadForm';
 
 type LeadOptions = {
@@ -83,7 +83,10 @@ export default function LeadsEdit({
 }) {
     const { form, errors, submit, submitAttempts, touch } = useZodForm({
         initial: valuesFrom(lead),
-        schema: leadFormSchema,
+        schema: leadFormSchemaFor({
+            follow_up_date: lead.follow_up_date ?? '',
+            inspection_date: lead.inspection_date ?? '',
+        }),
     });
     const invalidateLeadAppointment = useLeadAppointmentInvalidator();
     const navigationGuard = useNavigationGuard(form.isDirty);
@@ -122,6 +125,7 @@ export default function LeadsEdit({
                 <FormErrorSummary errors={errors} submitAttempts={submitAttempts} />
 
                 <form
+                    noValidate
                     onSubmit={(event) => {
                         event.preventDefault();
                         submit(() => {

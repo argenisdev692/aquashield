@@ -499,6 +499,7 @@ export default function Dashboard() {
                                                             ? (date) => openSchedule(date, null)
                                                             : undefined
                                                     }
+                                                    timeZone={defaultTimezone}
                                                     onRangeChange={(from, to) =>
                                                         setCalendarRange((current) =>
                                                             current?.from === from &&

@@ -74,6 +74,7 @@ export default function IdeaGenerator({ studio, onDirtyChange, containerRef }: I
             </CardHeader>
             <CardContent>
                 <form
+                    noValidate
                     onSubmit={(event) => {
                         event.preventDefault();
                         suggest();

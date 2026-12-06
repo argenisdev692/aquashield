@@ -1,22 +1,27 @@
 /**
- * FormErrorSummary — lists every form error, announced once, with a link that
- * focuses the offending control.
+ * FormErrorSummary — lists the fields that need attention, announced once, with
+ * a link that focuses each offending control.
  *
- * Inline errors already sit under each field; the summary exists for the case a
- * screen-reader user never reaches them: a long form, a server 422, or a
- * keyboard user who submitted with Enter from the last field. `role="alert"`
- * announces the block, and each item focuses its control by `name`.
+ * A message is printed ONCE. When a field already shows its own inline error
+ * (`aria-invalid` control with the same `name`) the summary lists only its
+ * label, so the same sentence is never on screen twice. A key with no inline
+ * home — a server error such as `starts_at` or `message`, or a field inside an
+ * unmounted tab — keeps its message here, because the summary is then the only
+ * place the user can read it. Whenever the DOM cannot prove a field shows its
+ * message, the summary prints it: the fallback is repetition, never silence.
  *
- * A message alone ("Enter a valid email address") does not say which field it
- * belongs to. Each entry therefore prefixes the humanised field label.
+ * The summary also exists for the user who never reaches the inline errors: a
+ * long form, a server 422, a keyboard user who submitted with Enter from the
+ * last field, or an error inside a hidden tab (`onFieldFocus` switches to it).
+ * `role="alert"` announces the block, and each item focuses its control by
+ * `name`.
  *
- * The block focuses ITSELF when errors appear. That has to happen in an effect,
- * not in the submit handler: the handler runs before React commits the fields'
- * `aria-invalid`, so a `[aria-invalid="true"]` query there matches nothing on
- * the first failure. Focusing the container is also the safer target — it
- * exists in the same commit as the messages, and it announces the whole list.
+ * The block focuses ITSELF, in an effect, once per submit: either right away
+ * (client errors) or when the server's 422 arrives afterwards. The handler runs
+ * before React commits the fields' `aria-invalid`, so focusing from the submit
+ * handler finds nothing. A blur validation never steals focus.
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { focusFieldByName } from '@/lib/forms';
 
 interface FormErrorSummaryProps {
@@ -40,6 +45,19 @@ const humanize = (field: string): string =>
         .replace(/([a-z\d])([A-Z])/g, '$1 $2')
         .replace(/^\w/, (character) => character.toUpperCase());
 
+/** True when a mounted control named `field` is already flagged invalid inline. */
+const showsInlineError = (root: ParentNode, field: string): boolean => {
+    const escaped = CSS.escape(field);
+
+    return (
+        root.querySelector(
+            `[name="${escaped}"][aria-invalid="true"], [data-field="${escaped}"][aria-invalid="true"]`,
+        ) !== null
+    );
+};
+
+const TEXT_CONTROL = 'input, textarea, select, [contenteditable="true"]';
+
 export default function FormErrorSummary({
     errors,
     labels,
@@ -49,16 +67,51 @@ export default function FormErrorSummary({
     const keys = Object.keys(errors);
     const containerRef = useRef<HTMLDivElement>(null);
     const lastSubmitAttempt = useRef(0);
+    const awaitingServer = useRef(false);
+    const [standalone, setStandalone] = useState<readonly string[]>([]);
+
+    /*
+     * Synchronising with the DOM, not deriving state from props: only the
+     * committed fields know whether they show their own message. A layout
+     * effect runs after every field's `aria-invalid` is committed and before
+     * paint, so the first frame is already right. `errors` is a new object on
+     * every parent render, so it re-checks whenever the form re-renders (a tab
+     * opening mounts fields and re-renders the form); the equality guard makes
+     * the second pass a no-op, so it cannot loop.
+     */
+    useLayoutEffect(() => {
+        // Inside a form, only that form's fields count; a page with two forms
+        // must not let one hide the other's message.
+        const root = containerRef.current?.closest('form') ?? document;
+        const next = Object.keys(errors).filter((field) => !showsInlineError(root, field));
+
+        setStandalone((current) =>
+            current.length === next.length && current.every((field, index) => field === next[index])
+                ? current
+                : next,
+        );
+    }, [errors]);
 
     useEffect(() => {
-        if (submitAttempts <= lastSubmitAttempt.current) {
+        if (submitAttempts > lastSubmitAttempt.current) {
+            lastSubmitAttempt.current = submitAttempts;
+            // Client errors focus now; otherwise the server's 422 may still arrive.
+            awaitingServer.current = keys.length === 0;
+
+            if (keys.length > 0) {
+                containerRef.current?.focus();
+            }
+
             return;
         }
 
-        lastSubmitAttempt.current = submitAttempts;
+        if (awaitingServer.current && keys.length > 0) {
+            awaitingServer.current = false;
 
-        if (keys.length > 0) {
-            containerRef.current?.focus();
+            // Do not pull the user out of a field they are already correcting.
+            if (!document.activeElement?.matches(TEXT_CONTROL)) {
+                containerRef.current?.focus();
+            }
         }
     }, [submitAttempts, keys.length]);
 
@@ -86,9 +139,10 @@ export default function FormErrorSummary({
                             className="text-left underline underline-offset-2 transition-colors duration-150 hover:text-aq-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none"
                         >
                             <span className="font-medium">
-                                {labels?.[field] ?? humanize(field)}:
-                            </span>{' '}
-                            {errors[field]}
+                                {labels?.[field] ?? humanize(field)}
+                                {standalone.includes(field) ? ':' : ''}
+                            </span>
+                            {standalone.includes(field) ? <> {errors[field]}</> : null}
                         </button>
                     </li>
                 ))}

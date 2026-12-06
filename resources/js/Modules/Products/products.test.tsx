@@ -307,8 +307,14 @@ describe('product form pages', () => {
 
         expect(formPost).not.toHaveBeenCalled();
         expect(document.activeElement?.getAttribute('role')).toBe('alert');
-        expect(document.activeElement?.textContent).toContain('Enter the product name');
-        expect(document.activeElement?.textContent).toContain('Choose a category');
+        // The summary names the fields; each sentence appears once, inline.
+        expect(document.activeElement?.textContent).toContain('Product name');
+        expect(document.activeElement?.textContent).toContain('Category');
+        expect(screen.getAllByText('Enter the product name')).toHaveLength(1);
+        // "Choose a category" is also the select's placeholder, so count the
+        // sentence in the summary rather than in the whole document.
+        expect(document.activeElement?.textContent).not.toContain('Enter the product name');
+        expect(document.activeElement?.textContent).not.toContain('Choose a category');
     });
 
     it('keeps the draft, explains a server failure and focuses it', () => {
@@ -341,6 +347,7 @@ describe('product form pages', () => {
         );
 
         expect(document.activeElement?.getAttribute('role')).toBe('alert');
-        expect(document.activeElement?.textContent).toContain('This category is not available.');
+        expect(document.activeElement?.textContent).toContain('Category');
+        expect(screen.getAllByText('This category is not available.')).toHaveLength(1);
     });
 });

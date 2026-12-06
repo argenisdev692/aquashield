@@ -20,7 +20,7 @@ import type {
     EventInput,
 } from '@fullcalendar/react';
 import type { CalendarEvent } from '@/Modules/LeadAppointment/hooks/useCalendarEvents';
-import { toIsoDate } from '@/lib/date';
+import { isPastDate, toIsoDate } from '@/lib/date';
 import { toCalendarEvent } from './calendarEvents';
 
 import '@fullcalendar/react/skeleton.css';
@@ -35,8 +35,10 @@ interface BoardCalendarProps {
     isFetching?: boolean;
     /** Appointment id — the calendar is a projection of the board. */
     onSelect?: (id: string) => void;
-    /** A day click when the viewer may schedule a visit. */
+    /** A day click when the viewer may schedule a visit. Never called for a past day. */
     onDateClick?: (date: string) => void;
+    /** Zone that decides which day is "today" (the office's default region). */
+    timeZone?: string;
     /** Reports the visible grid range as inclusive ISO dates. */
     onRangeChange?: (from: string, to: string) => void;
 }
@@ -47,6 +49,7 @@ export default function BoardCalendar({
     isFetching = false,
     onSelect,
     onDateClick,
+    timeZone,
     onRangeChange,
 }: BoardCalendarProps) {
     /*
@@ -63,7 +66,12 @@ export default function BoardCalendar({
     };
 
     const handleDateClick = (info: DateClickInfo): void => {
-        onDateClick?.(toIsoDate(info.date));
+        const date = toIsoDate(info.date);
+
+        // Past days stay visible for their history but cannot be booked.
+        if (!isPastDate(date, timeZone)) {
+            onDateClick?.(date);
+        }
     };
 
     const handleDatesSet = (info: DatesSetInfo): void => {
@@ -84,7 +92,13 @@ export default function BoardCalendar({
         events: calendarEvents,
         datesSet: handleDatesSet,
         eventClick: handleEventClick,
-        ...(onDateClick === undefined ? {} : { dateClick: handleDateClick }),
+        ...(onDateClick === undefined
+            ? {}
+            : {
+                  dateClick: handleDateClick,
+                  dayCellClass: (info) =>
+                      isPastDate(toIsoDate(info.date), timeZone) ? 'aq-calendar-day-past' : '',
+              }),
     };
 
     return (

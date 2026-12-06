@@ -457,6 +457,7 @@ export default function LeadsShow({
                         />
 
                         <form
+                            noValidate
                             onSubmit={(event) => {
                                 event.preventDefault();
                                 activityForm.submit(() => {

@@ -10,6 +10,7 @@ use Modules\LeadAppointment\Domain\Enums\InspectionStatus;
 use Modules\LeadAppointment\Domain\Enums\Region;
 use Modules\LeadAppointment\Http\Requests\Concerns\NormalizesLegacyLeadInput;
 use Modules\LeadAppointment\Http\Requests\Concerns\NormalizesPersonName;
+use Modules\LeadAppointment\Http\Rules\NotInThePast;
 use Shared\Application\Rules\PersonName;
 use Shared\Domain\Enums\Permission;
 
@@ -33,6 +34,9 @@ final class StoreLeadRequest extends FormRequest
      */
     public function rules(): array
     {
+        $region = $this->input('region');
+        $region = is_string($region) ? $region : null;
+
         return [
             'first_name' => ['required', 'string', new PersonName],
             'last_name' => ['required', 'string', new PersonName],
@@ -49,8 +53,8 @@ final class StoreLeadRequest extends FormRequest
             'insurance_property' => ['sometimes', 'boolean'],
             'message' => ['nullable', 'string', 'max:5000'],
             'intent_to_claim' => ['nullable', 'boolean'],
-            'follow_up_date' => ['nullable', 'date_format:Y-m-d'],
-            'inspection_date' => ['nullable', 'date_format:Y-m-d'],
+            'follow_up_date' => ['nullable', 'date_format:Y-m-d', NotInThePast::forRegion($region)],
+            'inspection_date' => ['nullable', 'date_format:Y-m-d', NotInThePast::forRegion($region)],
             'inspection_time' => ['nullable', 'date_format:H:i'],
             'inspection_status' => ['nullable', Rule::enum(InspectionStatus::class)],
             'additional_note' => ['nullable', 'string', 'max:5000'],

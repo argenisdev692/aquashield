@@ -177,15 +177,62 @@ export function todayLocalIso(): string {
  * explicit instead of relying on a locale that formats with slashes.
  */
 export function todayIso(timeZone?: string): string {
+    return wallClockNow(timeZone).date;
+}
+
+/**
+ * The current calendar date (`YYYY-MM-DD`) and minute (`HH:mm`) in a zone.
+ *
+ * `hourCycle: 'h23'` keeps midnight as `00`: with `hour12: false` some engines
+ * print `24`, which would sort after every real time of day.
+ */
+export function wallClockNow(
+    timeZone?: string,
+    now: Date = new Date(),
+): { date: string; time: string } {
     const parts = new Intl.DateTimeFormat('en-US', {
         timeZone,
         year: 'numeric',
         month: '2-digit',
         day: '2-digit',
-    }).formatToParts(new Date());
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+    }).formatToParts(now);
 
     const value = (type: Intl.DateTimeFormatPartTypes): string =>
         parts.find((part) => part.type === type)?.value ?? '';
 
-    return `${value('year')}-${value('month')}-${value('day')}`;
+    return {
+        date: `${value('year')}-${value('month')}-${value('day')}`,
+        time: `${value('hour')}:${value('minute')}`,
+    };
+}
+
+/** True when the ISO date is before today in the given zone. */
+export function isPastDate(date: string, timeZone?: string): boolean {
+    return date < todayIso(timeZone);
+}
+
+/** One sentence for every "not in the past" rule, so the forms and the server agree. */
+export const PAST_DATE_MESSAGE = 'Choose today or a later date';
+
+/**
+ * True when `date` is a past day the user has just CHOSEN: a record that already
+ * holds a past date may be saved again unchanged, so `unchanged` (the value the
+ * form started with) is never reported. An empty value is not a choice.
+ */
+export function isNewPastDate(date: string, timeZone?: string, unchanged?: string): boolean {
+    return date !== '' && date !== unchanged && isPastDate(date, timeZone);
+}
+
+/**
+ * True when a wall-clock start (`YYYY-MM-DD` + `HH:mm`) is not after the
+ * current minute in the zone. The server compares the exact instant, so a start
+ * inside the current minute is already behind it.
+ */
+export function isPastWallClock(date: string, time: string, timeZone?: string): boolean {
+    const now = wallClockNow(timeZone);
+
+    return date < now.date || (date === now.date && time <= now.time);
 }

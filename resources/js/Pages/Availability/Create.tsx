@@ -12,6 +12,7 @@ import FormActions from '@/Components/Forms/FormActions';
 import FormErrorSummary from '@/Components/Forms/FormErrorSummary';
 import UnsavedChangesDialog from '@/Components/Forms/UnsavedChangesDialog';
 import AppLayout from '@/Layouts/AppLayout';
+import { todayIso } from '@/lib/date';
 import { useUnsavedChangesWarning, useZodForm } from '@/lib/forms';
 import { useNavigationGuard } from '@/lib/leave-guard';
 import {
@@ -41,7 +42,7 @@ export default function AvailabilityCreate({ defaults, timezone }: AvailabilityC
 
     const { form, errors, submit, submitAttempts, touch } = useZodForm({
         initial,
-        schema: availabilityExceptionSchema,
+        schema: availabilityExceptionSchema({ timezone }),
     });
     const invalidateCalendar = useAvailabilityCalendarInvalidator();
     const navigationGuard = useNavigationGuard(form.isDirty);
@@ -78,6 +79,7 @@ export default function AvailabilityCreate({ defaults, timezone }: AvailabilityC
                 <FormErrorSummary errors={errors} submitAttempts={submitAttempts} />
 
                 <form
+                    noValidate
                     onSubmit={(event) => {
                         event.preventDefault();
                         submit(() => {
@@ -102,6 +104,7 @@ export default function AvailabilityCreate({ defaults, timezone }: AvailabilityC
                         onChange={(values) => form.setData(values)}
                         onBlur={(key) => touch(key)}
                         disabled={form.processing}
+                        minDate={todayIso(timezone)}
                     />
 
                     <FormActions

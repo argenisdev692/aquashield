@@ -84,6 +84,9 @@ export default function SocialMediaEdit({
     const form = useZodForm({ initial, schema: editContentSchema });
     const navigationGuard = useNavigationGuard(form.form.isDirty);
     useUnsavedChangesWarning(form.form.isDirty);
+    // Fixed at mount, like the Posts form: the picker greys out days already gone,
+    // and the Zod schema (then the server) still rejects a past start.
+    const [minimumSchedule] = useState(() => toDateTimeLocal(new Date().toISOString()));
     const [dialog, setDialog] = useState<DialogAction>(null);
     const [pending, setPending] = useState(false);
     const [dialogError, setDialogError] = useState<string | null>(null);
@@ -316,6 +319,7 @@ export default function SocialMediaEdit({
                         </CardHeader>
                         <CardContent>
                             <form
+                                noValidate
                                 onSubmit={(event) => {
                                     event.preventDefault();
                                     save();
@@ -664,6 +668,7 @@ export default function SocialMediaEdit({
                                             onBlur={() => form.touch('scheduled_at')}
                                             error={form.errors.scheduled_at}
                                             hint="Local time. Converted to UTC when saved."
+                                            min={minimumSchedule}
                                             disabled={!canUpdate}
                                             required={form.form.data.status === 'scheduled'}
                                         />

@@ -160,6 +160,7 @@ export default function CampaignScheduleCard({
             <CardContent className="flex flex-col gap-3">
                 {canSchedule ? (
                     <form
+                        noValidate
                         onSubmit={(event) => {
                             event.preventDefault();
                             submit();

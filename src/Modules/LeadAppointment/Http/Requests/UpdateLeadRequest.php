@@ -6,10 +6,12 @@ namespace Modules\LeadAppointment\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Modules\LeadAppointment\Application\Ports\LeadReader;
 use Modules\LeadAppointment\Domain\Enums\InspectionStatus;
 use Modules\LeadAppointment\Domain\Enums\Region;
 use Modules\LeadAppointment\Http\Requests\Concerns\NormalizesLegacyLeadInput;
 use Modules\LeadAppointment\Http\Requests\Concerns\NormalizesPersonName;
+use Modules\LeadAppointment\Http\Rules\NotInThePast;
 use Shared\Application\Rules\PersonName;
 use Shared\Domain\Enums\Permission;
 
@@ -34,8 +36,15 @@ final class UpdateLeadRequest extends FormRequest
     /**
      * @return array<string, array<int, mixed>>
      */
-    public function rules(): array
+    public function rules(LeadReader $leads): array
     {
+        // A date the lead already holds is not a new decision: an old lead can
+        // still be saved. Only a changed date has to be today or later.
+        $uuid = $this->route('uuid');
+        $current = is_string($uuid) ? $leads->find($uuid) : null;
+        $input = $this->input('region');
+        $region = is_string($input) ? $input : $current?->region;
+
         return [
             'first_name' => ['required', 'string', new PersonName],
             'last_name' => ['required', 'string', new PersonName],
@@ -52,8 +61,8 @@ final class UpdateLeadRequest extends FormRequest
             'insurance_property' => ['sometimes', 'boolean'],
             'message' => ['nullable', 'string', 'max:5000'],
             'intent_to_claim' => ['nullable', 'boolean'],
-            'follow_up_date' => ['nullable', 'date_format:Y-m-d'],
-            'inspection_date' => ['nullable', 'date_format:Y-m-d'],
+            'follow_up_date' => ['nullable', 'date_format:Y-m-d', NotInThePast::forRegion($region, $current?->followUpDate)],
+            'inspection_date' => ['nullable', 'date_format:Y-m-d', NotInThePast::forRegion($region, $current?->inspectionDate)],
             'inspection_time' => ['nullable', 'date_format:H:i'],
             'inspection_status' => ['nullable', Rule::enum(InspectionStatus::class)],
             'additional_note' => ['nullable', 'string', 'max:5000'],

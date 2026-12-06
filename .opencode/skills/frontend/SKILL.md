@@ -484,8 +484,14 @@ const { form, errors, submit, touch, clearError } = useZodForm({
   `AvatarCropperField`, `AddressAutocompleteField`, `SignatureField`) rather than a bare shadcn
   input: it wires
   `label for`, `aria-describedby`, `aria-invalid` and a `role="alert"` error.
-- `FormErrorSummary` goes at the top. `submit(action)` validates, focuses the first
-  `[aria-invalid="true"]` control, and only then runs the Inertia call.
+- `FormErrorSummary` goes at the top. It prints a message **once**: a field that shows its own
+  inline error is listed by label only, an error with no inline field (`starts_at`, `message`)
+  keeps its text there, and it focuses itself after a submit or a late server 422. A form that
+  uses it is `noValidate`, so the browser never adds a second message or skips Zod.
+  `submit(action)` validates; the summary (or `useFocusFirstInvalid`) moves focus.
+- A date a user cannot book in the past is rejected by the **Zod schema** (zone-aware, via
+  `isPastDate` / `isPastWallClock` in `lib/date.ts`), not by the native `min` alone — the server
+  guard stays authoritative.
 - Modal/sheet forms use `FormDialog` / `FormSheet` from `Components/Forms`; they own the native
   `<form>`, submit/cancel row and dirty-close guard. Pass the `useZodForm` `form`, `errors` and
   `onSubmit`; do not hand-wire a `Dialog` around a form.

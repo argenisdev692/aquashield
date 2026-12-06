@@ -161,7 +161,7 @@ export default function AppointmentFormFields({
                         value={values.date === '' ? null : values.date}
                         onChange={(value) => update({ date: value ?? '' })}
                         onBlur={() => onBlur('date')}
-                        error={errors.date ?? errors.starts_at}
+                        error={errors.date}
                         required
                         min={minDate}
                         disabled={disabled}
@@ -171,6 +171,7 @@ export default function AppointmentFormFields({
                         date={values.date}
                         region={resolvedRegion}
                         onPickDate={(date) => update({ date })}
+                        timeZone={effectiveTimezone}
                     />
                 </div>
 
@@ -180,7 +181,7 @@ export default function AppointmentFormFields({
                     value={values.time}
                     onChange={(value) => update({ time: value })}
                     onBlur={() => onBlur('time')}
-                    error={errors.time ?? errors.starts_at}
+                    error={errors.time}
                     hint={
                         effectiveTimezone === undefined
                             ? 'Read in the appointment region timezone.'

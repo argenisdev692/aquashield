@@ -291,8 +291,15 @@ const onSubmit = (event: React.FormEvent) => {
 };
 ```
 
-`FormErrorSummary` renders every key and focuses the matching `name`; inline
-errors remain next to the field.
+`FormErrorSummary` lists every key and focuses the matching `name`. A message
+is printed once: a field that shows its own inline error (a control with that
+`name` and `aria-invalid="true"`) is listed by label only; an error no field can
+show (a server `starts_at`, `message`) keeps its text in the summary. If the DOM
+cannot prove the inline message exists, the summary prints it — repeating is the
+safe failure, hiding is not.
+
+A form that uses the summary is `noValidate`: a native bubble would block the
+submit before Zod runs and show a second, browser-language message.
 
 ## Accessibility
 
