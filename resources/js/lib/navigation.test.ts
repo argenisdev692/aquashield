@@ -139,3 +139,26 @@ describe('the rail', () => {
         expect(hrefs.some((href) => href.startsWith('#'))).toBe(false);
     });
 });
+
+describe('portfolio destinations', () => {
+    const portfolioPaths = ['/project-types', '/portfolios'];
+    const portfolioItems = (permissions: string[]) =>
+        visiblePrimaryNav(permissions).filter((item) => portfolioPaths.includes(item.href));
+
+    it('shows each link only with its own VIEW_ANY permission', () => {
+        expect(portfolioItems(['VIEW_ANY_PORTFOLIO']).map((item) => item.href)).toEqual([
+            '/portfolios',
+        ]);
+        expect(portfolioItems(['VIEW_ANY_PROJECT_TYPE']).map((item) => item.href)).toEqual([
+            '/project-types',
+        ]);
+        expect(portfolioItems(['VIEW_PORTFOLIO', 'CREATE_PROJECT_TYPE'])).toEqual([]);
+    });
+
+    it('lists both under Products & services, project types first', () => {
+        const groups = groupedPrimaryNav(['VIEW_ANY_PORTFOLIO', 'VIEW_ANY_PROJECT_TYPE']);
+        const pricing = groups.find((group) => group.label === 'Products & services');
+
+        expect(pricing?.items.map((item) => item.href)).toEqual(['/project-types', '/portfolios']);
+    });
+});

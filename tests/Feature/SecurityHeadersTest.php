@@ -158,6 +158,22 @@ it('allows private r2 media to be played from the app', function () {
         ->toContain('https://account.r2.cloudflarestorage.com');
 });
 
+it('lets the browser preview a chosen file without opening a remote image source', function () {
+    $csp = (string) $this->get('/')->headers->get('Content-Security-Policy');
+
+    preg_match('/img-src ([^;]+)/', $csp, $matches);
+    $sources = preg_split('/\s+/', trim($matches[1] ?? '')) ?: [];
+
+    // `blob:` is the preview of an upload (`URL.createObjectURL`); `data:` the icons.
+    expect($sources)
+        ->toContain('blob:')
+        ->toContain('data:')
+        ->toContain('https://cdn.aquashield.test')
+        ->not->toContain('https:')
+        ->not->toContain('http:')
+        ->not->toContain('*');
+});
+
 it('omits r2 origins when the r2 disk has no public url or endpoint', function () {
     config([
         'filesystems.disks.r2.url' => null,

@@ -154,8 +154,14 @@ redeclare it in a page.
 - `FormSection` groups a long form into a named, responsive grid. Fields that
   need the full width opt in with `className="sm:col-span-2"`.
 - `SortableList` reorders a **client-owned draft** (line items, pipeline stages,
-  saved views): native drag, ArrowUp/ArrowDown/Home/End on the grip, and
-  explicit up/down buttons for touch. Never use it on a paginated server list.
+  saved views, a photo gallery) on `@dnd-kit/react`: mouse and pen drag at
+  once, touch drags after a 250 ms press so the page still scrolls, and the
+  keyboard picks up with Space/Enter, moves with the arrows and drops with
+  Space/Enter (Escape cancels), with the library's own screen-reader
+  announcements. The explicit up/down (earlier/later in a grid) buttons stay as
+  the non-drag alternative. `layout="grid"` lays rows out as cards, `handle={false}`
+  makes the content the drag handle, `renderActions` adds per-row controls.
+  Never use it on a paginated server list.
 - `OtpField` is the segmented six-digit input used by the email-code and
   authenticator sign-in flows. Paste, Backspace and arrow keys are handled.
 - `AvatarCropperField` validates type/size, crops to a square JPEG at
@@ -270,8 +276,10 @@ hand-wiring a `Dialog` around a form.
   country. Validation names the country and its example ("Too many digits for
   Portugal. Example: 912 345 678.") instead of a generic message.
 - Dropzones create one object URL per file identity and revoke it on
-  replace/remove/unmount (`useFilePreviews`). `ImagesDropzone` reorders with
-  native drag **and** ArrowLeft/ArrowRight buttons for touch and keyboard.
+  replace/remove/unmount (`useFilePreviews`). `ImagesDropzone` shows its
+  previews in a `SortableList`, so drag, keyboard and the earlier/later buttons
+  work as in the gallery editor. Those previews are `blob:` URLs: the CSP
+  `img-src` in `config/security.php` must keep `blob:` or they render broken.
 - `AppButton` and `FormActions` are inside a native `<form>`; the submit button
   does not need an `onSubmit` prop.
 
@@ -344,7 +352,8 @@ primitive is committed at `Components/ui/calendar.tsx`, so its class map and
 token mapping are editable like every other shadcn primitive. The other new
 fields add no runtime library: `FilterSelectField` composes the existing
 Popover + Command, `TagsField` is a controlled input, `CurrencyField` uses
-`Intl.NumberFormat`, and `SortableList` uses native drag plus buttons.
+`Intl.NumberFormat`. `SortableList` is the one field that adds a runtime
+library, `@dnd-kit/react`: native HTML5 drag has no touch and no keyboard path.
 
 ## UI primitives vs the reference
 

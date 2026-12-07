@@ -497,7 +497,8 @@ const { form, errors, submit, touch, clearError } = useZodForm({
   `onSubmit`; do not hand-wire a `Dialog` around a form.
 - Never hand-roll `safeParse` in a submit handler, and never rely on browser bubbles.
 - Uploads: `FileDropzone`, `ImageDropzone`, `ImagesDropzone`. They revoke object URLs and the
-  gallery reorders with native drag **and** keyboard buttons.
+  gallery reorders through `SortableList` (`@dnd-kit/react`: pointer, touch and keyboard drag) **and** earlier/later
+  buttons. Previews are `blob:` URLs, so `img-src` keeps `blob:` (`config/security.php`).
 - `AppButton` is the submit control: hover sheen + 1px lift, `prefers-reduced-motion` safe.
 
 ## 12. FullCalendar 7 — React connector

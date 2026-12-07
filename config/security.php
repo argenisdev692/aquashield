@@ -32,7 +32,11 @@ return [
             'connect_src' => [],
             // PrimeVue/Volt draw their icon set as inline `data:image/svg+xml`
             // URIs. Without `data:` every icon in the app is blocked by CSP.
-            'img_src' => ['data:'],
+            // `blob:` is the preview of a file the user just chose
+            // (`URL.createObjectURL` in `useFilePreviews`: portfolio, post and
+            // avatar uploads). Only a script of this origin can mint one and it
+            // never names a remote host, so it opens no external image source.
+            'img_src' => ['data:', 'blob:'],
             'font_src' => [],
         ],
     ],

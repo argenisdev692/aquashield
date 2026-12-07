@@ -109,8 +109,8 @@ rule, replaceable persistence or second deployable.
   the objects of a portfolio deleted for good.
 - The Inertia pages (`resources/js/Pages/ProjectTypes/*`, `Pages/Portfolios/*`, `Modules/Portfolios/`) are built
   and covered by Vitest and `a11yViolations()`, but they have not been walked in a browser or under the
-  production CSP. The gallery reorder is native drag plus arrow keys and earlier/later buttons, so touch uses
-  the buttons. Every gallery change is written as it is made: reorders coalesce (the latest arrangement wins),
+  production CSP. The gallery reorder is `@dnd-kit/react` (mouse, a 250 ms press on touch, Space and arrow keys) plus earlier/later buttons as the non-drag
+  path. Chosen files preview as `blob:` URLs, which the CSP `img-src` allows (`config/security.php`). Every gallery change is written as it is made: reorders coalesce (the latest arrangement wins),
   uploads start when the files are chosen.
 - `coverImage` is eager loaded without a column list: a column list and the one-of-many sub-select collide.
   The rows are small (a key and a position).
