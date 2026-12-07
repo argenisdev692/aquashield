@@ -28,6 +28,7 @@ it('lets ADMIN manage the catalogues and the inspector only read them on a fresh
             ->and($inspector->hasPermissionTo("DELETE_{$module}"))->toBeFalse();
     }
 
+    // Administration only: the inspector does not read the price groups or mailboxes.
     foreach (['CATEGORY_PRODUCT', 'EMAIL_DATA'] as $module) {
         expect($admin->hasPermissionTo("BULK_DELETE_{$module}"))->toBeTrue()
             ->and($inspector->hasPermissionTo("VIEW_ANY_{$module}"))->toBeFalse();

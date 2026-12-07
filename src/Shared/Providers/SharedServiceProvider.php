@@ -12,6 +12,7 @@ use Illuminate\Support\ServiceProvider;
 use Shared\Domain\Ports\AuditPort;
 use Shared\Domain\Ports\CompanyBrandingPort;
 use Shared\Domain\Ports\ExportPort;
+use Shared\Domain\Ports\ImageOptimizerPort;
 use Shared\Domain\Ports\SpeechSynthesizerPort;
 use Shared\Domain\Ports\StoragePort;
 use Shared\Domain\Ports\TransactionPort;
@@ -25,6 +26,7 @@ use Shared\Infrastructure\Console\Commands\PingRedisCommand;
 use Shared\Infrastructure\Console\Commands\SyncR2CorsCommand;
 use Shared\Infrastructure\Database\DatabaseTransactionAdapter;
 use Shared\Infrastructure\Export\SimpleExcelExportAdapter;
+use Shared\Infrastructure\Image\InterventionWebpOptimizer;
 use Shared\Infrastructure\Mail\MailInterface;
 use Shared\Infrastructure\Mail\ResendMailAdapter;
 use Shared\Infrastructure\OpenApi\SpatieDataToSchema;
@@ -47,6 +49,7 @@ final class SharedServiceProvider extends ServiceProvider
     {
         $this->app->bind(AuditPort::class, SpatieActivityLogAdapter::class);
         $this->app->bind(StoragePort::class, R2StorageAdapter::class);
+        $this->app->bind(ImageOptimizerPort::class, InterventionWebpOptimizer::class);
         $this->app->bind(CompanyBrandingPort::class, CompanyProfileAdapter::class);
         // CSV/Excel handled here; PDF delegated to DomPdfExportAdapter (auto-resolved).
         $this->app->bind(ExportPort::class, SimpleExcelExportAdapter::class);

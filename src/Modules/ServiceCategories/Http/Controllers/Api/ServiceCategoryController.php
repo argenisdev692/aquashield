@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Modules\ServiceCategories\Actions\DeleteServiceCategoriesAction;
 use Modules\ServiceCategories\Data\ServiceCategoryCollectionData;
 use Modules\ServiceCategories\Data\ServiceCategoryDetailData;
 use Modules\ServiceCategories\Data\ServiceCategoryFilterData;
@@ -96,9 +97,10 @@ final readonly class ServiceCategoryController
     #[PathParameter('uuid', description: 'Service category UUID.', type: 'string', format: 'uuid')]
     #[OpenApiResponse(403, 'Forbidden', type: 'array{message: string}')]
     #[OpenApiResponse(404, 'Not found', type: 'array{message: string}')]
-    public function destroy(string $uuid): Response
+    #[OpenApiResponse(422, 'The category still has project types', type: 'array{message: string, errors: array<string, list<string>>}')]
+    public function destroy(DeleteServiceCategoriesAction $delete, string $uuid): Response
     {
-        if (ServiceCategory::query()->deleteEach([$uuid]) === 0) {
+        if ($delete->execute([$uuid]) === 0) {
             abort(404);
         }
 
@@ -118,10 +120,10 @@ final readonly class ServiceCategoryController
     }
 
     #[OpenApiResponse(403, 'Forbidden', type: 'array{message: string}')]
-    #[OpenApiResponse(422, 'Validation error', type: 'array{message: string, errors: array<string, list<string>>}')]
-    public function bulkDelete(BulkDeleteServiceCategoriesRequest $request): JsonResponse
+    #[OpenApiResponse(422, 'Validation error, or a category still has project types', type: 'array{message: string, errors: array<string, list<string>>}')]
+    public function bulkDelete(BulkDeleteServiceCategoriesRequest $request, DeleteServiceCategoriesAction $delete): JsonResponse
     {
-        $affected = ServiceCategory::query()->deleteEach(BulkUuidsData::from($request->validated())->uuids);
+        $affected = $delete->execute(BulkUuidsData::from($request->validated())->uuids);
 
         return response()->json(new CatalogBulkResultData($affected));
     }

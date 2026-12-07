@@ -49,8 +49,10 @@ re-index rule live in `.opencode/rules/rules.md`. Read-only audits do not run th
 
 ## 4. Codebase exploration — mandatory
 
-`codebase-memory-mcp` is the primary structural navigation tool. This repo's graph project is
-`C-Users-Lenovo-Herd-aquashield`; other indexed checkouts are not this tree.
+`codebase-memory-mcp` is the primary structural navigation tool. This working tree's graph project is
+the one whose `root_path` in `list_projects` equals the working directory:
+`C-Users-Lenovo-Herd-aquashield-react` for `C:/Users/Lenovo/Herd/aquashield-react`. Other indexed
+checkouts (`C-Users-Lenovo-Herd-aquashield`, `-vue`, `-react-2`) are not this tree.
 
 - Before opening source: `index_status` → `get_architecture` → `search_graph` for the named symbols.
 - Retrieve by symbol: `search_graph` → `trace_path` → `get_code_snippet`.
@@ -63,11 +65,14 @@ research, the audit contract and the closing gate are there and may not be loade
 
 ## 5. Current state (read before assuming a module exists)
 
-`src/Modules/` holds eleven modules — `AccessControl`, `ActivityLog`, `Blog`, `CompanyData`,
-`ContactSupport` and `Users` (FLAT), plus `Backups`, `Campaigns`, `LeadAppointment`, `Post` and
-`SocialMedia` (PROGRESSIVE) — each with its own
-`ARCHITECTURE.md` and tests;
-`tests/Architecture/` runs against them (all suites green on 2026-12-02). The frontend layers are also
+`src/Modules/` holds 23 modules (checked 2026-12-07). `Backups`, `Campaigns`, `LeadAppointment`,
+`Post` and `SocialMedia` are PROGRESSIVE; every other one is FLAT — `AccessControl`, `ActivityLog`,
+`AllianceCompanies`, `Blog`, `CauseOfLosses`, `ClaimStatuses`, `CompanyData`, `ContactSupport`,
+`EmailData`, `InsuranceCompanies`, `MortgageCompanies`, `Portfolios`, `Products`, `PublicCompanies`,
+`ServiceCategories`, `TypeDamages`, `Users` and `Zones`. `ls src/Modules` and the `mode:` line of each
+`ARCHITECTURE.md` are the authority, not this count. Each module has its own `ARCHITECTURE.md` and
+tests; `tests/Architecture/` runs against them — run it, a date in a document is not a result. The
+frontend layers are also
 present: `resources/js/Components/ui`
 (shadcn primitives on Base UI), `resources/js/Components/DataTable` (the server-first table kit) and
 `resources/js/Components/Forms` (the Zod form kit, buttons and dropzones) exist,

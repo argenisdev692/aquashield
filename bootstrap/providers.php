@@ -20,6 +20,7 @@ use Modules\EmailData\Providers\EmailDataServiceProvider;
 use Modules\InsuranceCompanies\Providers\InsuranceCompaniesServiceProvider;
 use Modules\LeadAppointment\Providers\LeadAppointmentServiceProvider;
 use Modules\MortgageCompanies\Providers\MortgageCompaniesServiceProvider;
+use Modules\Portfolios\Providers\PortfoliosServiceProvider;
 use Modules\Post\Providers\PostServiceProvider;
 use Modules\Products\Providers\ProductsServiceProvider;
 use Modules\PublicCompanies\Providers\PublicCompaniesServiceProvider;
@@ -59,4 +60,5 @@ return [
     AllianceCompaniesServiceProvider::class,
     MortgageCompaniesServiceProvider::class,
     ProductsServiceProvider::class,
+    PortfoliosServiceProvider::class,
 ];

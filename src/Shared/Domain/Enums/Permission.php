@@ -248,6 +248,24 @@ enum Permission: string
     case BulkDeleteCategoryProduct = 'BULK_DELETE_CATEGORY_PRODUCT';
     case BulkRestoreCategoryProduct = 'BULK_RESTORE_CATEGORY_PRODUCT';
 
+    case ViewAnyProjectType = 'VIEW_ANY_PROJECT_TYPE';
+    case ViewProjectType = 'VIEW_PROJECT_TYPE';
+    case CreateProjectType = 'CREATE_PROJECT_TYPE';
+    case UpdateProjectType = 'UPDATE_PROJECT_TYPE';
+    case DeleteProjectType = 'DELETE_PROJECT_TYPE';
+    case RestoreProjectType = 'RESTORE_PROJECT_TYPE';
+    case BulkDeleteProjectType = 'BULK_DELETE_PROJECT_TYPE';
+    case BulkRestoreProjectType = 'BULK_RESTORE_PROJECT_TYPE';
+
+    case ViewAnyPortfolio = 'VIEW_ANY_PORTFOLIO';
+    case ViewPortfolio = 'VIEW_PORTFOLIO';
+    case CreatePortfolio = 'CREATE_PORTFOLIO';
+    case UpdatePortfolio = 'UPDATE_PORTFOLIO';
+    case DeletePortfolio = 'DELETE_PORTFOLIO';
+    case RestorePortfolio = 'RESTORE_PORTFOLIO';
+    case BulkDeletePortfolio = 'BULK_DELETE_PORTFOLIO';
+    case BulkRestorePortfolio = 'BULK_RESTORE_PORTFOLIO';
+
     /**
      * @return list<string>
      */

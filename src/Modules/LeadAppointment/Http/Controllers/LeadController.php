@@ -25,6 +25,7 @@ use Modules\LeadAppointment\Domain\Enums\LeadStatus;
 use Modules\LeadAppointment\Domain\Enums\Region;
 use Modules\LeadAppointment\Domain\Exceptions\InvalidStatusTransitionException;
 use Modules\LeadAppointment\Domain\Exceptions\LeadRestoreConflictException;
+use Modules\LeadAppointment\Domain\Exceptions\PastDateException;
 use Modules\LeadAppointment\Http\Requests\LogLeadActivityRequest;
 use Modules\LeadAppointment\Http\Requests\MergeLeadRequest;
 use Modules\LeadAppointment\Http\Requests\StoreLeadRequest;
@@ -172,7 +173,15 @@ final readonly class LeadController
 
     public function update(UpdateLeadRequest $request, string $uuid): JsonResponse|RedirectResponse
     {
-        $lead = $this->updateLead->execute($uuid, UpdateLeadData::from($request->validated()));
+        try {
+            $lead = $this->updateLead->execute($uuid, UpdateLeadData::from($request->validated()));
+        } catch (PastDateException $exception) {
+            if ($request->wantsJson()) {
+                throw $exception;
+            }
+
+            return back()->withErrors([$exception->field => $exception->getMessage()]);
+        }
 
         if ($request->wantsJson()) {
             return response()->json($lead);
@@ -191,11 +200,12 @@ final readonly class LeadController
                 UpdateLeadStatusData::from($request->validated()),
                 $request->user()?->id,
             );
-        } catch (InvalidStatusTransitionException $exception) {
+        } catch (InvalidStatusTransitionException|PastDateException $exception) {
             if ($request->wantsJson()) {
                 throw $exception;
             }
 
+            // The stage controls surface `status`; the sentence names the date.
             return back()->withErrors(['status' => $exception->getMessage()]);
         }
 

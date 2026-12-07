@@ -26,10 +26,10 @@ trigger: always_on
 Do not copy a rule into a second file; link to it. If two files disagree, the home above wins and the
 other file is a bug to fix. If a skill covers the task, read it first.
 
-**What exists today:** `src/Modules/` holds eleven modules — `AccessControl`, `ActivityLog`, `Blog`,
-`CompanyData`, `ContactSupport` and `Users` (FLAT), plus `Backups`, `Campaigns`, `LeadAppointment`, `Post`
-and `SocialMedia` (PROGRESSIVE). Never claim a module, screen or DTO exists because a document names it
-— check the disk.
+**What exists today:** `src/Modules/` holds 23 modules (checked 2026-12-07): `Backups`, `Campaigns`,
+`LeadAppointment`, `Post` and `SocialMedia` are PROGRESSIVE and every other one is FLAT (the full list is in
+`AGENTS.md` §5). Never claim a module, screen or DTO exists because a document names it — check the disk
+(`ls src/Modules`, and the `mode:` line of each `ARCHITECTURE.md`).
 
 # Stack — verified 2026-11-23
 
@@ -115,12 +115,13 @@ tier, bounded scope and the question — never "look around and tell me".
 
 ## E3 — Keep the index clean
 
-- **This repo's graph project is `C-Users-Lenovo-Herd-aquashield`** — the name `index_repository`
-  derives from the path, so never pass an explicit `name:` (that is how a second, stale project gets
-  created). `C-Users-Lenovo-Herd-aquashield-react` is a **different** checkout at
-  `C:/Users/Lenovo/Herd/aquashield-react`; do not query it for this working tree. Verify with
-  `index_status` (`indexed_at`, `nodes`/`edges`) before trusting it; `list_projects` showing two
-  entries with the same `root_path` means exactly one of them is stale.
+- **This working tree's graph project is the one whose `root_path` in `list_projects` equals the working
+  directory** — `C-Users-Lenovo-Herd-aquashield-react` for `C:/Users/Lenovo/Herd/aquashield-react`. The name
+  `index_repository` derives from the path, so never pass an explicit `name:` (that is how a second, stale
+  project gets created). `C-Users-Lenovo-Herd-aquashield` (`root_path` `C:/Users/Lenovo/Herd/aquashield`),
+  `-vue` and `-react-2` are **different** checkouts; do not query them for this tree. Verify with
+  `index_status` (`indexed_at`, `nodes`/`edges`, `root_path`) before trusting it; `list_projects` showing
+  two entries with the same `root_path` means exactly one of them is stale.
 - `.cbmignore` (repo root, gitignore syntax) lists what must **not** be indexed: generated output,
   runtime state, superseded docs. Add an entry only for something no answer could ever need; churn in
   `index_status.parse_partial` (compiled Blade cache, build output) is the usual signal.
@@ -132,8 +133,8 @@ tier, bounded scope and the question — never "look around and tell me".
 
 The graph is **mandatory** for every command and task that touches source code. If the MCP is
 unavailable, say so, fall back to targeted `grep` and reads, and mark the result unverified by graph.
-`C-Users-Lenovo-Herd-aquashield-react`, `-vue` and other indexed projects are different checkouts:
-never query them for this tree.
+Indexed projects whose `root_path` is not this working tree (`C-Users-Lenovo-Herd-aquashield`, `-vue`,
+`-react-2`) are different checkouts: never query them for this tree.
 
 The first request of a session arrives with no context: the module that owns the code, the
 conventions in force, and even the existence of the thing are unknown. **Inspect the graph before
@@ -143,7 +144,7 @@ conventions get broken.
 
 | #   | Call                                                      | Answers                                                |
 | --- | --------------------------------------------------------- | ------------------------------------------------------ |
-| 1   | `index_status(project: "C-Users-Lenovo-Herd-aquashield")` | is the index alive, how stale, what is not covered     |
+| 1   | `index_status(project: "C-Users-Lenovo-Herd-aquashield-react")` | is the index alive, how stale, what is not covered     |
 | 2   | `get_architecture`                                        | which modules exist and what owns what                 |
 | 3   | `search_graph(name_pattern: ".*<Entity>.*")`              | does the thing exist, and what is its qualified name   |
 | 4   | `trace_path` → `get_code_snippet`                         | who calls it, and what it actually does                |
@@ -264,7 +265,7 @@ error" as evidence — **the exit code is the verdict.** See `owasp/STACK.md` §
 
 `laravel/pao` also means a "skipped" Pest test prints as skipped rather than vanishing. A suite that
 is entirely skipped has passed _vacuously_ — check the skip count before reporting green.
-`tests/Architecture/` runs four suites against the eleven modules today; a run that reports
+`tests/Architecture/` runs four suites against every module under `src/Modules/`; a run that reports
 them all skipped has a broken glob, not a green suite.
 
 ### `laravel/doctor` — the agent sanity check
@@ -345,7 +346,7 @@ npm run dev:async              # vite + tsc together
 Then **re-index the graph** — an MCP call, not a shell command:
 
 ```
-index_repository(repo_path: "C:/Users/Lenovo/Herd/aquashield", mode: "full")
+index_repository(repo_path: "C:/Users/Lenovo/Herd/aquashield-react", mode: "full")
 ```
 
 `mode: "full"` is the closing gate; `fast` is only the in-flight refresh. Verify with `index_status`:
@@ -391,7 +392,7 @@ What that means for you:
   never change the project to satisfy it.
 - A new module must be clean **on its own files**. `phpstan analyse src/Modules/{Module}` and
   `pint --test src/Modules/{Module}` prove that.
-- `tests/Architecture/` is a real set of **four suites** against the eleven modules. If it
+- `tests/Architecture/` is a real set of **four suites** against every module. If it
   disappears from the test count, check `phpunit.xml` before assuming green.
 
 # Working on the skills themselves

@@ -9,18 +9,20 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use Intervention\Image\Drivers\Gd\Driver as GdDriver;
-use Intervention\Image\Format;
-use Intervention\Image\ImageManager;
 use InvalidArgumentException;
 use Modules\Blog\Models\BlogCategory;
 use Modules\Blog\Support\BlogCategoryCache;
+use Shared\Domain\Exceptions\ImageDecodingException;
+use Shared\Domain\Ports\ImageOptimizerPort;
 use Shared\Domain\Ports\StoragePort;
 use Throwable;
 
 final readonly class SaveBlogCategoryAction
 {
-    public function __construct(private StoragePort $storage) {}
+    public function __construct(
+        private StoragePort $storage,
+        private ImageOptimizerPort $optimizer,
+    ) {}
 
     /**
      * @param array{
@@ -126,10 +128,8 @@ final readonly class SaveBlogCategoryAction
     private function storeImage(UploadedFile $image): string
     {
         try {
-            $decoded = ImageManager::usingDriver(GdDriver::class)
-                ->decodeBinary($image->getContent());
-            $encoded = $decoded->encodeUsingFormat(Format::WEBP, quality: 85, strip: true);
-        } catch (Throwable $exception) {
+            $webp = $this->optimizer->toWebp($image->getContent());
+        } catch (ImageDecodingException $exception) {
             report($exception);
 
             throw ValidationException::withMessages([
@@ -139,7 +139,7 @@ final readonly class SaveBlogCategoryAction
 
         return $this->storage->put(
             'blog-categories/'.Str::uuid7().'.webp',
-            (string) $encoded,
+            $webp,
             'public',
         );
     }

@@ -18,8 +18,8 @@ uses(TestCase::class);
 | `/activity`.
 |
 | The scan is deliberately narrow. It checks literal `href="/…"` attributes in
-| the React tree against the GET routes the application actually registered.
-| Template literals (`href={`/users/${uuid}`}`) and query/fragment suffixes are
+| `.vue` files, and the `.tsx` still to port, against the GET routes the application actually registered.
+| Bound or template links (`:href="`/users/${uuid}`"`) and query/fragment suffixes are
 | out of scope: the path is resolved against the route table, not guessed from
 | source.
 |
@@ -83,13 +83,13 @@ it('every literal internal link resolves to a registered route', function (): vo
         );
 
         foreach ($iterator as $file) {
-            if ($file->isFile() && str_ends_with($file->getFilename(), '.tsx')) {
+            if ($file->isFile() && preg_match('~.(?:vue|tsx)$~', $file->getFilename()) === 1) {
                 $files[] = $file->getPathname();
             }
         }
     }
 
-    expect($files)->not->toBe([], 'No .tsx files found — the link check is vacuous.');
+    expect($files)->not->toBe([], 'No .vue or .tsx files found — the link check is vacuous.');
     expect($matchers)->not->toBe([], 'No GET routes registered — the link check is vacuous.');
 
     $dead = [];

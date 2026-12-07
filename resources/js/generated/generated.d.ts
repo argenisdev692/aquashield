@@ -1416,6 +1416,81 @@ declare namespace Modules {
             };
         }
     }
+    namespace Portfolios {
+        namespace Data {
+            export type PortfolioCollectionData = {
+                data: Modules.Portfolios.Data.PortfolioData[];
+                current_page: number;
+                per_page: number;
+                total: number;
+            };
+            export type PortfolioData = {
+                uuid: string;
+                title: string;
+                description: string | null;
+                status: string;
+                project_type_uuid: string | null;
+                project_type_title: string | null;
+                cover_url: string | null;
+                images_count: number;
+                created_by: string | null;
+                created_at: string | null;
+                updated_at: string | null;
+                deleted_at: string | null;
+            };
+            export type PortfolioDetailData = {
+                data: Modules.Portfolios.Data.PortfolioData;
+                images: Modules.Portfolios.Data.PortfolioImageData[];
+            };
+            export type PortfolioFilterData = {
+                status: string | null;
+                projectType: string | null;
+                createdFrom: string | null;
+                createdTo: string | null;
+                search: string | null;
+                trashed: boolean;
+                sort: string;
+                page: number;
+                perPage: number;
+            };
+            export type PortfolioImageData = {
+                uuid: string;
+                url: string;
+                position: number;
+            };
+            export type ProjectTypeCollectionData = {
+                data: Modules.Portfolios.Data.ProjectTypeData[];
+                current_page: number;
+                per_page: number;
+                total: number;
+            };
+            export type ProjectTypeData = {
+                uuid: string;
+                title: string;
+                description: string | null;
+                service_category_uuid: string;
+                service_category_name: string;
+                created_by: string | null;
+                created_at: string | null;
+                updated_at: string | null;
+                deleted_at: string | null;
+            };
+            export type ProjectTypeDetailData = {
+                data: Modules.Portfolios.Data.ProjectTypeData;
+            };
+            export type ProjectTypeFilterData = {
+                serviceCategory: string | null;
+                search: string | null;
+                trashed: boolean;
+                sort: string;
+                page: number;
+                perPage: number;
+            };
+        }
+        namespace Enums {
+            export type PortfolioStatus = 'active' | 'inactive';
+        }
+    }
     namespace Post {
         namespace Application {
             namespace DTOs {
@@ -2558,7 +2633,23 @@ declare namespace Shared {
                 | 'DELETE_CATEGORY_PRODUCT'
                 | 'RESTORE_CATEGORY_PRODUCT'
                 | 'BULK_DELETE_CATEGORY_PRODUCT'
-                | 'BULK_RESTORE_CATEGORY_PRODUCT';
+                | 'BULK_RESTORE_CATEGORY_PRODUCT'
+                | 'VIEW_ANY_PROJECT_TYPE'
+                | 'VIEW_PROJECT_TYPE'
+                | 'CREATE_PROJECT_TYPE'
+                | 'UPDATE_PROJECT_TYPE'
+                | 'DELETE_PROJECT_TYPE'
+                | 'RESTORE_PROJECT_TYPE'
+                | 'BULK_DELETE_PROJECT_TYPE'
+                | 'BULK_RESTORE_PROJECT_TYPE'
+                | 'VIEW_ANY_PORTFOLIO'
+                | 'VIEW_PORTFOLIO'
+                | 'CREATE_PORTFOLIO'
+                | 'UPDATE_PORTFOLIO'
+                | 'DELETE_PORTFOLIO'
+                | 'RESTORE_PORTFOLIO'
+                | 'BULK_DELETE_PORTFOLIO'
+                | 'BULK_RESTORE_PORTFOLIO';
             export type Role = 'SUPER_ADMIN' | 'ADMIN';
             export type Severity = 'low' | 'medium' | 'high';
         }

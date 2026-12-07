@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Modules\LeadAppointment\Infrastructure\Persistence\Eloquent\Models\AvailabilityException;
@@ -177,34 +178,34 @@ it('renders the edit form for an existing exception', function (): void {
 });
 
 it('stores an exception and redirects to the calendar', function (): void {
-    $date = now('America/Chicago')->addDays(30)->toDateString();
+    $this->travelTo(CarbonImmutable::parse('2026-12-01 10:00:00', 'America/Chicago'));
 
     $this->actingAs($this->admin)
         ->post('/availability', [
-            'date' => $date,
+            'date' => '2026-12-24',
             'is_available' => false,
             'reason' => 'Christmas Eve',
         ])
         ->assertRedirect('/availability')
         ->assertSessionHas('status');
 
-    expect(AvailabilityException::query()->whereDate('date', $date)->sole()->reason)
+    expect(AvailabilityException::query()->whereDate('date', '2026-12-24')->sole()->reason)
         ->toBe('Christmas Eve');
 });
 
 it('rejects a duplicate date with a field error instead of a 500', function (): void {
-    $date = now('America/Chicago')->addDays(30)->toDateString();
+    $this->travelTo(CarbonImmutable::parse('2026-12-01 10:00:00', 'America/Chicago'));
 
-    AvailabilityException::factory()->create(['date' => $date]);
+    AvailabilityException::factory()->create(['date' => '2026-12-24']);
 
     $this->actingAs($this->admin)
         ->post('/availability', [
-            'date' => $date,
+            'date' => '2026-12-24',
             'is_available' => false,
         ])
         ->assertSessionHasErrors('date');
 
-    expect(AvailabilityException::query()->whereDate('date', $date)->count())->toBe(1);
+    expect(AvailabilityException::query()->whereDate('date', '2026-12-24')->count())->toBe(1);
 });
 
 it('updates, soft-deletes and restores an exception', function (): void {

@@ -8,12 +8,14 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Response as InertiaResponse;
+use Modules\LeadAppointment\Application\Actions\UpdateAvailabilityExceptionAction;
 use Modules\LeadAppointment\Application\Dtos\SaveAvailabilityExceptionData;
 use Modules\LeadAppointment\Application\Ports\AvailabilityReader;
 use Modules\LeadAppointment\Application\Ports\AvailabilityWriter;
 use Modules\LeadAppointment\Domain\Enums\AvailabilitySource;
 use Modules\LeadAppointment\Domain\Enums\Region;
 use Modules\LeadAppointment\Domain\Exceptions\AvailabilityConflictException;
+use Modules\LeadAppointment\Domain\Exceptions\PastDateException;
 use Modules\LeadAppointment\Http\Requests\AvailabilityCreatePageRequest;
 use Modules\LeadAppointment\Http\Requests\SaveAvailabilityExceptionRequest;
 use Modules\LeadAppointment\Http\Support\AvailabilityExceptionFilterFactory;
@@ -34,6 +36,7 @@ final readonly class AvailabilityPageController
     public function __construct(
         private AvailabilityReader $availability,
         private AvailabilityWriter $availabilityWriter,
+        private UpdateAvailabilityExceptionAction $updateException,
     ) {}
 
     public function index(Request $request): InertiaResponse
@@ -174,8 +177,12 @@ final readonly class AvailabilityPageController
         $data = SaveAvailabilityExceptionData::from($request->validated());
 
         try {
-            $this->availabilityWriter->saveException($data, $uuid);
-        } catch (AvailabilityConflictException $exception) {
+            if ($uuid === null) {
+                $this->availabilityWriter->saveException($data);
+            } else {
+                $this->updateException->execute($uuid, $data);
+            }
+        } catch (AvailabilityConflictException|PastDateException $exception) {
             return back()->withErrors(['date' => $exception->getMessage()])->withInput();
         }
 

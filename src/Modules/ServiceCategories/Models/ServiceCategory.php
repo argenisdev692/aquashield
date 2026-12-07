@@ -12,6 +12,8 @@ use Illuminate\Database\Eloquent\Attributes\UseEloquentBuilder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\HasBuilder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Modules\Portfolios\Models\ProjectType;
 use Shared\Infrastructure\Persistence\Catalog\CatalogBuilder;
 use Shared\Infrastructure\Persistence\Catalog\CatalogModel;
 
@@ -20,6 +22,7 @@ use Shared\Infrastructure\Persistence\Catalog\CatalogModel;
  * @property string|null $type
  * @property int|null $user_id
  * @property-read User|null $user
+ * @property-read int|null $project_types_count
  *
  * @mixin \Eloquent
  */
@@ -59,6 +62,17 @@ final class ServiceCategory extends CatalogModel
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * The project types listed under this category. Delete a category only
+     * through `DeleteServiceCategoriesAction`, which protects them.
+     *
+     * @return HasMany<ProjectType, $this>
+     */
+    public function projectTypes(): HasMany
+    {
+        return $this->hasMany(ProjectType::class);
     }
 
     /** @return array<string, string> */

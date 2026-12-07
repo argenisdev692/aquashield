@@ -9,10 +9,12 @@ use Modules\LeadAppointment\Application\Dtos\LogLeadActivityData;
 use Modules\LeadAppointment\Application\Dtos\UpdateLeadStatusData;
 use Modules\LeadAppointment\Application\Ports\LeadReader;
 use Modules\LeadAppointment\Application\Ports\LeadWriter;
+use Modules\LeadAppointment\Application\Services\CompanyCalendar;
 use Modules\LeadAppointment\Domain\Enums\LeadActivityType;
 use Modules\LeadAppointment\Domain\Enums\LeadStatus;
 use Modules\LeadAppointment\Domain\Exceptions\InvalidStatusTransitionException;
 use Modules\LeadAppointment\Domain\Exceptions\LeadNotFoundException;
+use Modules\LeadAppointment\Domain\Services\PastDateGuard;
 use Modules\LeadAppointment\Domain\Services\StatusTransition;
 
 final readonly class UpdateLeadStatusAction
@@ -21,6 +23,8 @@ final readonly class UpdateLeadStatusAction
         private LeadReader $leads,
         private LeadWriter $leadWriter,
         private StatusTransition $transitions,
+        private CompanyCalendar $calendar,
+        private PastDateGuard $dates,
     ) {}
 
     public function execute(string $uuid, UpdateLeadStatusData $data, ?int $actorId = null): LeadData
@@ -40,6 +44,14 @@ final readonly class UpdateLeadStatusAction
         if ($from !== $data->status) {
             $this->transitions->assertLead($from, $data->status);
         }
+
+        // An omitted inspection status keeps the stored one, so that is the status judged.
+        $this->dates->assertInspection(
+            $data->inspectionDate,
+            $lead->inspectionDate,
+            $data->inspectionStatus->value ?? $lead->inspectionStatus,
+            $this->calendar->today(),
+        );
 
         $activity = $data->note !== null && $data->note !== ''
             ? new LogLeadActivityData(LeadActivityType::Note, null, $data->note, null)

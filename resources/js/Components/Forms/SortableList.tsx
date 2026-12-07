@@ -23,6 +23,13 @@ interface SortableListProps<T extends SortableItem> {
     onChange: (items: T[]) => void;
     renderItem: (item: T, index: number) => React.ReactNode;
     itemLabel?: (item: T) => string;
+    /**
+     * `grid` lays the items out as cards (an image gallery): the content on
+     * top, the grip, the move buttons and `renderActions` in a row below it.
+     */
+    layout?: 'list' | 'grid';
+    /** Extra per-item controls, after the move buttons (for example "Remove"). */
+    renderActions?: (item: T, index: number) => React.ReactNode;
     disabled?: boolean;
     handle?: boolean;
     emptyText?: string;
@@ -35,12 +42,15 @@ export default function SortableList<T extends SortableItem>({
     onChange,
     renderItem,
     itemLabel,
+    layout = 'list',
+    renderActions,
     disabled = false,
     handle = true,
     emptyText = 'Nothing to sort yet.',
     label = 'Sortable list',
     className,
 }: SortableListProps<T>) {
+    const grid = layout === 'grid';
     const [draggedId, setDraggedId] = useState<string | number | null>(null);
     const [overId, setOverId] = useState<string | number | null>(null);
     const [announcement, setAnnouncement] = useState('');
@@ -72,7 +82,15 @@ export default function SortableList<T extends SortableItem>({
 
     return (
         <div className={cn('w-full', className)}>
-            <div role="list" aria-label={label} className="flex flex-col gap-2">
+            <div
+                role="list"
+                aria-label={label}
+                className={cn(
+                    grid
+                        ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4'
+                        : 'flex flex-col gap-2',
+                )}
+            >
                 {items.map((item, index) => {
                     const isDragged = draggedId === item.id;
                     const isOver = overId === item.id;
@@ -118,7 +136,8 @@ export default function SortableList<T extends SortableItem>({
                                 setOverId(null);
                             }}
                             className={cn(
-                                'flex items-center gap-3 rounded-md border border-surface-300 bg-surface-0 px-3 py-2 transition-colors duration-150',
+                                'flex items-center rounded-md border border-surface-300 bg-surface-0 transition-colors duration-150',
+                                grid ? 'flex-wrap gap-2 p-2' : 'gap-3 px-3 py-2',
                                 'dark:border-surface-700 dark:bg-surface-900',
                                 isDragged && 'opacity-50',
                                 isOver && 'border-aq-accent',
@@ -131,7 +150,7 @@ export default function SortableList<T extends SortableItem>({
                                 disabled={disabled}
                                 aria-label={`Reorder ${nameOf(item)}`}
                                 aria-describedby={instructionsId}
-                                title="Drag, or press Arrow Up / Arrow Down"
+                                title="Drag, or use the arrow keys"
                                 className="cursor-grab rounded-sm text-surface-500 transition-colors duration-150 hover:text-surface-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-accent active:cursor-grabbing disabled:cursor-not-allowed dark:text-surface-300 dark:hover:text-surface-0"
                                 onDragStart={(event) => {
                                     if (!handle) {
@@ -147,12 +166,12 @@ export default function SortableList<T extends SortableItem>({
                                         return;
                                     }
 
-                                    if (event.key === 'ArrowUp') {
+                                    if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
                                         event.preventDefault();
                                         move(index, index - 1);
                                     }
 
-                                    if (event.key === 'ArrowDown') {
+                                    if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
                                         event.preventDefault();
                                         move(index, index + 1);
                                     }
@@ -171,13 +190,20 @@ export default function SortableList<T extends SortableItem>({
                                 <GripVertical className="size-4" aria-hidden="true" />
                             </button>
 
-                            <div className="min-w-0 flex-1">{renderItem(item, index)}</div>
+                            <div className={cn('min-w-0 flex-1', grid && 'order-first basis-full')}>
+                                {renderItem(item, index)}
+                            </div>
 
-                            <div className="flex shrink-0 items-center gap-0.5">
+                            <div
+                                className={cn(
+                                    'flex shrink-0 items-center gap-0.5',
+                                    grid && 'ml-auto',
+                                )}
+                            >
                                 <button
                                     type="button"
                                     disabled={disabled || index === 0}
-                                    aria-label={`Move ${nameOf(item)} up`}
+                                    aria-label={`Move ${nameOf(item)} ${grid ? 'earlier' : 'up'}`}
                                     className="flex size-7 items-center justify-center rounded-sm text-surface-500 transition-colors duration-150 hover:text-surface-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-accent disabled:pointer-events-none disabled:opacity-30 dark:text-surface-300 dark:hover:text-surface-0"
                                     onClick={() => move(index, index - 1)}
                                 >
@@ -187,12 +213,14 @@ export default function SortableList<T extends SortableItem>({
                                 <button
                                     type="button"
                                     disabled={disabled || index === items.length - 1}
-                                    aria-label={`Move ${nameOf(item)} down`}
+                                    aria-label={`Move ${nameOf(item)} ${grid ? 'later' : 'down'}`}
                                     className="flex size-7 items-center justify-center rounded-sm text-surface-500 transition-colors duration-150 hover:text-surface-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-accent disabled:pointer-events-none disabled:opacity-30 dark:text-surface-300 dark:hover:text-surface-0"
                                     onClick={() => move(index, index + 1)}
                                 >
                                     <ArrowDown className="size-3.5" aria-hidden="true" />
                                 </button>
+
+                                {renderActions?.(item, index)}
                             </div>
                         </div>
                     );
@@ -206,8 +234,8 @@ export default function SortableList<T extends SortableItem>({
             )}
 
             <p id={instructionsId} className="sr-only">
-                Press Arrow Up or Arrow Down to move an item. Home and End move it to the start or
-                end of the list.
+                Press an arrow key to move an item earlier or later. Home and End move it to the
+                start or end of the list.
             </p>
 
             <p className="sr-only" aria-live="polite">

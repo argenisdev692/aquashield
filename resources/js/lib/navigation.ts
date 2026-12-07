@@ -38,6 +38,8 @@ import {
     Wrench,
     Package,
     MapPin,
+    Images,
+    Hammer,
     Flag,
 } from 'lucide-react';
 
@@ -307,6 +309,22 @@ export const PRIMARY_NAV: readonly NavItem[] = [
         keywords: 'service categories type',
         section: 'pricing',
         permission: 'VIEW_ANY_SERVICE_CATEGORY',
+    },
+    {
+        label: 'Project types',
+        href: '/project-types',
+        icon: Hammer,
+        keywords: 'project types jobs work kinds service category portfolio',
+        section: 'pricing',
+        permission: 'VIEW_ANY_PROJECT_TYPE',
+    },
+    {
+        label: 'Portfolios',
+        href: '/portfolios',
+        icon: Images,
+        keywords: 'portfolios gallery photos images finished work projects showcase',
+        section: 'pricing',
+        permission: 'VIEW_ANY_PORTFOLIO',
     },
 ];
 

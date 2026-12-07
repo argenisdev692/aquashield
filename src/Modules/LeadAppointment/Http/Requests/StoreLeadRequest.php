@@ -8,15 +8,17 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Modules\LeadAppointment\Domain\Enums\InspectionStatus;
 use Modules\LeadAppointment\Domain\Enums\Region;
+use Modules\LeadAppointment\Domain\Exceptions\PastDateException;
+use Modules\LeadAppointment\Domain\Services\PastDateGuard;
 use Modules\LeadAppointment\Http\Requests\Concerns\NormalizesLegacyLeadInput;
 use Modules\LeadAppointment\Http\Requests\Concerns\NormalizesPersonName;
-use Modules\LeadAppointment\Http\Rules\NotInThePast;
+use Modules\LeadAppointment\Http\Requests\Concerns\ResolvesCompanyToday;
 use Shared\Application\Rules\PersonName;
 use Shared\Domain\Enums\Permission;
 
 final class StoreLeadRequest extends FormRequest
 {
-    use NormalizesLegacyLeadInput, NormalizesPersonName;
+    use NormalizesLegacyLeadInput, NormalizesPersonName, ResolvesCompanyToday;
 
     protected function prepareForValidation(): void
     {
@@ -34,8 +36,10 @@ final class StoreLeadRequest extends FormRequest
      */
     public function rules(): array
     {
-        $region = $this->input('region');
-        $region = is_string($region) ? $region : null;
+        // A new lead has no stored dates, so every date is the operator's choice.
+        // An inspection that is already completed or declined may be in the past.
+        $today = $this->companyToday();
+        $inspectionIsOver = in_array($this->input('inspection_status'), PastDateGuard::CLOSED_INSPECTION, true);
 
         return [
             'first_name' => ['required', 'string', new PersonName],
@@ -53,8 +57,10 @@ final class StoreLeadRequest extends FormRequest
             'insurance_property' => ['sometimes', 'boolean'],
             'message' => ['nullable', 'string', 'max:5000'],
             'intent_to_claim' => ['nullable', 'boolean'],
-            'follow_up_date' => ['nullable', 'date_format:Y-m-d', NotInThePast::forRegion($region)],
-            'inspection_date' => ['nullable', 'date_format:Y-m-d', NotInThePast::forRegion($region)],
+            'follow_up_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:'.$today],
+            'inspection_date' => $inspectionIsOver
+                ? ['nullable', 'date_format:Y-m-d']
+                : ['nullable', 'date_format:Y-m-d', 'after_or_equal:'.$today],
             'inspection_time' => ['nullable', 'date_format:H:i'],
             'inspection_status' => ['nullable', Rule::enum(InspectionStatus::class)],
             'additional_note' => ['nullable', 'string', 'max:5000'],
@@ -66,6 +72,17 @@ final class StoreLeadRequest extends FormRequest
             'preferred_language' => ['nullable', 'string', 'in:en,es'],
             'owner_uuid' => ['nullable', 'uuid', 'exists:users,uuid'],
             'notes' => ['nullable', 'string', 'max:5000'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'follow_up_date.after_or_equal' => PastDateException::TODAY_OR_LATER,
+            'inspection_date.after_or_equal' => PastDateException::INSPECTION,
         ];
     }
 }

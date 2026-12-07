@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\LeadAppointment\Domain\Enums\AppointmentStatus;
 use Modules\LeadAppointment\Infrastructure\Persistence\Eloquent\Models\Appointment;
@@ -16,44 +17,45 @@ beforeEach(function (): void {
 });
 
 it('records the inspection date when the operator marks the lead as called', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-11-15 10:00:00', 'America/Chicago'));
+
     $lead = Lead::factory()->create(['status' => 'new', 'region' => 'houston', 'state' => 'TX']);
-    // Relative on purpose: a past date is now refused, so a fixed one would rot.
-    $date = now('America/Chicago')->addDays(3)->toDateString();
 
     $this->actingAs($this->admin)
         ->postJson('/leads/'.$lead->uuid.'/status', [
             'status_lead' => 'Called',
-            'inspection_date' => $date,
+            'inspection_date' => '2026-12-01',
             'inspection_time' => '10:00',
             'inspection_status' => 'Pending',
             'note' => 'Customer confirmed the inspection date.',
         ])
         ->assertOk()
         ->assertJsonPath('status', 'contacted')
-        ->assertJsonPath('inspection_date', $date)
+        ->assertJsonPath('inspection_date', '2026-12-01')
         ->assertJsonPath('inspection_time', '10:00')
         ->assertJsonPath('inspection_status', 'pending');
 
     $lead->refresh();
 
     expect($lead->status->value)->toBe('contacted')
-        ->and($lead->inspection_date?->toDateString())->toBe($date)
+        ->and($lead->inspection_date?->toDateString())->toBe('2026-12-01')
         ->and($lead->inspection_status?->value)->toBe('pending');
 });
 
 it('updates the inspection date without requiring a second status transition', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-11-15 10:00:00', 'America/Chicago'));
+
     $lead = Lead::factory()->create(['status' => 'contacted', 'region' => 'houston', 'state' => 'TX']);
-    $date = now('America/Chicago')->addDays(4)->toDateString();
 
     $this->actingAs($this->admin)
         ->postJson('/leads/'.$lead->uuid.'/status', [
             'status' => 'contacted',
-            'inspection_date' => $date,
+            'inspection_date' => '2026-12-02',
             'inspection_time' => '14:30',
         ])
         ->assertOk()
         ->assertJsonPath('status', 'contacted')
-        ->assertJsonPath('inspection_date', $date)
+        ->assertJsonPath('inspection_date', '2026-12-02')
         ->assertJsonPath('inspection_time', '14:30');
 });
 

@@ -10,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Response as InertiaResponse;
+use Modules\ServiceCategories\Actions\DeleteServiceCategoriesAction;
 use Modules\ServiceCategories\Data\ServiceCategoryCollectionData;
 use Modules\ServiceCategories\Data\ServiceCategoryDetailData;
 use Modules\ServiceCategories\Data\ServiceCategoryFilterData;
@@ -107,9 +108,9 @@ final readonly class ServiceCategoryController
             ->with('status', 'Service category updated.');
     }
 
-    public function destroy(string $uuid): RedirectResponse
+    public function destroy(DeleteServiceCategoriesAction $delete, string $uuid): RedirectResponse
     {
-        if (ServiceCategory::query()->deleteEach([$uuid]) === 0) {
+        if ($delete->execute([$uuid]) === 0) {
             abort(404);
         }
 
@@ -125,9 +126,9 @@ final readonly class ServiceCategoryController
         return back()->with('status', 'Service category restored.');
     }
 
-    public function bulkDelete(BulkDeleteServiceCategoriesRequest $request): RedirectResponse
+    public function bulkDelete(BulkDeleteServiceCategoriesRequest $request, DeleteServiceCategoriesAction $delete): RedirectResponse
     {
-        $affected = ServiceCategory::query()->deleteEach(BulkUuidsData::from($request->validated())->uuids);
+        $affected = $delete->execute(BulkUuidsData::from($request->validated())->uuids);
 
         return back()->with('status', $this->summary($affected, 'deleted'));
     }

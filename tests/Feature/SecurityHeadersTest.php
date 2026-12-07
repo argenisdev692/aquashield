@@ -55,7 +55,7 @@ it('emits https asset urls when the proxy terminates tls', function () {
 
     $entries = is_array($manifest) ? $manifest : [];
 
-    $jsEntry = $entries['resources/js/app.tsx'] ?? null;
+    $jsEntry = $entries['resources/js/app.ts'] ?? null;
     $cssEntry = $entries['resources/css/app.css'] ?? null;
 
     expect($jsEntry)->toBeArray();

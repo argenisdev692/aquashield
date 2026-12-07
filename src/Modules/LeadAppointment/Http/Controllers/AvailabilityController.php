@@ -11,6 +11,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Modules\LeadAppointment\Application\Actions\SyncHolidaysAction;
+use Modules\LeadAppointment\Application\Actions\UpdateAvailabilityExceptionAction;
 use Modules\LeadAppointment\Application\Dtos\AvailabilityCalendarData;
 use Modules\LeadAppointment\Application\Dtos\AvailabilityDayData;
 use Modules\LeadAppointment\Application\Dtos\AvailabilityWindowData;
@@ -35,6 +36,7 @@ final readonly class AvailabilityController
         private AvailabilityWriter $availabilityWriter,
         private AvailabilityResolver $resolver,
         private SyncHolidaysAction $syncHolidays,
+        private UpdateAvailabilityExceptionAction $updateException,
     ) {}
 
     #[Response(403, 'Forbidden', type: 'array{message: string}')]
@@ -112,7 +114,7 @@ final readonly class AvailabilityController
     public function updateException(SaveAvailabilityExceptionRequest $request, string $uuid): JsonResponse
     {
         return response()->json(
-            $this->availabilityWriter->saveException(SaveAvailabilityExceptionData::from($request->validated()), $uuid),
+            $this->updateException->execute($uuid, SaveAvailabilityExceptionData::from($request->validated())),
         );
     }
 
