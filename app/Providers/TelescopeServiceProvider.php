@@ -38,6 +38,9 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
      */
     protected function hideSensitiveRequestDetails(): void
     {
+        // Taxpayer numbers and signatures are never recorded, not even locally.
+        Telescope::hideRequestParameters(['tin', 'signature_image']);
+
         if ($this->app->environment('local')) {
             return;
         }

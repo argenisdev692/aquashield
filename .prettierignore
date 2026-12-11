@@ -43,3 +43,7 @@ vet.json
 .claude/
 .cursor/
 .opencode/node_modules/
+
+# A fixed-layout converter export, rendered as written. Prettier cannot parse it,
+# and reflowing it would move text on the printed form.
+src/Modules/TaxDocuments/Templates/

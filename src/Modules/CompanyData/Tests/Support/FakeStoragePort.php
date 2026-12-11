@@ -35,7 +35,7 @@ final class FakeStoragePort implements StoragePort
         throw new LogicException('The asset pipeline encodes to a string before storing.');
     }
 
-    public function temporaryUrl(string $path, DateTimeInterface $expiresAt): string
+    public function temporaryUrl(string $path, DateTimeInterface $expiresAt, ?string $downloadName = null): string
     {
         return 'https://cdn.aquashield.test/signed/'.$path;
     }

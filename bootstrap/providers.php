@@ -16,6 +16,8 @@ use Modules\CauseOfLosses\Providers\CauseOfLossesServiceProvider;
 use Modules\ClaimStatuses\Providers\ClaimStatusesServiceProvider;
 use Modules\CompanyData\Providers\CompanyServiceProvider;
 use Modules\ContactSupport\Providers\ContactSupportServiceProvider;
+use Modules\DocumentTemplates\Providers\DocumentTemplatesServiceProvider;
+use Modules\TaxDocuments\Providers\TaxDocumentsServiceProvider;
 use Modules\EmailData\Providers\EmailDataServiceProvider;
 use Modules\InsuranceCompanies\Providers\InsuranceCompaniesServiceProvider;
 use Modules\LeadAppointment\Providers\LeadAppointmentServiceProvider;
@@ -61,4 +63,6 @@ return [
     MortgageCompaniesServiceProvider::class,
     ProductsServiceProvider::class,
     PortfoliosServiceProvider::class,
+    DocumentTemplatesServiceProvider::class,
+    TaxDocumentsServiceProvider::class,
 ];

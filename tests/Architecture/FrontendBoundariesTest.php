@@ -230,7 +230,7 @@ it('the table kit renders server rows in the order received', function () use ($
     // Re-sorting or slicing `data` in the kit shows the wrong rows on page 2 and
     // makes the export disagree with the screen. The check is deliberately
     // scoped to the kit, where every list's server rows pass through.
-    $file = 'resources/js/Components/DataTable/DataTableKit.vue';
+    $file = 'resources/js/Components/DataTable/DataTableKit.tsx';
     $path = "$projectPath/$file";
 
     expect(is_file($path))->toBeTrue("Missing $file — invariant 5 cannot be verified.");
@@ -258,8 +258,8 @@ it('the TanStack table adapter stays server-first', function () use ($projectPat
     expect($source)
         ->toContain('manualPagination: true')
         ->toContain('manualSorting: true')
-        ->toContain('get rowCount()')
-        ->toContain('return toValue(options.total);')
+        // The row count is the server's total, never the length of the loaded page.
+        ->toContain('rowCount: total,')
         ->not->toContain('sortedRowModel')
         ->not->toContain('paginatedRowModel')
         ->not->toContain('filteredRowModel');
@@ -411,7 +411,7 @@ it('every interactive state carries a transition', function () use ($appTsx, $pr
 
 it('allows exactly one sanitized rich-text HTML sink', function () use ($projectPath) {
     /*
-     * `v-html` is banned on user input. The post body is the one rich-text field
+     * `dangerouslySetInnerHTML` is banned on user input. The post body is the one rich-text field
      * in the app and it is rewritten by the server allowlist before it is stored
      * (`Modules\Post\Infrastructure\Ai\DomPostContentSanitizer`), so its
      * renderer is the single sanctioned sink. A second file using it is an XSS
@@ -421,11 +421,11 @@ it('allows exactly one sanitized rich-text HTML sink', function () use ($project
 
     expect($files)->not->toBe([], 'No component files under resources/js — the sink check is vacuous.');
 
-    $hits = tsxFilesMatching($files, $projectPath, '~dangerouslySetInnerHTML|\bv-html\b~');
+    $hits = tsxFilesMatching($files, $projectPath, '~dangerouslySetInnerHTML~');
 
     expect($hits)->toBe(
-        ['resources/js/Pages/Posts/components/PostContent.vue'],
-        "Unexpected `v-html` sink — use text, or route the value through the server sanitizer and document it here:\n  ".implode("\n  ", $hits),
+        ['resources/js/Pages/Posts/components/PostContent.tsx'],
+        "Unexpected `dangerouslySetInnerHTML` sink — use text, or route the value through the server sanitizer and document it here:\n  ".implode("\n  ", $hits),
     );
 });
 

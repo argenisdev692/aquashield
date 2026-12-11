@@ -15,4 +15,5 @@ enum Role: string
 {
     case SuperAdmin = 'SUPER_ADMIN';
     case Admin = 'ADMIN';
+    case PublicAdjuster = 'PUBLIC_ADJUSTER';
 }

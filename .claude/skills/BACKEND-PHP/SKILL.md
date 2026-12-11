@@ -249,7 +249,7 @@ caller will not catch.
 
 | Package                                 | Version    | Belongs in                                                       |
 | --------------------------------------- | ---------- | ---------------------------------------------------------------- |
-| `laravel/framework`                     | 13.44      | —                                                                |
+| `laravel/framework`                     | 13.46      | —                                                                |
 | `laravel/fortify`                       | ^1.40      | auth — the domain is Fortify's, not ours                         |
 | `laravel/passkeys`                      | transitive | auth                                                             |
 | `laravel/sanctum`                       | ^4.0       | API tokens                                                       |

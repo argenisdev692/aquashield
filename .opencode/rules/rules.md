@@ -26,7 +26,7 @@ trigger: always_on
 Do not copy a rule into a second file; link to it. If two files disagree, the home above wins and the
 other file is a bug to fix. If a skill covers the task, read it first.
 
-**What exists today:** `src/Modules/` holds 23 modules (checked 2026-12-07): `Backups`, `Campaigns`,
+**What exists today:** `src/Modules/` holds 25 modules (checked 2026-12-11): `Backups`, `Campaigns`,
 `LeadAppointment`, `Post` and `SocialMedia` are PROGRESSIVE and every other one is FLAT (the full list is in
 `AGENTS.md` §5). Never claim a module, screen or DTO exists because a document names it — check the disk
 (`ls src/Modules`, and the `mode:` line of each `ARCHITECTURE.md`).
@@ -36,7 +36,7 @@ other file is a bug to fix. If a skill covers the task, read it first.
 |                  | Version                       | Note                                                                                                                                                                                                                                                                                                                |
 | ---------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | PHP              | 8.6.0                         | 8.6 adds PFA (`?`), `Time\Duration`, `Io\Poll`, `clamp()`, `SortDirection`, readonly defaults and parameter DocComments. 8.5 adds `\|>`, `clone($obj, [...])`, `array_first/last()`, `#[\NoDiscard]`, `Uri\Rfc3986\Uri`. Property hooks and asymmetric visibility are **8.4** (static asymmetric visibility is 8.5) |
-| Laravel          | 13.44.1                       | `HasUuids` (UUIDv7). `HasVersion7Uuids` was **removed** in L12. `JsonApiResource` and `PreventRequestForgery` are first-party                                                                                                                                                                                       |
+| Laravel          | 13.46.0                       | `HasUuids` (UUIDv7). `HasVersion7Uuids` was **removed** in L12. `JsonApiResource` and `PreventRequestForgery` are first-party                                                                                                                                                                                       |
 | React            | 19.3.1                        | **The latest stable 19.x line is 19.3** (GA 2026-09-09; npm 19.3.1). 19.2 stabilised `<Activity>` + `useEffectEvent`; 19.3 stabilised `<ViewTransition>`, Fragment refs, `browser()` and Trusted Types. No class components except `ErrorBoundary`                                                                  |
 | Inertia          | 3.11.0 client / 3.4.0 server  | v3 GA. SSR disabled: `INERTIA_SSR_ENABLED=false`. ESM-only, Node ≥24, React ≥19                                                                                                                                                                                                                                     |
 | shadcn/ui        | CLI 4.23.0 · Base UI 1.9.0    | Components are source in `resources/js/Components/ui/`. `components.json` style `base-nova`. **Base UI is the default; no direct Radix primitives. `cmdk` is the documented transitive Radix exception for the command palette.**                                                                                   |
@@ -358,23 +358,25 @@ deleting any symbol, route, or `implements` always does.
 
 **Never report a module complete on a partial run.** If a step fails, say so with the real output.
 
-### Known gate state — verified 2026-11-29
+### Known gate state — verified 2026-12-11. `npm run module:done` exits 0
 
 | Step                                         | State                                                                                                                                               |
 | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `syn:check` · `format:check` · `types:check` | green — TS 7.0.2 native `tsc`                                                                                                                       |
-| `build`                                      | green — Vite 8.3.8; the largest page chunk is `BrandMarkScene` (919.13 kB)                                                                          |
+| `syn:check` · `format:check` · `types:check` · `lint` | green |
+| `test:unit` | green — 615 tests in 106 files |
+| `build` | green — the largest page chunk is `BrandMarkScene` (919.46 kB) |
 | `analyse` (PHPStan L5)                       | green — **0 errors**                                                                                                                                |
 | `pint:test`                                  | green                                                                                                                                               |
-| `php artisan test`                           | green — **1170 passed, 0 skipped**; `phpunit.xml` sets the test process to `memory_limit=1G` because the full suite exceeds the Windows CLI default |
-| `doctor`                                     | green — 25 diagnostics, 21 passed, 0 failed, 1 skipped, 3 notices; `composer audit --no-dev` is clean and runs inside `composer check`              |
+| `php artisan test` | green — **2,761 passed**, run in parallel by `composer check`; `phpunit.xml` sets the test process to `memory_limit=1G` because the full suite exceeds the Windows CLI default |
+| `doctor` | green — 25 diagnostics, 21 passed, 0 failed, 1 skipped, 3 notices |
+| `composer audit --no-dev` | clean; it runs inside `composer check` |
 
 What that means for you:
 
 - Do **not** "fix" a gate failure by lowering the PHPStan level, adding a baseline, or adding
   `@phpstan-ignore`. All three are explicitly banned above.
 - A `doctor` failure is **not** a module finding when it is the `Composer autoload works`
-  diagnostic; `composer audit` is clean as of 2026-11-24. Never silence doctor to make it pass.
+  diagnostic; `composer audit` is clean as of 2026-12-11. Never silence doctor to make it pass.
 - A repeated `Composer autoload works` timeout on Windows is an environment finding, **not** a
   PSR-4 or class-resolution defect, and the `composer dump-autoload -o` remediation below is a dead
   end — it exits 1 too and leaves the autoloader untouched. It can pass on a warm run and time out

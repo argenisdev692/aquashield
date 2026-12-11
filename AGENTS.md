@@ -65,11 +65,12 @@ research, the audit contract and the closing gate are there and may not be loade
 
 ## 5. Current state (read before assuming a module exists)
 
-`src/Modules/` holds 23 modules (checked 2026-12-07). `Backups`, `Campaigns`, `LeadAppointment`,
+`src/Modules/` holds 25 modules (checked 2026-12-11). `Backups`, `Campaigns`, `LeadAppointment`,
 `Post` and `SocialMedia` are PROGRESSIVE; every other one is FLAT — `AccessControl`, `ActivityLog`,
 `AllianceCompanies`, `Blog`, `CauseOfLosses`, `ClaimStatuses`, `CompanyData`, `ContactSupport`,
-`EmailData`, `InsuranceCompanies`, `MortgageCompanies`, `Portfolios`, `Products`, `PublicCompanies`,
-`ServiceCategories`, `TypeDamages`, `Users` and `Zones`. `ls src/Modules` and the `mode:` line of each
+`DocumentTemplates`, `EmailData`, `InsuranceCompanies`, `MortgageCompanies`,
+`Portfolios`, `Products`, `PublicCompanies`,
+`ServiceCategories`, `TaxDocuments`, `TypeDamages`, `Users` and `Zones`. `ls src/Modules` and the `mode:` line of each
 `ARCHITECTURE.md` are the authority, not this count. Each module has its own `ARCHITECTURE.md` and
 tests; `tests/Architecture/` runs against them — run it, a date in a document is not a result. The
 frontend layers are also

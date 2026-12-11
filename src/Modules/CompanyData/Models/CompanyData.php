@@ -10,9 +10,11 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Modules\ActivityLog\Models\ActivityEntry;
+use Modules\TaxDocuments\Models\TaxPayee;
 use Shared\Domain\Ports\CompanyBrandingPort;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
@@ -240,5 +242,15 @@ class CompanyData extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * The W-9 record of the company itself.
+     *
+     * @return HasOne<TaxPayee, $this>
+     */
+    public function taxPayee(): HasOne
+    {
+        return $this->hasOne(TaxPayee::class);
     }
 }

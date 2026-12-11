@@ -8,10 +8,12 @@ use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Http\File;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use League\Flysystem\UnableToRetrieveMetadata;
 use Shared\Domain\Exceptions\StorageObjectNotFoundException;
 use Shared\Domain\Exceptions\StorageWriteException;
 use Shared\Domain\Ports\StoragePort;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 
 /**
  * StoragePort over the S3-compatible Cloudflare R2 disk.
@@ -24,7 +26,7 @@ use Shared\Domain\Ports\StoragePort;
  * (never double-prefix with `R2_URL`), while exists/delete/temporaryUrl strip
  * the URL down to the object key for the S3 API.
  */
-final readonly class R2StorageAdapter implements StoragePort
+readonly class R2StorageAdapter implements StoragePort
 {
     private Filesystem $disk;
 
@@ -61,11 +63,21 @@ final readonly class R2StorageAdapter implements StoragePort
         return $path;
     }
 
-    public function temporaryUrl(string $path, \DateTimeInterface $expiresAt): string
+    public function temporaryUrl(string $path, \DateTimeInterface $expiresAt, ?string $downloadName = null): string
     {
+        $options = $downloadName === null ? [] : [
+            // Signed into the URL, so it also covers objects already stored.
+            'ResponseContentDisposition' => HeaderUtils::makeDisposition(
+                HeaderUtils::DISPOSITION_ATTACHMENT,
+                $downloadName,
+                str_replace('%', '', Str::ascii($downloadName)),
+            ),
+        ];
+
         return $this->disk->temporaryUrl(
             $this->normalizeObjectKey($path),
             CarbonImmutable::instance($expiresAt),
+            $options,
         );
     }
 

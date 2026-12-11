@@ -6,9 +6,16 @@ use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Modules\CompanyData\Models\CompanyData;
 
 uses(RefreshDatabase::class);
+
+beforeEach(function (): void {
+    // The catalogue seeder uploads document files.
+    Storage::fake('r2_private');
+    config(['seed.document_templates_path' => storage_path('framework/testing/no-agreements')]);
+});
 
 it('seeds roles, demo users and the company singleton with a demo password', function (): void {
     config([

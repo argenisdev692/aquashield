@@ -215,13 +215,13 @@ final class UserSeeder extends Seeder
         }
 
         // One shared local password: the accounts are demo data, not a
-        // production credential set. Hashing once avoids 26 Argon2 runs.
+        // production credential set. Hashing once avoids one Argon2 run each.
         $passwordHash = Hash::make($password);
 
         // The first entry is the SUPER_ADMIN demo account. Let the local
         // environment point it at the operator's real admin email without
         // editing the committed demo list.
-        $users = self::USERS;
+        $users = [...self::USERS, ...$this->publicAdjusters()];
         $ownerEmail = trim((string) config('seed.company_owner_email', ''));
 
         if ($ownerEmail !== '') {
@@ -269,5 +269,22 @@ final class UserSeeder extends Seeder
                 $user->assignRole($role);
             }
         }
+    }
+
+    /** @return list<array{first_name: string, username: string, email: string, role: string}> */
+    private function publicAdjusters(): array
+    {
+        $adjusters = [];
+
+        foreach (config()->array('seed.public_adjusters') as $name => $email) {
+            $adjusters[] = [
+                'first_name' => ucfirst((string) $name),
+                'username' => $name.'.adjuster',
+                'email' => (string) $email,
+                'role' => RoleName::PublicAdjuster->value,
+            ];
+        }
+
+        return $adjusters;
     }
 }

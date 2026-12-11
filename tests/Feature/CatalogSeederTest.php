@@ -5,8 +5,15 @@ declare(strict_types=1);
 use Database\Seeders\CatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
+
+beforeEach(function (): void {
+    Storage::fake('r2_private');
+    // The client's agreement files are not part of the repository.
+    config(['seed.document_templates_path' => storage_path('framework/testing/no-agreements')]);
+});
 
 it('seeds every catalogue without users and stays unchanged on a re-run', function (): void {
     $expected = [
@@ -30,6 +37,15 @@ it('seeds every catalogue without users and stays unchanged on a re-run', functi
     foreach ($expected as $table => $count) {
         expect(DB::table($table)->count())->toBe($count, $table);
     }
+});
+
+it('seeds the catalogues alone when there is no private bucket', function (): void {
+    config(['filesystems.disks.r2_private.bucket' => null]);
+
+    $this->seed(CatalogSeeder::class);
+
+    expect(DB::table('alliance_companies')->count())->toBe(2)
+        ->and(Storage::disk('r2_private')->allFiles())->toBe([]);
 });
 
 it('marks a mortgage contact as verified only when it has a source', function (): void {

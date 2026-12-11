@@ -1,0 +1,70 @@
+# TaxDocuments
+
+mode: FLAT
+
+Federal tax forms of AquaShield, individuals and vendors. Separate from `DocumentTemplates`: a W-9 is a tax record
+with its own number, history and access rules, not a contract template.
+
+Triggers (2 are needed for PROGRESSIVE): invariants, yes (closed forms are immutable, one draft and one signed form
+per payee). Models with rules, 2 of 3. Substituted persistence or service, no (tests fake the disk, not a port).
+Extraction, no.
+
+## Model
+
+- `TaxPayee`: `company` (linked to `company_data`, only one), `individual` (optionally linked to a user) or
+  `vendor` (stands alone). It cannot be deleted while it has forms.
+- `W9Form`: one row per version of Form W-9 Rev. March 2024. `draft → signed → superseded`, or `draft → rejected`.
+  Only a draft can be edited or deleted. A correction is a new version.
+
+## Security
+
+- `tin` is encrypted with the application key and is never serialised, logged or put in the audit trail. Screens use
+  `maskedTin()`. **Losing `APP_KEY` loses every stored number**; rotate it with `APP_PREVIOUS_KEYS`.
+- `W9FormPolicy`: `viewTaxId` needs `VIEW_TAX_ID_TAX_DOCUMENT`. `download` needs `DOWNLOAD_TAX_DOCUMENT`, plus
+  `viewTaxId` for any payee other than the company. The seeder gives `ADMIN` neither `VIEW_TAX_ID` nor the vendor
+  downloads that follow from it.
+- **Signing on screen is the company certifying under penalties of perjury.** It needs `SIGN_TAX_DOCUMENT`, which the
+  seeder gives only to `SUPER_ADMIN`, and the company payee. No role may do it for a vendor or an individual:
+  the policy and `SignW9Action` both refuse. The signer's name is the account's, never typed.
+- The signer reads `GET /api/w9-forms/{uuid}/certification` and sends its `sha256` back. `w9_certifications` keeps
+  who, when, IP address, user agent, the exact wording and the hashes of the blank and signed forms. Rows are never
+  updated or deleted. The address and browser stay out of the activity log.
+- A scan is a paper signature by its payee. Filing it records who filed it and certifies nothing for that user.
+- The guards are model events and partial unique indexes. A query-builder `update()` skips the events, so writes go
+  through the models.
+- The events only see the instance in memory. Every write to a draft therefore reads it again with
+  `W9Form::lockDraft()` inside a transaction.
+- The model's log names no personal data, so `w9_draft_updated` and `tax_payee_renamed` record which fields changed,
+  never their values.
+
+## API and PDF
+
+- `/api/tax-payees` (list, create, show with history, rename, new draft) and `/api/w9-forms/{uuid}` (show, edit and
+  delete a draft, `certification`, `sign`, `signed-copy`, `pdf`).
+- `Templates/w9-2024-03.html` is the official form with variables; `Support/W9Template` is the only place a record is
+  put into it, and the shared `HtmlPdfPort` renders it. A test checks the two list the same variables. A new IRS
+  revision is a new file and a new `form_revision`.
+- **The form carries legal wording.** Only the file in the repository is printed, and only when its SHA-256 equals
+  `W9Template::APPROVED_SHA256`. Changing it means changing the file, that hash and, for the certification,
+  `W9CertificationWording` in one reviewed commit; git history is the record of who and when.
+- `pdf` returns the stored signed copy, or a preview of the draft. It is audited and sent with `no-store`.
+- Signing is either on screen (`signature_image` and the certification) or a scan of a paper-signed form. The image
+  must be a real PNG or JPEG with visible ink. The document is rendered and stored before any row is locked; the
+  transaction then refuses it if the draft changed, supersedes the previous signed version and freezes.
+- Instants are stored in UTC. The date printed on a form, and `signed_on` in the API, are in the zone of
+  `config/tax-documents.php`.
+
+## Tests
+
+SQLite has no row locks. `W9PostgresConcurrencyTest` proves them with two PostgreSQL connections in two processes;
+it is skipped on SQLite and runs with `composer test:pgsql` and in the PostgreSQL CI job.
+
+## Not built yet
+
+Screens, a link for vendors to fill and sign their own form (until then `ADMIN` can create a vendor draft but cannot
+sign or download it), and review (`rejected`, `verified_at`).
+
+## Where files live
+
+The `r2_private` disk (`R2_PRIVATE_BUCKET`), reached through `Shared\Domain\Ports\PrivateStoragePort`. Public access
+on that bucket must stay off. The app refuses to use the public bucket in its place.

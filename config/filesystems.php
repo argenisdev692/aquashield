@@ -89,6 +89,26 @@ return [
             'report' => false,
         ],
 
+        /*
+         * Documents and tax forms. A second bucket with public access OFF; there
+         * is no `url`, so nothing can be addressed without a signature.
+         */
+        'r2_private' => [
+            'driver' => 's3',
+            'key' => env('R2_ACCESS_KEY_ID'),
+            'secret' => env('R2_SECRET_ACCESS_KEY'),
+            'region' => env('R2_DEFAULT_REGION', 'auto'),
+            'bucket' => env('R2_PRIVATE_BUCKET'),
+            'endpoint' => env('R2_ENDPOINT'),
+            'use_path_style_endpoint' => env('R2_USE_PATH_STYLE_ENDPOINT', true),
+            'http' => [
+                'timeout' => (int) env('R2_HTTP_TIMEOUT', 30),
+                'connect_timeout' => (int) env('R2_CONNECT_TIMEOUT', 5),
+            ],
+            'throw' => false,
+            'report' => false,
+        ],
+
     ],
 
     /*

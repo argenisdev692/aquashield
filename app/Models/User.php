@@ -33,6 +33,9 @@ use Laravel\Sanctum\PersonalAccessToken;
 use Modules\AllianceCompanies\Models\AllianceCompany;
 use Modules\Blog\Models\BlogCategory;
 use Modules\CompanyData\Models\CompanyData;
+use Modules\DocumentTemplates\Models\DocumentTemplate;
+use Modules\DocumentTemplates\Models\DocumentTemplateAdjuster;
+use Modules\DocumentTemplates\Models\DocumentTemplateAlliance;
 use Modules\EmailData\Models\EmailData;
 use Modules\InsuranceCompanies\Models\InsuranceCompany;
 use Modules\MortgageCompanies\Models\MortgageCompany;
@@ -40,6 +43,7 @@ use Modules\Post\Infrastructure\Persistence\Eloquent\Models\PostAiGenerationEloq
 use Modules\Post\Infrastructure\Persistence\Eloquent\Models\PostEloquentModel;
 use Modules\PublicCompanies\Models\PublicCompany;
 use Modules\ServiceCategories\Models\ServiceCategory;
+use Modules\TaxDocuments\Models\TaxPayee;
 use Modules\Users\Enums\UserStatus;
 use Modules\Zones\Models\Zone;
 use Spatie\OneTimePasswords\Models\Concerns\HasOneTimePasswords;
@@ -193,6 +197,15 @@ use Spatie\Permission\Traits\HasRoles;
  * @property-read int|null $zones_count
  * @property-read Collection<int, EmailData> $emailData
  * @property-read int|null $email_data_count
+ * @property-read Collection<int, DocumentTemplateAlliance> $documentTemplateAlliances
+ * @property-read int|null $document_template_alliances_count
+ * @property-read Collection<int, DocumentTemplate> $documentTemplates
+ * @property-read int|null $document_templates_count
+ * @property-read Collection<int, DocumentTemplateAdjuster> $documentTemplateAdjusterUploads
+ * @property-read int|null $document_template_adjuster_uploads_count
+ * @property-read Collection<int, DocumentTemplateAdjuster> $ownDocumentTemplates
+ * @property-read int|null $own_document_templates_count
+ * @property-read TaxPayee|null $taxPayee
  *
  * @mixin \Eloquent
  */
@@ -431,6 +444,46 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
+     * Document templates whose current file this user uploaded.
+     *
+     * @return HasMany<DocumentTemplate, $this>
+     */
+    public function documentTemplates(): HasMany
+    {
+        return $this->hasMany(DocumentTemplate::class, 'uploaded_by');
+    }
+
+    /**
+     * Alliance templates whose current file this user uploaded.
+     *
+     * @return HasMany<DocumentTemplateAlliance, $this>
+     */
+    public function documentTemplateAlliances(): HasMany
+    {
+        return $this->hasMany(DocumentTemplateAlliance::class, 'uploaded_by');
+    }
+
+    /**
+     * Adjuster templates whose current file this user uploaded.
+     *
+     * @return HasMany<DocumentTemplateAdjuster, $this>
+     */
+    public function documentTemplateAdjusterUploads(): HasMany
+    {
+        return $this->hasMany(DocumentTemplateAdjuster::class, 'uploaded_by');
+    }
+
+    /**
+     * Templates that belong to this public adjuster.
+     *
+     * @return HasMany<DocumentTemplateAdjuster, $this>
+     */
+    public function ownDocumentTemplates(): HasMany
+    {
+        return $this->hasMany(DocumentTemplateAdjuster::class, 'public_adjuster_id');
+    }
+
+    /**
      * Posts authored by this user.
      *
      * @return HasMany<PostEloquentModel, $this>
@@ -479,5 +532,15 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function registeredUsers(): HasMany
     {
         return $this->hasMany(self::class, 'registered_by_id');
+    }
+
+    /**
+     * The W-9 record of this person, when they are paid as an individual.
+     *
+     * @return HasOne<TaxPayee, $this>
+     */
+    public function taxPayee(): HasOne
+    {
+        return $this->hasOne(TaxPayee::class);
     }
 }

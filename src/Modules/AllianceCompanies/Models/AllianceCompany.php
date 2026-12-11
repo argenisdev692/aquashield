@@ -12,6 +12,8 @@ use Illuminate\Database\Eloquent\Attributes\UseEloquentBuilder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\HasBuilder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Modules\DocumentTemplates\Models\DocumentTemplateAlliance;
 use Shared\Infrastructure\Persistence\Catalog\CatalogBuilder;
 use Shared\Infrastructure\Persistence\Catalog\CatalogModel;
 
@@ -62,6 +64,12 @@ final class AllianceCompany extends CatalogModel
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** @return HasMany<DocumentTemplateAlliance, $this> */
+    public function documentTemplates(): HasMany
+    {
+        return $this->hasMany(DocumentTemplateAlliance::class);
     }
 
     /** @return array<string, string> */

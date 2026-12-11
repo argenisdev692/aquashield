@@ -137,7 +137,7 @@ return [
         ],
         'symfony_request' => [
             'label' => env('DEBUGBAR_OPTIONS_SYMFONY_REQUEST_LABEL', true),  // Show route on bar
-            'masked' => [], // List of keys that are masked
+            'masked' => ['tin', 'signature_image'], // List of keys that are masked
         ],
         'events' => [
             'data' => env('DEBUGBAR_OPTIONS_EVENTS_DATA', false), // Collect events data

@@ -103,7 +103,6 @@ class RolePermissionSeeder extends Seeder
         'CLIENT',
         'CONTACT',
         'SPECTATOR',
-        'W9FORM',
         'SALESPERSON_SIGNATURE',
         'SERVICE_REQUEST',
         'PRODUCT',
@@ -111,6 +110,9 @@ class RolePermissionSeeder extends Seeder
         'CUSTOMER',
         'PROPERTIES',
         'SERVICE_CATEGORY',
+        'DOCUMENT_TEMPLATE',
+        'DOCUMENT_TEMPLATE_ALLIANCE',
+        'DOCUMENT_TEMPLATE_ADJUSTER',
     ];
 
     /**
@@ -137,6 +139,22 @@ class RolePermissionSeeder extends Seeder
      * @var list<string>
      */
     private const array ADMIN_CATALOG_MODULES = ['CATEGORY_PRODUCT', 'EMAIL_DATA'];
+
+    /**
+     * Private document files: ADMIN holds the full set, export included.
+     *
+     * @var list<string>
+     */
+    private const array DOCUMENT_MODULES = ['DOCUMENT_TEMPLATE', 'DOCUMENT_TEMPLATE_ALLIANCE', 'DOCUMENT_TEMPLATE_ADJUSTER'];
+
+    /**
+     * Tax forms have no bulk, restore or export. Seeing a full taxpayer number,
+     * and signing for the company under penalties of perjury, are their own
+     * rights, which ADMIN does not get by default.
+     *
+     * @var list<string>
+     */
+    private const array TAX_DOCUMENT_ACTIONS = ['VIEW_ANY', 'VIEW', 'CREATE', 'UPDATE', 'DELETE', 'DOWNLOAD', 'VIEW_TAX_ID', 'SIGN'];
 
     /** @var list<string> */
     private const array CATALOG_MANAGE_ACTIONS = [
@@ -380,10 +398,16 @@ class RolePermissionSeeder extends Seeder
     public function catalogGrants(): array
     {
         return [
-            RoleName::Admin->value => $this->matrix(
-                [...self::CATALOG_MODULES, ...self::ADMIN_CATALOG_MODULES],
-                self::CATALOG_MANAGE_ACTIONS,
-            ),
+            RoleName::Admin->value => [
+                ...$this->matrix(
+                    [...self::CATALOG_MODULES, ...self::ADMIN_CATALOG_MODULES],
+                    self::CATALOG_MANAGE_ACTIONS,
+                ),
+                ...$this->matrix(self::DOCUMENT_MODULES, self::MODULES_ACTIONS),
+                ...$this->matrix(['TAX_DOCUMENT'], array_values(array_diff(self::TAX_DOCUMENT_ACTIONS, ['VIEW_TAX_ID', 'SIGN']))),
+            ],
+            // View and download only; the rows are limited to the adjuster's own.
+            RoleName::PublicAdjuster->value => $this->matrix(['DOCUMENT_TEMPLATE_ADJUSTER'], self::CATALOG_READ_ACTIONS),
             self::INSPECTOR_ROLE => [
                 ...$this->matrix(self::CATALOG_MODULES, self::CATALOG_READ_ACTIONS),
                 ...$this->matrix(['CLAIM', 'SCOPE_SHEET'], self::INSPECTOR_CLAIM_ACTIONS),
@@ -417,6 +441,7 @@ class RolePermissionSeeder extends Seeder
             ...$this->matrix(['CAMPAIGNS'], self::CAMPAIGN_GENERATE_ACTIONS),
             ...$this->matrix(self::READ_ONLY_MODULES, self::READ_ONLY_ACTIONS),
             ...$this->matrix(['BACKUPS'], self::BACKUP_ACTIONS),
+            ...$this->matrix(['TAX_DOCUMENT'], self::TAX_DOCUMENT_ACTIONS),
             ...$this->matrix(self::SYSTEM_MONITORING_MODULES, self::SYSTEM_MONITORING_ACTIONS),
             ...$this->matrix(self::SELF_SERVICE_MODULES, self::SELF_SERVICE_ACTIONS),
         ];

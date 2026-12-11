@@ -8,7 +8,8 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Reference catalogues. Safe to re-run: every seeder only inserts what is missing.
+ * Reference catalogues and the company's document files. Safe to re-run: every
+ * seeder only inserts what is missing.
  */
 class CatalogSeeder extends Seeder
 {
@@ -29,6 +30,26 @@ class CatalogSeeder extends Seeder
                 MortgageCompanySeeder::class,
                 EmailDataSeeder::class,
             ]);
+        });
+
+        $this->seedDocuments();
+    }
+
+    /**
+     * The agreements go to the private bucket. An upload cannot
+     * be rolled back, so it waits for the outermost commit, and without that
+     * bucket there is nowhere to put them.
+     */
+    private function seedDocuments(): void
+    {
+        if (blank(config('filesystems.disks.r2_private.bucket'))) {
+            $this->command?->warn('Skipped the document templates: R2_PRIVATE_BUCKET is not set.');
+
+            return;
+        }
+
+        DB::afterCommit(function (): void {
+            $this->call(DocumentTemplateSeeder::class);
         });
     }
 }

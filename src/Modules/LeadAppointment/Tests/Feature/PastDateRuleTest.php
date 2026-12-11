@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Modules\LeadAppointment\Domain\Exceptions\PastDateException;
 use Modules\LeadAppointment\Infrastructure\Persistence\Eloquent\Models\AvailabilityException;
 use Modules\LeadAppointment\Infrastructure\Persistence\Eloquent\Models\Lead;
 use Modules\LeadAppointment\Tests\Support\LeadAppointmentFixtures;
@@ -23,7 +24,7 @@ beforeEach(function (): void {
     $this->message = 'Choose today or a later date.';
 });
 
-function leadPayload(array $dates): array
+function pastDateRuleLead(array $dates): array
 {
     return [
         'first_name' => 'Ada',
@@ -102,18 +103,18 @@ describe('availability closures', function (): void {
 describe('lead dates', function (): void {
     it('refuses a past follow-up or inspection date on a new lead', function (): void {
         $this->actingAs($this->admin)
-            ->postJson('/leads', leadPayload([
+            ->postJson('/leads', pastDateRuleLead([
                 'follow_up_date' => $this->today->subDay()->toDateString(),
                 'inspection_date' => $this->today->subDays(3)->toDateString(),
             ]))
             ->assertUnprocessable()
             ->assertJsonValidationErrors([
                 'follow_up_date' => $this->message,
-                'inspection_date' => $this->message,
+                'inspection_date' => PastDateException::INSPECTION,
             ]);
 
         $this->actingAs($this->admin)
-            ->postJson('/leads', leadPayload(['follow_up_date' => $this->today->toDateString()]))
+            ->postJson('/leads', pastDateRuleLead(['follow_up_date' => $this->today->toDateString()]))
             ->assertCreated();
     });
 
@@ -127,7 +128,7 @@ describe('lead dates', function (): void {
         ]);
 
         $this->actingAs($this->admin)
-            ->putJson('/leads/'.$lead->uuid, leadPayload([
+            ->putJson('/leads/'.$lead->uuid, pastDateRuleLead([
                 'follow_up_date' => $past,
                 'inspection_date' => $past,
                 'notes' => 'Called again',
@@ -146,14 +147,14 @@ describe('lead dates', function (): void {
         ]);
 
         $this->actingAs($this->admin)
-            ->putJson('/leads/'.$lead->uuid, leadPayload([
+            ->putJson('/leads/'.$lead->uuid, pastDateRuleLead([
                 'follow_up_date' => $this->today->subDays(2)->toDateString(),
             ]))
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['follow_up_date' => $this->message]);
 
         $this->actingAs($this->admin)
-            ->putJson('/leads/'.$lead->uuid, leadPayload([
+            ->putJson('/leads/'.$lead->uuid, pastDateRuleLead([
                 'follow_up_date' => $this->today->addDays(2)->toDateString(),
             ]))
             ->assertOk();
@@ -174,7 +175,7 @@ describe('lead dates', function (): void {
                 'inspection_date' => $this->today->subDays(2)->toDateString(),
             ])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['inspection_date' => $this->message]);
+            ->assertJsonValidationErrors(['inspection_date' => PastDateException::INSPECTION]);
 
         $this->actingAs($this->admin)
             ->postJson('/leads/'.$lead->uuid.'/status', [

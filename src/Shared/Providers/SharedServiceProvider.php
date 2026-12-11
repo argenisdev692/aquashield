@@ -12,7 +12,9 @@ use Illuminate\Support\ServiceProvider;
 use Shared\Domain\Ports\AuditPort;
 use Shared\Domain\Ports\CompanyBrandingPort;
 use Shared\Domain\Ports\ExportPort;
+use Shared\Domain\Ports\HtmlPdfPort;
 use Shared\Domain\Ports\ImageOptimizerPort;
+use Shared\Domain\Ports\PrivateStoragePort;
 use Shared\Domain\Ports\SpeechSynthesizerPort;
 use Shared\Domain\Ports\StoragePort;
 use Shared\Domain\Ports\TransactionPort;
@@ -30,6 +32,7 @@ use Shared\Infrastructure\Image\InterventionWebpOptimizer;
 use Shared\Infrastructure\Mail\MailInterface;
 use Shared\Infrastructure\Mail\ResendMailAdapter;
 use Shared\Infrastructure\OpenApi\SpatieDataToSchema;
+use Shared\Infrastructure\Pdf\DompdfHtmlPdfAdapter;
 use Shared\Infrastructure\Research\FirecrawlClientInterface;
 use Shared\Infrastructure\Research\FirecrawlScrapeAdapter;
 use Shared\Infrastructure\Research\TavilyClientInterface;
@@ -37,6 +40,7 @@ use Shared\Infrastructure\Research\TavilyResearchAdapter;
 use Shared\Infrastructure\Resilience\CircuitBreaker\CircuitBreaker;
 use Shared\Infrastructure\Resilience\CircuitBreaker\CircuitBreakerInterface;
 use Shared\Infrastructure\Speech\ElevenLabsSpeechSynthesizer;
+use Shared\Infrastructure\Storage\R2PrivateStorageAdapter;
 use Shared\Infrastructure\Storage\R2StorageAdapter;
 
 /**
@@ -49,10 +53,12 @@ final class SharedServiceProvider extends ServiceProvider
     {
         $this->app->bind(AuditPort::class, SpatieActivityLogAdapter::class);
         $this->app->bind(StoragePort::class, R2StorageAdapter::class);
+        $this->app->bind(PrivateStoragePort::class, R2PrivateStorageAdapter::class);
         $this->app->bind(ImageOptimizerPort::class, InterventionWebpOptimizer::class);
         $this->app->bind(CompanyBrandingPort::class, CompanyProfileAdapter::class);
         // CSV/Excel handled here; PDF delegated to DomPdfExportAdapter (auto-resolved).
         $this->app->bind(ExportPort::class, SimpleExcelExportAdapter::class);
+        $this->app->bind(HtmlPdfPort::class, DompdfHtmlPdfAdapter::class);
         $this->app->bind(AIClientInterface::class, LaravelAIAdapter::class);
         // One scope per request/job: carries the active CacheablePrompt from
         // PromptCachingAIClient to the agent's providerOptions(). `scoped` (not

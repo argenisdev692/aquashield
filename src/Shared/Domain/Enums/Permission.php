@@ -266,6 +266,45 @@ enum Permission: string
     case BulkDeletePortfolio = 'BULK_DELETE_PORTFOLIO';
     case BulkRestorePortfolio = 'BULK_RESTORE_PORTFOLIO';
 
+    case ViewAnyDocumentTemplate = 'VIEW_ANY_DOCUMENT_TEMPLATE';
+    case ViewDocumentTemplate = 'VIEW_DOCUMENT_TEMPLATE';
+    case CreateDocumentTemplate = 'CREATE_DOCUMENT_TEMPLATE';
+    case UpdateDocumentTemplate = 'UPDATE_DOCUMENT_TEMPLATE';
+    case DeleteDocumentTemplate = 'DELETE_DOCUMENT_TEMPLATE';
+    case RestoreDocumentTemplate = 'RESTORE_DOCUMENT_TEMPLATE';
+    case BulkDeleteDocumentTemplate = 'BULK_DELETE_DOCUMENT_TEMPLATE';
+    case BulkRestoreDocumentTemplate = 'BULK_RESTORE_DOCUMENT_TEMPLATE';
+    case ExportDocumentTemplate = 'EXPORT_DOCUMENT_TEMPLATE';
+
+    case ViewAnyDocumentTemplateAlliance = 'VIEW_ANY_DOCUMENT_TEMPLATE_ALLIANCE';
+    case ViewDocumentTemplateAlliance = 'VIEW_DOCUMENT_TEMPLATE_ALLIANCE';
+    case CreateDocumentTemplateAlliance = 'CREATE_DOCUMENT_TEMPLATE_ALLIANCE';
+    case UpdateDocumentTemplateAlliance = 'UPDATE_DOCUMENT_TEMPLATE_ALLIANCE';
+    case DeleteDocumentTemplateAlliance = 'DELETE_DOCUMENT_TEMPLATE_ALLIANCE';
+    case RestoreDocumentTemplateAlliance = 'RESTORE_DOCUMENT_TEMPLATE_ALLIANCE';
+    case BulkDeleteDocumentTemplateAlliance = 'BULK_DELETE_DOCUMENT_TEMPLATE_ALLIANCE';
+    case BulkRestoreDocumentTemplateAlliance = 'BULK_RESTORE_DOCUMENT_TEMPLATE_ALLIANCE';
+    case ExportDocumentTemplateAlliance = 'EXPORT_DOCUMENT_TEMPLATE_ALLIANCE';
+
+    case ViewAnyDocumentTemplateAdjuster = 'VIEW_ANY_DOCUMENT_TEMPLATE_ADJUSTER';
+    case ViewDocumentTemplateAdjuster = 'VIEW_DOCUMENT_TEMPLATE_ADJUSTER';
+    case CreateDocumentTemplateAdjuster = 'CREATE_DOCUMENT_TEMPLATE_ADJUSTER';
+    case UpdateDocumentTemplateAdjuster = 'UPDATE_DOCUMENT_TEMPLATE_ADJUSTER';
+    case DeleteDocumentTemplateAdjuster = 'DELETE_DOCUMENT_TEMPLATE_ADJUSTER';
+    case RestoreDocumentTemplateAdjuster = 'RESTORE_DOCUMENT_TEMPLATE_ADJUSTER';
+    case BulkDeleteDocumentTemplateAdjuster = 'BULK_DELETE_DOCUMENT_TEMPLATE_ADJUSTER';
+    case BulkRestoreDocumentTemplateAdjuster = 'BULK_RESTORE_DOCUMENT_TEMPLATE_ADJUSTER';
+    case ExportDocumentTemplateAdjuster = 'EXPORT_DOCUMENT_TEMPLATE_ADJUSTER';
+
+    case ViewAnyTaxDocument = 'VIEW_ANY_TAX_DOCUMENT';
+    case ViewTaxDocument = 'VIEW_TAX_DOCUMENT';
+    case CreateTaxDocument = 'CREATE_TAX_DOCUMENT';
+    case UpdateTaxDocument = 'UPDATE_TAX_DOCUMENT';
+    case DeleteTaxDocument = 'DELETE_TAX_DOCUMENT';
+    case DownloadTaxDocument = 'DOWNLOAD_TAX_DOCUMENT';
+    case ViewTaxIdTaxDocument = 'VIEW_TAX_ID_TAX_DOCUMENT';
+    case SignTaxDocument = 'SIGN_TAX_DOCUMENT';
+
     /**
      * @return list<string>
      */

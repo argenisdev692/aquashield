@@ -138,5 +138,8 @@ jobs:
       - name: Run ContactSupport suite on PostgreSQL
         run: vendor/bin/pest --configuration=phpunit.pgsql.xml src/Modules/ContactSupport
 
+      - name: Run TaxDocuments suite on PostgreSQL
+        run: vendor/bin/pest --configuration=phpunit.pgsql.xml src/Modules/TaxDocuments
+
       - name: Run architecture suite on PostgreSQL
         run: vendor/bin/pest --configuration=phpunit.pgsql.xml tests/Architecture

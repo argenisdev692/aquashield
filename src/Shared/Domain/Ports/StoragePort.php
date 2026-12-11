@@ -31,9 +31,10 @@ interface StoragePort
     public function putFile(string $directory, \SplFileInfo $file, string $visibility = 'private'): string;
 
     /**
-     * Time-limited signed URL for a private object.
+     * Time-limited signed URL for a private object. With a `$downloadName` the
+     * link saves the file under it instead of opening it in the browser.
      */
-    public function temporaryUrl(string $path, \DateTimeInterface $expiresAt): string;
+    public function temporaryUrl(string $path, \DateTimeInterface $expiresAt, ?string $downloadName = null): string;
 
     /**
      * Time-limited signed PUT URL for direct browser → cloud uploads (S3/R2).

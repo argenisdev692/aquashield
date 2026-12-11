@@ -849,6 +849,65 @@ declare namespace Modules {
             };
         }
     }
+    namespace DocumentTemplates {
+        namespace Data {
+            export type DocumentTemplateCollectionData = {
+                data: Modules.DocumentTemplates.Data.DocumentTemplateData[];
+                current_page: number;
+                per_page: number;
+                total: number;
+            };
+            export type DocumentTemplateData = {
+                uuid: string;
+                template_name: string;
+                template_description: string | null;
+                template_type: string;
+                file_name: string;
+                file_extension: string;
+                uploaded_by_name: string | null;
+                alliance_company: Shared.Application.DTOs.SelectOptionData | null;
+                public_adjuster: Shared.Application.DTOs.SelectOptionData | null;
+                created_at: string | null;
+                updated_at: string | null;
+                deleted_at: string | null;
+            };
+            export type DocumentTemplateDetailData = {
+                data: Modules.DocumentTemplates.Data.DocumentTemplateData;
+            };
+            export type DocumentTemplateFilterData = {
+                type: string | null;
+                uploaded_by: string | null;
+                alliance_company: string | null;
+                date_from: string | null;
+                date_to: string | null;
+                public_adjuster: string | null;
+                search: string | null;
+                trashed: boolean;
+                sort: string;
+                page: number;
+                perPage: number;
+            };
+            export type DocumentTemplateLinkData = {
+                url: string;
+                expires_at: string;
+            };
+        }
+        namespace Enums {
+            export type TemplateAbility =
+                | 'VIEW_ANY'
+                | 'VIEW'
+                | 'CREATE'
+                | 'UPDATE'
+                | 'DELETE'
+                | 'RESTORE'
+                | 'BULK_DELETE'
+                | 'BULK_RESTORE'
+                | 'EXPORT';
+            export type TemplateField =
+                'template_name' | 'template_description' | 'template_type' | 'template_path';
+            export type TemplateKind = 'general' | 'alliance' | 'adjuster';
+        }
+    }
     namespace EmailData {
         namespace Data {
             export type EmailDataCollectionData = {
@@ -2189,6 +2248,71 @@ declare namespace Modules {
             }
         }
     }
+    namespace TaxDocuments {
+        namespace Data {
+            export type TaxPayeeData = {
+                uuid: string;
+                kind: Modules.TaxDocuments.Enums.PayeeKind;
+                display_name: string;
+                current_form: Modules.TaxDocuments.Data.W9FormData | null;
+                forms: Modules.TaxDocuments.Data.W9FormData[];
+            };
+            export type TaxPayeeFilterData = {
+                search: string | null;
+                kind: Modules.TaxDocuments.Enums.PayeeKind | null;
+                page: number;
+                per_page: number;
+            };
+            export type W9CertificationData = {
+                revision: string;
+                wording: string;
+                sha256: string;
+                item2_struck: boolean;
+            };
+            export type W9FormData = {
+                uuid: string;
+                version: number;
+                status: Modules.TaxDocuments.Enums.W9Status;
+                form_revision: string;
+                name: string | null;
+                business_name: string | null;
+                tax_classification: Modules.TaxDocuments.Enums.TaxClassification | null;
+                llc_classification: string | null;
+                other_classification: string | null;
+                has_foreign_partners: boolean;
+                exempt_payee_code: string | null;
+                fatca_code: string | null;
+                address: string | null;
+                address_2: string | null;
+                city: string | null;
+                state: string | null;
+                zip_code: string | null;
+                requester_name_address: string | null;
+                account_numbers: string | null;
+                tin_type: Modules.TaxDocuments.Enums.TinType | null;
+                masked_tin: string | null;
+                backup_withholding: boolean;
+                signed_by_name: string | null;
+                signed_at: string | null;
+                signed_on: string | null;
+                has_signed_copy: boolean;
+                created_at: string | null;
+            };
+        }
+        namespace Enums {
+            export type PayeeKind = 'company' | 'individual' | 'vendor';
+            export type TaxClassification =
+                | 'individual'
+                | 'c_corporation'
+                | 's_corporation'
+                | 'partnership'
+                | 'trust_estate'
+                | 'llc'
+                | 'other';
+            export type TinType = 'ssn' | 'ein';
+            export type W9Status = 'draft' | 'signed' | 'superseded' | 'rejected';
+        }
+    }
     namespace TypeDamages {
         namespace Data {
             export type TypeDamageCollectionData = {
@@ -2649,8 +2773,43 @@ declare namespace Shared {
                 | 'DELETE_PORTFOLIO'
                 | 'RESTORE_PORTFOLIO'
                 | 'BULK_DELETE_PORTFOLIO'
-                | 'BULK_RESTORE_PORTFOLIO';
-            export type Role = 'SUPER_ADMIN' | 'ADMIN';
+                | 'BULK_RESTORE_PORTFOLIO'
+                | 'VIEW_ANY_DOCUMENT_TEMPLATE'
+                | 'VIEW_DOCUMENT_TEMPLATE'
+                | 'CREATE_DOCUMENT_TEMPLATE'
+                | 'UPDATE_DOCUMENT_TEMPLATE'
+                | 'DELETE_DOCUMENT_TEMPLATE'
+                | 'RESTORE_DOCUMENT_TEMPLATE'
+                | 'BULK_DELETE_DOCUMENT_TEMPLATE'
+                | 'BULK_RESTORE_DOCUMENT_TEMPLATE'
+                | 'EXPORT_DOCUMENT_TEMPLATE'
+                | 'VIEW_ANY_DOCUMENT_TEMPLATE_ALLIANCE'
+                | 'VIEW_DOCUMENT_TEMPLATE_ALLIANCE'
+                | 'CREATE_DOCUMENT_TEMPLATE_ALLIANCE'
+                | 'UPDATE_DOCUMENT_TEMPLATE_ALLIANCE'
+                | 'DELETE_DOCUMENT_TEMPLATE_ALLIANCE'
+                | 'RESTORE_DOCUMENT_TEMPLATE_ALLIANCE'
+                | 'BULK_DELETE_DOCUMENT_TEMPLATE_ALLIANCE'
+                | 'BULK_RESTORE_DOCUMENT_TEMPLATE_ALLIANCE'
+                | 'EXPORT_DOCUMENT_TEMPLATE_ALLIANCE'
+                | 'VIEW_ANY_DOCUMENT_TEMPLATE_ADJUSTER'
+                | 'VIEW_DOCUMENT_TEMPLATE_ADJUSTER'
+                | 'CREATE_DOCUMENT_TEMPLATE_ADJUSTER'
+                | 'UPDATE_DOCUMENT_TEMPLATE_ADJUSTER'
+                | 'DELETE_DOCUMENT_TEMPLATE_ADJUSTER'
+                | 'RESTORE_DOCUMENT_TEMPLATE_ADJUSTER'
+                | 'BULK_DELETE_DOCUMENT_TEMPLATE_ADJUSTER'
+                | 'BULK_RESTORE_DOCUMENT_TEMPLATE_ADJUSTER'
+                | 'EXPORT_DOCUMENT_TEMPLATE_ADJUSTER'
+                | 'VIEW_ANY_TAX_DOCUMENT'
+                | 'VIEW_TAX_DOCUMENT'
+                | 'CREATE_TAX_DOCUMENT'
+                | 'UPDATE_TAX_DOCUMENT'
+                | 'DELETE_TAX_DOCUMENT'
+                | 'DOWNLOAD_TAX_DOCUMENT'
+                | 'VIEW_TAX_ID_TAX_DOCUMENT'
+                | 'SIGN_TAX_DOCUMENT';
+            export type Role = 'SUPER_ADMIN' | 'ADMIN' | 'PUBLIC_ADJUSTER';
             export type Severity = 'low' | 'medium' | 'high';
         }
     }

@@ -9,7 +9,7 @@ description: Stack bindings for the OWASP baseline — PHP 8.6 · Laravel 13 · 
 > is stack-specific: package names, snippets, env keys, verified state. When the
 > stack upgrades, update THIS file — the core stays untouched.
 >
-> **Stack (verified 2026-11-25):** PHP 8.6.0 · Laravel 13.44.1 · React 19.3.1 ·
+> **Stack (verified 2026-11-25):** PHP 8.6.0 · Laravel 13.46.0 · React 19.3.1 ·
 > Inertia 3.11.0/3.4.0 · shadcn/ui CLI 4.23 + Base UI 1.9 · TanStack Query 5.108 +
 > Table 9.3 · Tailwind 4.3.5 · Spatie permission 8.x / data 4.23.1 / activitylog 5.1.5 · R2 storage.
 
