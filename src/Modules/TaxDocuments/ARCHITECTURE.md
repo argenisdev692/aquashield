@@ -44,9 +44,11 @@ Extraction, no.
 - `Templates/w9-2024-03.html` is the official form with variables; `Support/W9Template` is the only place a record is
   put into it, and the shared `HtmlPdfPort` renders it. A test checks the two list the same variables. A new IRS
   revision is a new file and a new `form_revision`.
-- **The form carries legal wording.** Only the file in the repository is printed, and only when its SHA-256 equals
-  `W9Template::APPROVED_SHA256`. Changing it means changing the file, that hash and, for the certification,
-  `W9CertificationWording` in one reviewed commit; git history is the record of who and when.
+- **The form carries legal wording.** It is read from the private bucket (`tax-documents/w9-2024-03.html`), and
+  printed only when its SHA-256 equals `W9Template::APPROVED_SHA256`. A missing or different copy prints nothing:
+  preview and on-screen signing fail until it is put back (`W9TemplateSeeder`). The file in the repository is the
+  reviewed reference. Changing the form means changing it, that hash and, for the certification,
+  `W9CertificationWording` in one reviewed commit, then replacing the copy in the bucket.
 - `pdf` returns the stored signed copy, or a preview of the draft. It is audited and sent with `no-store`.
 - Signing is either on screen (`signature_image` and the certification) or a scan of a paper-signed form. The image
   must be a real PNG or JPEG with visible ink. The document is rendered and stored before any row is locked; the

@@ -7,6 +7,7 @@ use Database\Seeders\AllianceCompanySeeder;
 use Database\Seeders\DocumentTemplateSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Database\Seeders\UserSeeder;
+use Database\Seeders\W9TemplateSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
@@ -14,6 +15,7 @@ use Modules\DocumentTemplates\Enums\TemplateKind;
 use Modules\DocumentTemplates\Models\DocumentTemplate;
 use Modules\DocumentTemplates\Models\DocumentTemplateAdjuster;
 use Modules\DocumentTemplates\Models\DocumentTemplateAlliance;
+use Modules\TaxDocuments\Support\W9Template;
 
 uses(RefreshDatabase::class);
 
@@ -131,5 +133,18 @@ it('records files already in the store without uploading them again', function (
         ...DocumentTemplateAdjuster::query()->orderBy('template_name_adjuster')->pluck('template_path_adjuster'),
         DocumentTemplateAlliance::query()->value('template_path_alliance'),
     ])->toEqualCanonicalizing($keys)
-        ->and(Storage::disk('r2_private')->allFiles())->toEqualCanonicalizing($keys);
+        ->and(Storage::disk('r2_private')->allFiles())->toEqualCanonicalizing([...$keys, W9Template::STORAGE_KEY]);
+});
+
+it('uploads the approved W-9 form, keeps it and replaces any other', function (): void {
+    $template = app(W9Template::class);
+    $disk = Storage::disk('r2_private');
+
+    $this->seed(W9TemplateSeeder::class);
+    expect($disk->get(W9Template::STORAGE_KEY))->toBe($template->bundled());
+
+    $disk->put(W9Template::STORAGE_KEY, '<!DOCTYPE html><html><body>edited</body></html>');
+    $this->seed(W9TemplateSeeder::class);
+
+    expect($template->html())->toBe($template->bundled());
 });

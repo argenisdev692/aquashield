@@ -22,7 +22,7 @@ use Shared\Domain\Enums\Role as RoleName;
 use Shared\Domain\Ports\PrivateStoragePort;
 
 /**
- * Records the agreement files in the object store. CatalogSeeder
+ * Records the agreement files and the W-9 form in the object store. CatalogSeeder
  * calls it when the private bucket is configured; it also runs on its own, after
  * the roles, users and alliance companies are seeded:
  *
@@ -152,6 +152,7 @@ class DocumentTemplateSeeder extends Seeder
             $this->command?->info(($stored ? "Recorded {$key}" : "Uploaded {$template['name']}").'.');
         }
 
+        $this->call(W9TemplateSeeder::class);
     }
 
     private function adjusterUuid(string $adjuster): ?string

@@ -11,13 +11,14 @@ use Modules\TaxDocuments\Enums\TinType;
 use Modules\TaxDocuments\Models\W9Form;
 use RuntimeException;
 use Shared\Domain\Ports\HtmlPdfPort;
+use Shared\Domain\Ports\PrivateStoragePort;
 
 /**
  * The official Form W-9 (Rev. March 2024) as a page with variables, and the one
  * place a record's values are put into them. The result holds the full number.
  *
- * The form carries legally required wording, so no stored or uploaded copy can
- * replace the one reviewed with the code.
+ * The form is read from the private bucket and carries legally required wording,
+ * so a copy that is not the one reviewed with the code is never printed.
  */
 final readonly class W9Template
 {
@@ -26,13 +27,16 @@ final readonly class W9Template
 
     private const int STRIKE_END_LENGTH = 20;
 
+    /** Where the app reads the form from, in the private bucket. */
+    public const string STORAGE_KEY = 'tax-documents/w9-2024-03.html';
+
     /**
      * SHA-256 of the reviewed form, line endings normalised. Changing the form or
      * its wording means changing this in the same reviewed commit.
      */
     public const string APPROVED_SHA256 = '2fbeaffd74299702986e5e0343f19a138926fae0b79428ca7b423cda4ab3522a';
 
-    public function __construct(private HtmlPdfPort $pdf) {}
+    public function __construct(private HtmlPdfPort $pdf, private PrivateStoragePort $storage) {}
 
     /** @return string the PDF bytes */
     public function render(W9Form $form, ?string $signatureImage = null, ?CarbonImmutable $signedOn = null): string
@@ -45,20 +49,36 @@ final readonly class W9Template
     }
 
     /**
-     * The one form that is ever printed: the reviewed file in the repository.
+     * The form that is printed: the copy in the private bucket, and only while it
+     * is the approved one.
      *
-     * @throws RuntimeException when the file on disk is not the approved one
+     * @throws RuntimeException when it is missing or is not the approved one
      */
     public function html(): string
     {
-        // Line endings differ between checkouts and are not a different form.
-        $form = str_replace("\r\n", "\n", File::get(__DIR__.'/../Templates/w9-2024-03.html'));
+        $form = $this->stored()
+            ?? throw new RuntimeException('The W-9 form is not in the private bucket: '.self::STORAGE_KEY.'.');
 
-        if (! hash_equals(self::APPROVED_SHA256, hash('sha256', $form))) {
-            throw new RuntimeException('The W-9 form on disk is not the approved one.');
-        }
+        return $this->approved($form, 'in the private bucket');
+    }
 
-        return $form;
+    /** Whether the bucket already holds the approved form. */
+    public function holdsApprovedForm(): bool
+    {
+        $form = $this->stored();
+
+        return $form !== null && $this->matches($form);
+    }
+
+    /**
+     * The reviewed form in the repository: what the bucket must hold, and what
+     * W9TemplateSeeder puts there.
+     *
+     * @throws RuntimeException when the file is not the approved one
+     */
+    public function bundled(): string
+    {
+        return $this->approved(File::get(__DIR__.'/../Templates/w9-2024-03.html'), 'in the repository');
     }
 
     /**
@@ -101,5 +121,37 @@ final readonly class W9Template
         }
 
         return $variables;
+    }
+
+    private function stored(): ?string
+    {
+        if (! $this->storage->exists(self::STORAGE_KEY)) {
+            return null;
+        }
+
+        $copy = (string) tempnam(sys_get_temp_dir(), 'w9t');
+
+        try {
+            $this->storage->copyToLocal(self::STORAGE_KEY, $copy);
+
+            return (string) file_get_contents($copy);
+        } finally {
+            @unlink($copy);
+        }
+    }
+
+    /** Line endings differ between checkouts and uploads, and are not a different form. */
+    private function matches(string $form): bool
+    {
+        return hash_equals(self::APPROVED_SHA256, hash('sha256', str_replace("\r\n", "\n", $form)));
+    }
+
+    private function approved(string $form, string $where): string
+    {
+        if (! $this->matches($form)) {
+            throw new RuntimeException("The W-9 form {$where} is not the approved one.");
+        }
+
+        return str_replace("\r\n", "\n", $form);
     }
 }

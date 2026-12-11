@@ -41,6 +41,7 @@ describe('with two PostgreSQL connections', function (): void {
 
         $this->artisan('migrate:fresh')->assertSuccessful();
         Storage::fake('r2_private');
+        TaxDocumentFixtures::storeTemplate();
         renderingOnPostgres(static fn (): null => null);
 
         $this->actor = User::factory()->create();
@@ -97,7 +98,7 @@ describe('with two PostgreSQL connections', function (): void {
 
         expectRefused($second, ValidationException::class, 'no longer a draft');
         expect(W9Certification::query()->count())->toBe(1)
-            ->and(Storage::disk('r2_private')->allFiles())->toBe([W9Form::query()->findOrFail($this->draft->id)->signed_copy_path]);
+            ->and(TaxDocumentFixtures::signedFiles())->toBe([W9Form::query()->findOrFail($this->draft->id)->signed_copy_path]);
     });
 
     it('makes a signature wait for a delete in progress, then finds nothing to sign', function (): void {
@@ -112,7 +113,7 @@ describe('with two PostgreSQL connections', function (): void {
 
         expectRefused($second, ModelNotFoundException::class, 'No query results');
         expect(W9Form::query()->count())->toBe(0)
-            ->and(Storage::disk('r2_private')->allFiles())->toBe([]);
+            ->and(TaxDocumentFixtures::signedFiles())->toBe([]);
     });
 
     it('creates one draft when two are asked for at once', function (): void {
@@ -140,7 +141,7 @@ describe('with two PostgreSQL connections', function (): void {
             ->toThrow(ValidationException::class, 'changed while it was being signed')
             ->and(W9Form::query()->findOrFail($this->draft->id)->status)->toBe(W9Status::Draft)
             ->and(W9Certification::query()->count())->toBe(0)
-            ->and(Storage::disk('r2_private')->allFiles())->toBe([]);
+            ->and(TaxDocumentFixtures::signedFiles())->toBe([]);
     });
 });
 

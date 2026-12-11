@@ -6,6 +6,7 @@ use Database\Seeders\CatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Modules\TaxDocuments\Support\W9Template;
 
 uses(RefreshDatabase::class);
 
@@ -13,6 +14,12 @@ beforeEach(function (): void {
     Storage::fake('r2_private');
     // The client's agreement files are not part of the repository.
     config(['seed.document_templates_path' => storage_path('framework/testing/no-agreements')]);
+});
+
+it('puts the W-9 form in the private bucket', function (): void {
+    $this->seed(CatalogSeeder::class);
+
+    Storage::disk('r2_private')->assertExists(W9Template::STORAGE_KEY);
 });
 
 it('seeds every catalogue without users and stays unchanged on a re-run', function (): void {

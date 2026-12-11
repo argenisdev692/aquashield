@@ -6,13 +6,27 @@ namespace Modules\TaxDocuments\Tests\Support;
 
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Support\Facades\Storage;
 use Modules\CompanyData\Models\CompanyData;
 use Modules\TaxDocuments\Enums\PayeeKind;
 use Modules\TaxDocuments\Models\TaxPayee;
+use Modules\TaxDocuments\Support\W9Template;
 
 /** What more than one test file of this module needs. */
 final class TaxDocumentFixtures
 {
+    /** Puts the approved form where the app reads it from, as production has it. */
+    public static function storeTemplate(): void
+    {
+        Storage::disk('r2_private')->put(W9Template::STORAGE_KEY, app(W9Template::class)->bundled());
+    }
+
+    /** @return list<string> what the private bucket holds besides the blank form */
+    public static function signedFiles(): array
+    {
+        return array_values(array_diff(Storage::disk('r2_private')->allFiles(), [W9Template::STORAGE_KEY]));
+    }
+
     /** The one payee that is AquaShield itself, created on first use. */
     public static function companyPayee(): TaxPayee
     {

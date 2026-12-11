@@ -27,6 +27,7 @@ const SIGNING_IMAGE = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAY
 
 beforeEach(function (): void {
     Storage::fake('r2_private');
+    TaxDocumentFixtures::storeTemplate();
     $this->seed(RolePermissionSeeder::class);
 });
 
@@ -61,7 +62,7 @@ it('lets no role sign or read the certification for a vendor or an individual', 
     expect(fn () => app(SignW9Action::class)->electronically($form, SIGNING_IMAGE, $superAdmin, null, null))
         ->toThrow(AuthorizationException::class)
         ->and(W9Certification::query()->count())->toBe(0)
-        ->and(Storage::disk('r2_private')->allFiles())->toBe([]);
+        ->and(TaxDocumentFixtures::signedFiles())->toBe([]);
 })->with([
     'vendor' => PayeeKind::Vendor,
     'individual' => PayeeKind::Individual,
@@ -153,16 +154,35 @@ it('certifies in the words printed on the form', function (): void {
     }
 });
 
-it('prints nothing from a form that differs from the approved one', function (): void {
-    $altered = str_replace('penalties of perjury', 'no penalty at all', app(W9Template::class)->html());
-    File::shouldReceive('get')->andReturn($altered);
+it('prints nothing from a copy in the bucket that was edited', function (): void {
+    $altered = str_replace('penalties of perjury', 'no penalty at all', app(W9Template::class)->bundled());
+    Storage::disk('r2_private')->put(W9Template::STORAGE_KEY, $altered);
 
     expect(fn () => app(W9Template::class)->html())->toThrow(RuntimeException::class, 'not the approved one');
 });
 
-it('accepts the approved form whatever its line endings', function (): void {
-    $windows = str_replace("\n", "\r\n", app(W9Template::class)->html());
-    File::shouldReceive('get')->andReturn($windows);
+it('prints nothing, and signs nothing, while the bucket has no form', function (): void {
+    $form = completeDraft(TaxDocumentFixtures::companyPayee());
+    Storage::disk('r2_private')->delete(W9Template::STORAGE_KEY);
+
+    $this->actingAs(TaxDocumentFixtures::user('SUPER_ADMIN'), 'web')
+        ->postJson("/api/w9-forms/{$form->uuid}/sign", acceptance())
+        ->assertServerError();
+
+    expect($form->refresh()->status->value)->toBe('draft')
+        ->and(W9Certification::query()->count())->toBe(0)
+        ->and(TaxDocumentFixtures::signedFiles())->toBe([]);
+});
+
+it('accepts the approved form in the bucket whatever its line endings', function (): void {
+    $windows = str_replace("\n", "\r\n", app(W9Template::class)->bundled());
+    Storage::disk('r2_private')->put(W9Template::STORAGE_KEY, $windows);
 
     expect(hash('sha256', app(W9Template::class)->html()))->toBe(W9Template::APPROVED_SHA256);
+});
+
+it('does not print an altered form from the repository into the bucket either', function (): void {
+    File::shouldReceive('get')->andReturn('<html>altered</html>');
+
+    expect(fn () => app(W9Template::class)->bundled())->toThrow(RuntimeException::class, 'not the approved one');
 });

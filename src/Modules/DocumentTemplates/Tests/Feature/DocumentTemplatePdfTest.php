@@ -78,7 +78,7 @@ it('accepts a self-contained page', function (): void {
 });
 
 it('accepts what the converter writes', function (): void {
-    $file = UploadedFile::fake()->createWithContent('Form.html', app(W9Template::class)->html());
+    $file = UploadedFile::fake()->createWithContent('Form.html', app(W9Template::class)->bundled());
 
     uploadCompanyHtml($this->admin, $file)->assertCreated();
 });

@@ -28,6 +28,7 @@ const W9_SIGNATURE = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYA
 
 beforeEach(function (): void {
     Storage::fake('r2_private');
+    TaxDocumentFixtures::storeTemplate();
     $this->seed(RolePermissionSeeder::class);
     $this->admin = TaxDocumentFixtures::user('ADMIN');
     // Only this role holds the right to sign for the company by default.
@@ -209,7 +210,7 @@ it('refuses to sign an incomplete draft or without the certification', function 
     switchTo($this->signer)->postJson("/api/w9-forms/{$uuid}/sign", ['signature_image' => 'data:text/html;base64,AA==', 'signed_by_name' => 'S'])
         ->assertJsonValidationErrors(['signature_image', 'certification', 'certification_sha256', 'signed_by_name']);
 
-    expect(Storage::disk('r2_private')->allFiles())->toBe([]);
+    expect(TaxDocumentFixtures::signedFiles())->toBe([]);
 });
 
 /** A PNG data URI of one flat colour; `$transparency` runs from 0 (solid) to 127 (clear). */
@@ -233,7 +234,7 @@ it('refuses a signature that would print as nothing or is too large to decode', 
         ->assertUnprocessable()->assertJsonValidationErrors('signature_image');
 
     expect(W9Form::query()->value('status')->value)->toBe('draft')
-        ->and(Storage::disk('r2_private')->allFiles())->toBe([]);
+        ->and(TaxDocumentFixtures::signedFiles())->toBe([]);
 })->with([
     'not an image' => [fn (): string => 'data:image/png;base64,AAAA'],
     'untouched transparent pad' => [fn (): string => flatPng(300, 100, 0, 127)],

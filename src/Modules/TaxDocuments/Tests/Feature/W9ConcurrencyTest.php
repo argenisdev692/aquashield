@@ -20,6 +20,7 @@ uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
     Storage::fake('r2_private');
+    TaxDocumentFixtures::storeTemplate();
 });
 
 /** A draft with everything signing needs. The number is an obvious placeholder. */
@@ -94,5 +95,5 @@ it('signs nothing and keeps no file when the draft changes while it is rendered'
 
     expect(fn () => signNow($draft))->toThrow(ValidationException::class)
         ->and(W9Form::query()->findOrFail($draft->id)->status)->toBe(W9Status::Draft)
-        ->and(Storage::disk('r2_private')->allFiles())->toBe([]);
+        ->and(TaxDocumentFixtures::signedFiles())->toBe([]);
 });
