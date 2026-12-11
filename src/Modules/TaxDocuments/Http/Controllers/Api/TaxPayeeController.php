@@ -7,7 +7,6 @@ namespace Modules\TaxDocuments\Http\Controllers\Api;
 use App\Models\User;
 use Dedoc\Scramble\Attributes\Parameter;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -25,7 +24,6 @@ use Modules\TaxDocuments\Http\Requests\W9DraftRequest;
 use Modules\TaxDocuments\Models\TaxPayee;
 use Modules\TaxDocuments\Models\W9Form;
 use Shared\Support\Pagination;
-use Shared\Support\SearchPattern;
 
 final readonly class TaxPayeeController
 {
@@ -41,8 +39,7 @@ final readonly class TaxPayeeController
     {
         $page = TaxPayee::query()
             ->with('currentForm:'.W9Form::DATA_COLUMNS)
-            ->when($filters->search, static fn (Builder $query, string $search) => SearchPattern::apply($query, 'display_name', $search))
-            ->when($filters->kind, static fn (Builder $query, PayeeKind $kind) => $query->where('kind', $kind))
+            ->matching($filters)
             ->orderBy('display_name')
             ->orderBy('id')
             ->paginate($filters->perPage, page: $filters->page);

@@ -87,6 +87,10 @@ $app = Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // A failed save redirects back with the request flashed into the session.
+        // A taxpayer number and a drawn signature must never be written there.
+        $exceptions->dontFlash(['tin', 'signature_image']);
+
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

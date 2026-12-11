@@ -16,6 +16,8 @@ final class TaxDocumentsServiceProvider extends ServiceProvider
     {
         Gate::policy(W9Form::class, W9FormPolicy::class);
 
+        $this->loadRoutesFrom(__DIR__.'/../Routes/web.php');
+
         Route::middleware('api')
             ->prefix('api')
             ->group(__DIR__.'/../Routes/api.php');

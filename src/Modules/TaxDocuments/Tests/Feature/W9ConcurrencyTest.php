@@ -15,6 +15,7 @@ use Modules\TaxDocuments\Enums\W9Status;
 use Modules\TaxDocuments\Models\W9Form;
 use Modules\TaxDocuments\Tests\Support\TaxDocumentFixtures;
 use Shared\Domain\Ports\HtmlPdfPort;
+use Shared\Domain\Ports\TransactionPort;
 
 uses(RefreshDatabase::class);
 
@@ -96,4 +97,22 @@ it('signs nothing and keeps no file when the draft changes while it is rendered'
     expect(fn () => signNow($draft))->toThrow(ValidationException::class)
         ->and(W9Form::query()->findOrFail($draft->id)->status)->toBe(W9Status::Draft)
         ->and(TaxDocumentFixtures::signedFiles())->toBe([]);
+});
+
+it('keeps the file when the commit went through and only its answer was lost', function (): void {
+    renderingW9(static fn (): null => null);
+    $draft = signableDraft();
+    app()->instance(TransactionPort::class, new class implements TransactionPort
+    {
+        public function run(Closure $callback): mixed
+        {
+            $callback();
+
+            throw new RuntimeException('The connection dropped after the commit.');
+        }
+    });
+
+    expect(fn () => signNow($draft))->toThrow(RuntimeException::class)
+        ->and(W9Form::query()->findOrFail($draft->id)->status)->toBe(W9Status::Signed)
+        ->and(TaxDocumentFixtures::signedFiles())->toHaveCount(1);
 });

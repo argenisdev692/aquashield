@@ -30,11 +30,15 @@ final readonly class W9FormPolicy
 
     /**
      * Filing a form its payee signed on paper. The file prints the number, so
-     * the right to take it is needed too.
+     * the right to take it is needed too. A scan closes the draft and replaces
+     * the form in force, so for the company it takes the right to sign for it:
+     * filing is not a way around that.
      */
     public function fileSignedCopy(User $user, W9Form $form): bool
     {
-        return $this->update($user, $form) && $this->download($user, $form);
+        return $this->update($user, $form)
+            && $this->download($user, $form)
+            && ($form->payee->kind !== PayeeKind::Company || $user->can(Permission::SignTaxDocument->value));
     }
 
     /**

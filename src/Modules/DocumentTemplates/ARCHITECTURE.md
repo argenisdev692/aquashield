@@ -130,8 +130,11 @@ download. It has no access to company or alliance templates.
 - `download` hands back the uploaded file, so an HTML template downloads as HTML; its PDF is `/pdf`.
 - No cache, queue or domain event: lists are one indexed query plus fixed eager loads, and exports stream
   under a row cap. Promote the PDF export to a queued job if 2 000 rows proves too slow.
-- The Inertia pages (`DocumentTemplates/*`, `DocumentTemplateAlliances/*`, `DocumentTemplateAdjusters/*`) are not built yet, so the web GET
-  screens have no component and there is no navigation link. Build them with `/frontend-new`.
+- The Inertia pages exist (`Pages/DocumentTemplates`, `Pages/DocumentTemplateAlliances`,
+  `Pages/DocumentTemplateAdjusters`, each Index/Create/Edit/Show over `Modules/DocumentTemplates`), with a rail
+  link per kind. The screens do not yet offer to fill an HTML template's `${name}` variables (`POST /{uuid}/pdf`):
+  the server does not list a template's variable names, so that needs a backend change first. The list has no
+  uploader filter for the same reason: the page is given no list of uploaders.
 
 ## Where files live
 

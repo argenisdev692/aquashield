@@ -279,6 +279,8 @@ it('starts a new version from the signed one and keeps the old one as history', 
 
 it('accepts a paper-signed scan and only a PDF', function (): void {
     $uuid = draftFor($this->admin, 'company');
+    // A scan replaces the company's form in force, so only the signer files it.
+    switchTo($this->signer);
     $send = fn (UploadedFile $file) => $this->post(
         "/api/w9-forms/{$uuid}/signed-copy",
         ['file' => $file, 'signed_by_name' => 'Sample Signer', 'signed_on' => now()->toDateString()],
@@ -290,6 +292,34 @@ it('accepts a paper-signed scan and only a PDF', function (): void {
 
     expect($this->get("/api/w9-forms/{$uuid}/pdf")->getContent())->toBe('%PDF-1.7 scanned')
         ->and((string) Storage::disk('r2_private')->get((string) W9Form::query()->value('signed_copy_path')))->not->toContain('scanned');
+});
+
+it('keeps the company form from a scan filed by anyone who may not sign for it', function (): void {
+    $uuid = draftFor($this->admin, 'company');
+    $send = fn () => $this->post(
+        "/api/w9-forms/{$uuid}/signed-copy",
+        ['file' => UploadedFile::fake()->createWithContent('scan.pdf', '%PDF-1.7'), 'signed_by_name' => 'Anyone', 'signed_on' => now()->toDateString()],
+        ['Accept' => 'application/json'],
+    );
+
+    switchTo($this->admin);
+    $send()->assertForbidden();
+    expect(W9Form::query()->firstOrFail()->status->value)->toBe('draft')
+        ->and(TaxDocumentFixtures::signedFiles())->toBe([]);
+
+    switchTo($this->signer);
+    $send()->assertOk()->assertJsonPath('data.status', 'signed');
+});
+
+it('does not rename the company, whose name is its company record', function (): void {
+    draftFor($this->admin, 'company');
+    $payee = TaxPayee::query()->value('uuid');
+
+    $this->putJson("/api/tax-payees/{$payee}", ['display_name' => 'Another Name'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('display_name');
+
+    expect(TaxPayee::query()->value('display_name'))->toBe('Example Co');
 });
 
 it('records which fields of a draft changed, never what they hold', function (): void {
@@ -354,6 +384,7 @@ it('dates a signature in the company zone, not in UTC', function (): void {
 it('keeps the date of a scan and refuses one that has not arrived there yet', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-12-12 02:30:00', 'UTC'));
     $uuid = draftFor($this->admin, 'company');
+    switchTo($this->signer);
     $send = fn (string $date) => $this->post(
         "/api/w9-forms/{$uuid}/signed-copy",
         ['file' => UploadedFile::fake()->createWithContent('scan.pdf', '%PDF-1.7'), 'signed_by_name' => 'Sample Signer', 'signed_on' => $date],

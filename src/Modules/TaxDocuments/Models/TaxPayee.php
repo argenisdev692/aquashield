@@ -8,6 +8,8 @@ use App\Models\User;
 use Database\Factories\TaxPayeeFactory;
 use DomainException;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -16,8 +18,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use Modules\CompanyData\Models\CompanyData;
+use Modules\TaxDocuments\Data\TaxPayeeFilterData;
 use Modules\TaxDocuments\Enums\PayeeKind;
 use Modules\TaxDocuments\Enums\W9Status;
+use Shared\Support\SearchPattern;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
@@ -83,6 +87,19 @@ final class TaxPayee extends Model
             ->logOnlyDirty()
             ->dontLogEmptyChanges()
             ->useLogName('tax-documents');
+    }
+
+    /**
+     * The list both transports share: part of the name and the kind.
+     *
+     * @param Builder<self> $query
+     */
+    #[Scope]
+    protected function matching(Builder $query, TaxPayeeFilterData $filters): void
+    {
+        $query
+            ->when($filters->search, static fn (Builder $query, string $search) => SearchPattern::apply($query, 'display_name', $search))
+            ->when($filters->kind, static fn (Builder $query, PayeeKind $kind) => $query->where('kind', $kind));
     }
 
     /** @return array<string, string> */

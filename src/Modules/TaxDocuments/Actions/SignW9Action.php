@@ -19,6 +19,7 @@ use Modules\TaxDocuments\Models\W9Form;
 use Modules\TaxDocuments\Support\SignedW9Vault;
 use Modules\TaxDocuments\Support\W9CertificationWording;
 use Modules\TaxDocuments\Support\W9Template;
+use Shared\Domain\Enums\Permission;
 use Shared\Domain\Ports\AuditPort;
 use Shared\Domain\Ports\TransactionPort;
 use Throwable;
@@ -63,9 +64,20 @@ final readonly class SignW9Action
         );
     }
 
-    /** Signed on paper: the scan is kept as the signed copy. */
+    /**
+     * Signed on paper: the scan is kept as the signed copy. It replaces the form
+     * in force, so for the company it takes the right to sign, held here too.
+     *
+     * @throws AuthorizationException
+     */
     public function fromScan(W9Form $form, UploadedFile $scan, string $signedByName, CarbonImmutable $signedOn, User $actor): W9Form
     {
+        $isCompany = TaxPayee::query()->whereKey($form->tax_payee_id)->value('kind') === PayeeKind::Company;
+
+        if ($isCompany && ! $actor->can(Permission::SignTaxDocument->value)) {
+            throw new AuthorizationException('Only the signer can file the AquaShield form.');
+        }
+
         return $this->close(
             $form,
             static fn (W9Form $draft): string => (string) $scan->get(),
@@ -132,9 +144,27 @@ final readonly class SignW9Action
                 return $draft;
             });
         } catch (Throwable $exception) {
-            $this->vault->forget($stored['path']);
+            if (! $this->isRecorded($source, $stored['path'])) {
+                $this->vault->forget($stored['path']);
+            }
 
             throw $exception;
+        }
+    }
+
+    /**
+     * Whether the signed form already points at this file. A commit can succeed
+     * and its answer still be lost; deleting the file then would leave a signed
+     * record with nothing behind it. When that cannot be told, the file stays:
+     * an unreferenced encrypted object costs nothing, a missing one cannot be
+     * recovered.
+     */
+    private function isRecorded(W9Form $source, string $path): bool
+    {
+        try {
+            return W9Form::query()->whereKey($source->id)->where('signed_copy_path', $path)->exists();
+        } catch (Throwable) {
+            return true;
         }
     }
 

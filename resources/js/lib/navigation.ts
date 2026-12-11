@@ -18,7 +18,10 @@ import {
     CalendarDays,
     ChartColumn,
     Database,
+    FileCheck,
+    FileSignature,
     FileText,
+    FileUser,
     Film,
     History,
     Inbox,
@@ -41,6 +44,7 @@ import {
     Images,
     Hammer,
     Flag,
+    ReceiptText,
 } from 'lucide-react';
 
 export const DASHBOARD_PATH = '/dashboard';
@@ -179,6 +183,38 @@ export const PRIMARY_NAV: readonly NavItem[] = [
         keywords: 'email data addresses mailboxes company contact',
         section: 'organization',
         permission: 'VIEW_ANY_EMAIL_DATA',
+    },
+    {
+        label: 'Document templates',
+        href: '/document-templates',
+        icon: FileSignature,
+        keywords: 'document templates agreement contract pdf docx html forms w-9 company',
+        section: 'organization',
+        permission: 'VIEW_ANY_DOCUMENT_TEMPLATE',
+    },
+    {
+        label: 'Alliance document templates',
+        href: '/document-template-alliances',
+        icon: FileCheck,
+        keywords: 'alliance document templates agreement partner company pdf docx html',
+        section: 'organization',
+        permission: 'VIEW_ANY_DOCUMENT_TEMPLATE_ALLIANCE',
+    },
+    {
+        label: 'Adjuster document templates',
+        href: '/document-template-adjusters',
+        icon: FileUser,
+        keywords: 'adjuster document templates public adjuster agreement pdf docx html',
+        section: 'organization',
+        permission: 'VIEW_ANY_DOCUMENT_TEMPLATE_ADJUSTER',
+    },
+    {
+        label: 'Tax documents',
+        href: '/tax-documents',
+        icon: ReceiptText,
+        keywords: 'tax documents w-9 w9 form irs taxpayer tin ein ssn vendor payee 1099',
+        section: 'organization',
+        permission: 'VIEW_ANY_TAX_DOCUMENT',
     },
     {
         label: 'Users',

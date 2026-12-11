@@ -2289,6 +2289,12 @@ declare namespace Modules {
     }
     namespace TaxDocuments {
         namespace Data {
+            export type TaxPayeeCollectionData = {
+                data: Modules.TaxDocuments.Data.TaxPayeeData[];
+                current_page: number;
+                per_page: number;
+                total: number;
+            };
             export type TaxPayeeData = {
                 uuid: string;
                 kind: Modules.TaxDocuments.Enums.PayeeKind;
@@ -2307,6 +2313,14 @@ declare namespace Modules {
                 wording: string;
                 sha256: string;
                 item2_struck: boolean;
+            };
+            export type W9FormAbilitiesData = {
+                uuid: string;
+                edit: boolean;
+                delete: boolean;
+                sign: boolean;
+                file_signed_copy: boolean;
+                download: boolean;
             };
             export type W9FormData = {
                 uuid: string;

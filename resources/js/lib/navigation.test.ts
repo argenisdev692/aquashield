@@ -162,3 +162,63 @@ describe('portfolio destinations', () => {
         expect(pricing?.items.map((item) => item.href)).toEqual(['/project-types', '/portfolios']);
     });
 });
+
+describe('document template destinations', () => {
+    const templatePaths = [
+        '/document-templates',
+        '/document-template-alliances',
+        '/document-template-adjusters',
+    ];
+    const templateItems = (permissions: string[]) =>
+        visiblePrimaryNav(permissions)
+            .filter((item) => templatePaths.includes(item.href))
+            .map((item) => item.href);
+
+    it('shows each link only with its own VIEW_ANY permission', () => {
+        expect(templateItems(['VIEW_ANY_DOCUMENT_TEMPLATE'])).toEqual(['/document-templates']);
+        expect(templateItems(['VIEW_ANY_DOCUMENT_TEMPLATE_ALLIANCE'])).toEqual([
+            '/document-template-alliances',
+        ]);
+        // A public adjuster reads its own document and nothing else.
+        expect(templateItems(['VIEW_ANY_DOCUMENT_TEMPLATE_ADJUSTER'])).toEqual([
+            '/document-template-adjusters',
+        ]);
+        expect(
+            templateItems(['VIEW_DOCUMENT_TEMPLATE', 'CREATE_DOCUMENT_TEMPLATE_ALLIANCE']),
+        ).toEqual([]);
+    });
+
+    it('lists them under Organization', () => {
+        const groups = groupedPrimaryNav([
+            'VIEW_ANY_DOCUMENT_TEMPLATE',
+            'VIEW_ANY_DOCUMENT_TEMPLATE_ALLIANCE',
+        ]);
+        const organization = groups.find((group) => group.label === 'Organization');
+
+        expect(organization?.items.map((item) => item.href)).toEqual([
+            '/document-templates',
+            '/document-template-alliances',
+        ]);
+    });
+});
+
+describe('tax document destination', () => {
+    const taxItems = (permissions: string[]) =>
+        visiblePrimaryNav(permissions)
+            .filter((item) => item.href === '/tax-documents')
+            .map((item) => item.href);
+
+    it('shows the link only with VIEW_ANY_TAX_DOCUMENT, not with the right to see one record', () => {
+        expect(taxItems(['VIEW_ANY_TAX_DOCUMENT'])).toEqual(['/tax-documents']);
+        expect(taxItems(['VIEW_TAX_DOCUMENT', 'SIGN_TAX_DOCUMENT'])).toEqual([]);
+        expect(taxItems([])).toEqual([]);
+    });
+
+    it('lists it under Organization', () => {
+        const organization = groupedPrimaryNav(['VIEW_ANY_TAX_DOCUMENT']).find(
+            (group) => group.label === 'Organization',
+        );
+
+        expect(organization?.items.map((item) => item.href)).toEqual(['/tax-documents']);
+    });
+});

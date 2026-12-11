@@ -20,6 +20,9 @@ import { Button } from '@/Components/ui/button';
 import { Eraser, PenLine } from 'lucide-react';
 import SignaturePad from 'signature_pad';
 
+/** Backing pixels per CSS pixel the pad is drawn with, at most. */
+const MAX_PIXEL_RATIO = 2;
+
 interface SignatureFieldProps {
     label: string;
     name: string;
@@ -69,7 +72,9 @@ export default function SignatureField({
             return;
         }
 
-        const ratio = Math.max(window.devicePixelRatio || 1, 1);
+        // Two backing pixels per CSS pixel is as crisp as a signature needs. A wider
+        // ratio on a wide pad would draw a picture past what a server will decode.
+        const ratio = Math.min(Math.max(window.devicePixelRatio || 1, 1), MAX_PIXEL_RATIO);
         const box = canvas.getBoundingClientRect();
 
         canvas.width = Math.max(Math.round(box.width * ratio), 1);

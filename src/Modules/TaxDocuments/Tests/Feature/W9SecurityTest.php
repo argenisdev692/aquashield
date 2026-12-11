@@ -112,6 +112,22 @@ it('does not let a payee with forms be deleted', function (): void {
     expect(fn () => $form->payee->delete())->toThrow(QueryException::class);
 });
 
+it('lets only the signer file a scan for the company, and anyone allowed for a vendor', function (): void {
+    $this->seed(RolePermissionSeeder::class);
+    $companyDraft = W9Form::factory()->for(w9CompanyPayee(), 'payee')->create();
+    $vendorDraft = W9Form::factory()->create();
+
+    $admin = TaxDocumentFixtures::user('ADMIN');
+    $superAdmin = TaxDocumentFixtures::user('SUPER_ADMIN');
+    $may = static fn (User $user, W9Form $form): bool => Gate::forUser($user)->allows('fileSignedCopy', $form);
+
+    expect($may($admin, $companyDraft))->toBeFalse()
+        ->and($may($superAdmin, $companyDraft))->toBeTrue()
+        // ADMIN cannot take a vendor's file, so it cannot file one either.
+        ->and($may($admin, $vendorDraft))->toBeFalse()
+        ->and($may($superAdmin, $vendorDraft))->toBeTrue();
+});
+
 it('separates seeing a record, taking its file and seeing the number', function (): void {
     $this->seed(RolePermissionSeeder::class);
     $companyForm = W9Form::factory()->for(w9CompanyPayee(), 'payee')->signed()->create();

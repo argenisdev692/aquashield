@@ -12,7 +12,9 @@ Extraction, no.
 ## Model
 
 - `TaxPayee`: `company` (linked to `company_data`, only one), `individual` (optionally linked to a user) or
-  `vendor` (stands alone). It cannot be deleted while it has forms.
+  `vendor` (stands alone). It cannot be deleted while it has forms. A vendor or an individual can be renamed; the
+  company cannot, because its name is the company data's (`RenameTaxPayeeAction` refuses it, and the screen sends
+  `canRename: false`).
 - `W9Form`: one row per version of Form W-9 Rev. March 2024. `draft → signed → superseded`, or `draft → rejected`.
   Only a draft can be edited or deleted. A correction is a new version.
 
@@ -29,7 +31,10 @@ Extraction, no.
 - The signer reads `GET /api/w9-forms/{uuid}/certification` and sends its `sha256` back. `w9_certifications` keeps
   who, when, IP address, user agent, the exact wording and the hashes of the blank and signed forms. Rows are never
   updated or deleted. The address and browser stay out of the activity log.
-- A scan is a paper signature by its payee. Filing it records who filed it and certifies nothing for that user.
+- A scan is a paper signature by its payee. Filing it records who filed it and certifies nothing for that user. It
+  closes the draft and replaces the form in force, so for the company it takes `SIGN_TAX_DOCUMENT` as well:
+  `W9FormPolicy::fileSignedCopy` and `SignW9Action::fromScan` both ask, and `ADMIN` cannot file it. A vendor's or an
+  individual's scan needs only the rights to update and to take that file.
 - The guards are model events and partial unique indexes. A query-builder `update()` skips the events, so writes go
   through the models.
 - The events only see the instance in memory. Every write to a draft therefore reads it again with
@@ -56,15 +61,36 @@ Extraction, no.
 - Instants are stored in UTC. The date printed on a form, and `signed_on` in the API, are in the zone of
   `config/tax-documents.php`.
 
+## Screens
+
+- `/tax-documents` (`Routes/web.php`, `Http/Controllers/TaxPayeeController` and `W9FormController`) is the browser's
+  transport: Inertia pages and redirects over the same actions, policy and requests as the API. A browser has no way
+  into `/api` (Sanctum is not stateful here), so the API stays for other clients. `/pdf` is the one route both share: it
+  answers a file either way.
+- Every route holds the API's permission, and the policy asks again on each form. What a user may do with each version
+  reaches the page as `W9FormAbilitiesData`, decided by the policy; the screen never infers a right from a status or a role.
+- Pages: `Pages/TaxDocuments/{Index,Show,Create,Edit,Sign}` over `Modules/TaxDocuments`. The list is a server table
+  (search and `filter[kind]` in the URL, read by `TaxPayeeController::filterInput`).
+- `TaxPayeeController::show` sends `formTimezone` (the zone of `config/tax-documents.php`) so the scan dialog can refuse
+  a date the server would. The history is read once and set on the payee, for `TaxPayeeData` to use.
+- The taxpayer number is write-only on the screen. It is kept or replaced, never shown, and a draft started from the
+  signed version carries it over without it reaching the browser.
+- `bootstrap/app.php` does not flash `tin` or `signature_image`. A refused save redirects back with the request flashed
+  into the session, and neither may be written there.
+- Not offered: linking an individual payee to a user (`user_uuid`; needs a list of users to choose from) and exports of
+  the payee list.
+
 ## Tests
+
+`W9WebTest` covers the screens: props, abilities, the redirects, the session and the PDF route.
 
 SQLite has no row locks. `W9PostgresConcurrencyTest` proves them with two PostgreSQL connections in two processes;
 it is skipped on SQLite and runs with `composer test:pgsql` and in the PostgreSQL CI job.
 
 ## Not built yet
 
-Screens, a link for vendors to fill and sign their own form (until then `ADMIN` can create a vendor draft but cannot
-sign or download it), and review (`rejected`, `verified_at`).
+A link for vendors to fill and sign their own form (until then `ADMIN` can create a vendor draft but cannot sign or
+download it), and review (`rejected`, `verified_at`).
 
 ## Where files live
 
