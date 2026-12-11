@@ -107,6 +107,31 @@ describe('LeadKanban', () => {
         );
     });
 
+    it('previews the move on the page props before the server answers', () => {
+        renderKanban(
+            <LeadKanban
+                columns={columns}
+                transitions={{ new: ['contacted'], contacted: [] }}
+                canUpdate
+                onSelect={() => undefined}
+            />,
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: /move ada lovelace/i }));
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Contacted' }));
+
+        const options = post.mock.calls[0]?.[2] as
+            { optimistic?: () => { columns: Column[] } } | undefined;
+        const preview = options?.optimistic?.().columns;
+
+        expect(preview?.[0]).toEqual(
+            expect.objectContaining({ status: 'new', total: 0, leads: [] }),
+        );
+        expect(preview?.[1].total).toBe(2);
+        expect(preview?.[1].leads.map((lead) => lead.uuid)).toEqual(['lead-1', 'lead-2']);
+        expect(preview?.[1].leads[0].status).toBe('contacted');
+    });
+
     it('renders no selector for a stage with no legal transition', () => {
         renderKanban(
             <LeadKanban

@@ -2,7 +2,7 @@
  * The one colour-mode store for the app.
  * Reads/writes `app:theme` in localStorage and toggles `.dark` on <html>.
  */
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 
 const STORAGE_KEY = 'app:theme';
 const NAV_COLLAPSED_STORAGE_KEY = 'aq:nav:collapsed';
@@ -167,29 +167,71 @@ export const useTheme = () => {
  * carries over, and mirrored nowhere else: `lib/theme.ts` is the single home
  * for sidebar persistence, per the frontend architecture layer table.
  */
-const getInitialCollapsed = (): boolean => {
-    if (typeof window === 'undefined') {
-        return false;
+const getInitialCollapsed = (): boolean => readStorage(NAV_COLLAPSED_STORAGE_KEY) === 'true';
+
+/*
+ * The collapsed flag is a module store for the same reason the theme and the
+ * section overrides are: an external value (localStorage, and another tab's
+ * `storage` event) read through `useSyncExternalStore` needs no mirror state and
+ * no effect. The write happens in the setter, which runs in an event handler.
+ */
+let collapsedState: boolean = getInitialCollapsed();
+const collapsedListeners = new Set<() => void>();
+
+const subscribeCollapsed = (listener: () => void): (() => void) => {
+    collapsedListeners.add(listener);
+
+    // Keep the rail in sync when another tab collapses or expands it. Storage
+    // events never fire in the tab that wrote the value, so this cannot loop.
+    const onStorage = (event: StorageEvent): void => {
+        if (event.key !== NAV_COLLAPSED_STORAGE_KEY) {
+            return;
+        }
+
+        collapsedState = event.newValue === 'true';
+        listener();
+    };
+
+    window.addEventListener('storage', onStorage);
+
+    return () => {
+        collapsedListeners.delete(listener);
+        window.removeEventListener('storage', onStorage);
+    };
+};
+
+const getCollapsedSnapshot = (): boolean => collapsedState;
+const getCollapsedServerSnapshot = (): boolean => false;
+
+const setCollapsed = (next: boolean): void => {
+    if (collapsedState === next) {
+        return;
     }
 
-    return readStorage(NAV_COLLAPSED_STORAGE_KEY) === 'true';
+    collapsedState = next;
+    writeStorage(NAV_COLLAPSED_STORAGE_KEY, String(next));
+    collapsedListeners.forEach((listener) => listener());
 };
 
-const useMediaQuery = (query: string): boolean => {
-    const [matches, setMatches] = useState(false);
+const toggleCollapsed = (): void => setCollapsed(!collapsedState);
 
-    useEffect(() => {
-        const mediaQueryList = window.matchMedia(query);
-        const onChange = (event: MediaQueryListEvent) => setMatches(event.matches);
+/*
+ * The one breakpoint the shell switches on. Module-level functions give
+ * `useSyncExternalStore` a stable `subscribe`, so a render never resubscribes,
+ * and the first render already reads the real viewport instead of `false`.
+ */
+const DESKTOP_QUERY = '(min-width: 64rem)';
 
-        setMatches(mediaQueryList.matches);
-        mediaQueryList.addEventListener('change', onChange);
+const subscribeDesktop = (listener: () => void): (() => void) => {
+    const mediaQueryList = window.matchMedia(DESKTOP_QUERY);
 
-        return () => mediaQueryList.removeEventListener('change', onChange);
-    }, [query]);
+    mediaQueryList.addEventListener('change', listener);
 
-    return matches;
+    return () => mediaQueryList.removeEventListener('change', listener);
 };
+
+const getDesktopSnapshot = (): boolean => window.matchMedia(DESKTOP_QUERY).matches;
+const getDesktopServerSnapshot = (): boolean => false;
 
 export interface SidebarState {
     collapsed: boolean;
@@ -200,32 +242,18 @@ export interface SidebarState {
 }
 
 export const useSidebar = (): SidebarState => {
-    const [collapsed, setCollapsed] = useState<boolean>(getInitialCollapsed);
-    const isDesktop = useMediaQuery('(min-width: 64rem)');
+    const collapsed = useSyncExternalStore(
+        subscribeCollapsed,
+        getCollapsedSnapshot,
+        getCollapsedServerSnapshot,
+    );
+    const isDesktop = useSyncExternalStore(
+        subscribeDesktop,
+        getDesktopSnapshot,
+        getDesktopServerSnapshot,
+    );
 
-    useEffect(() => {
-        writeStorage(NAV_COLLAPSED_STORAGE_KEY, String(collapsed));
-    }, [collapsed]);
-
-    // Keep the rail in sync when another tab collapses or expands it.
-    useEffect(() => {
-        const onStorage = (event: StorageEvent): void => {
-            if (event.key !== NAV_COLLAPSED_STORAGE_KEY) {
-                return;
-            }
-
-            setCollapsed(event.newValue === 'true');
-        };
-
-        window.addEventListener('storage', onStorage);
-
-        return () => window.removeEventListener('storage', onStorage);
-    }, []);
-
-    const setCollapsedState = (value: boolean): void => setCollapsed(value);
-    const toggleCollapsed = (): void => setCollapsed((prev) => !prev);
-
-    return { collapsed, setCollapsed: setCollapsedState, toggleCollapsed, isDesktop };
+    return { collapsed, setCollapsed, toggleCollapsed, isDesktop };
 };
 
 /**

@@ -29,6 +29,7 @@ import { Tag } from '@/Components/ui/tag';
 import { formatWallClockDateTime } from '@/lib/date';
 import { buildTableUrl, type TableFilters } from '@/lib/table';
 import { cn, humanize } from '@/lib/utils';
+import { moveLeadToStatus } from '../boardMove';
 import { useLeadAppointmentInvalidator } from '../hooks/useLeadAppointmentInvalidator';
 
 type LeadCard = Modules.LeadAppointment.Application.Dtos.LeadCardData;
@@ -154,6 +155,17 @@ export default function LeadKanban({
             {
                 preserveScroll: true,
                 preserveState: true,
+                /*
+                 * The card changes column before the server answers. Inertia puts
+                 * the original props back on a 422, a server error or an
+                 * interrupted visit, and the response replaces the preview.
+                 * Both pages that mount this board pass their `columns` page
+                 * prop straight through, so the preview writes to that same key.
+                 * One write at a time (`movingUuid`), so this closure is current.
+                 */
+                optimistic: () => ({
+                    columns: moveLeadToStatus(columns, card.uuid, status),
+                }),
                 onSuccess: invalidateLeadAppointment,
                 ...writeFailureHandlers(setError, 'That stage change is not allowed.'),
                 onFinish: () => {
