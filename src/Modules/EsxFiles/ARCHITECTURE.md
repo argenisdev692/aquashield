@@ -101,5 +101,6 @@ limit: `UPDATE`, `DELETE`, `EXPORT` and `ASSIGN` all stay inside what the user m
   export to a queued job if 2 000 rows proves too slow.
 - Upload goes through the application (up to 100 MB). A direct browser-to-R2 upload would lift that limit but validates
   the file only after it lands.
-- The Inertia pages (`EsxFiles/*`) are not built yet, so the web GET screens have no component and there is no
-  navigation link. Build them with `/frontend-new`.
+- The Inertia pages live in `resources/js/Pages/EsxFiles/` (`Index`, `Create`, `Edit`, `Show`) on top of
+  `resources/js/Modules/EsxFiles/`, and the navigation link is in `resources/js/lib/navigation.ts`. The screens render
+  from the Inertia props alone; there is no client-side query hook because nothing outlives a page visit.

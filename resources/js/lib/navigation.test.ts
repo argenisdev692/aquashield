@@ -222,3 +222,24 @@ describe('tax document destination', () => {
         expect(organization?.items.map((item) => item.href)).toEqual(['/tax-documents']);
     });
 });
+
+describe('ESX files destination', () => {
+    const esxItems = (permissions: string[]) =>
+        visiblePrimaryNav(permissions)
+            .filter((item) => item.href === '/esx-files')
+            .map((item) => item.href);
+
+    it('shows the link only with VIEW_ANY_ESX_FILE', () => {
+        expect(esxItems(['VIEW_ANY_ESX_FILE'])).toEqual(['/esx-files']);
+        // Any other ESX permission is not a reason to list the screen.
+        expect(esxItems(['VIEW_ESX_FILE', 'CREATE_ESX_FILE', 'MANAGE_ALL_ESX_FILE'])).toEqual([]);
+    });
+
+    it('lists it under Workspace', () => {
+        const workspace = groupedPrimaryNav(['VIEW_ANY_ESX_FILE']).find(
+            (group) => group.label === 'Workspace',
+        );
+
+        expect(workspace?.items.map((item) => item.href)).toEqual(['/esx-files']);
+    });
+});

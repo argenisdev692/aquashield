@@ -18,6 +18,7 @@ import {
     CalendarDays,
     ChartColumn,
     Database,
+    FileArchive,
     FileCheck,
     FileSignature,
     FileText,
@@ -132,6 +133,14 @@ export const PRIMARY_NAV: readonly NavItem[] = [
             'availability days off closures holidays crew schedule weekly hours exceptions blocks',
         section: 'workspace',
         permission: 'VIEW_ANY_AVAILABILITY_EXCEPTION',
+    },
+    {
+        label: 'ESX files',
+        href: '/esx-files',
+        icon: FileArchive,
+        keywords: 'esx files xactimate estimates public adjusters claims upload share download',
+        section: 'workspace',
+        permission: 'VIEW_ANY_ESX_FILE',
     },
     {
         label: 'Blog categories',
