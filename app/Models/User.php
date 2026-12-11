@@ -10,12 +10,14 @@ use Illuminate\Auth\MustVerifyEmail as MustVerifyEmailTrait;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -37,6 +39,7 @@ use Modules\DocumentTemplates\Models\DocumentTemplate;
 use Modules\DocumentTemplates\Models\DocumentTemplateAdjuster;
 use Modules\DocumentTemplates\Models\DocumentTemplateAlliance;
 use Modules\EmailData\Models\EmailData;
+use Modules\EsxFiles\Models\EsxFile;
 use Modules\InsuranceCompanies\Models\InsuranceCompany;
 use Modules\MortgageCompanies\Models\MortgageCompany;
 use Modules\Post\Infrastructure\Persistence\Eloquent\Models\PostAiGenerationEloquentModel;
@@ -46,6 +49,7 @@ use Modules\ServiceCategories\Models\ServiceCategory;
 use Modules\TaxDocuments\Models\TaxPayee;
 use Modules\Users\Enums\UserStatus;
 use Modules\Zones\Models\Zone;
+use Shared\Domain\Enums\Role as RoleName;
 use Spatie\OneTimePasswords\Models\Concerns\HasOneTimePasswords;
 use Spatie\OneTimePasswords\Models\OneTimePassword;
 use Spatie\Permission\Traits\HasRoles;
@@ -206,6 +210,12 @@ use Spatie\Permission\Traits\HasRoles;
  * @property-read Collection<int, DocumentTemplateAdjuster> $ownDocumentTemplates
  * @property-read int|null $own_document_templates_count
  * @property-read TaxPayee|null $taxPayee
+ * @property-read Collection<int, EsxFile> $assignedEsxFiles
+ * @property-read int|null $assigned_esx_files_count
+ * @property-read Collection<int, EsxFile> $uploadedEsxFiles
+ * @property-read int|null $uploaded_esx_files_count
+ *
+ * @method static Builder<static>|User publicAdjusters()
  *
  * @mixin \Eloquent
  */
@@ -295,6 +305,18 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'longitude' => 'float',
             'terms_and_conditions' => 'boolean',
         ];
+    }
+
+    /**
+     * Active accounts that hold the public adjuster role: the only people a
+     * document may be handed to. The one definition of that rule.
+     *
+     * @param Builder<User> $query
+     */
+    #[Scope]
+    protected function publicAdjusters(Builder $query): void
+    {
+        $query->whereHas('roles', static fn (Builder $role): Builder => $role->where('name', RoleName::PublicAdjuster->value));
     }
 
     /**
@@ -481,6 +503,28 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function ownDocumentTemplates(): HasMany
     {
         return $this->hasMany(DocumentTemplateAdjuster::class, 'public_adjuster_id');
+    }
+
+    /**
+     * ESX estimates this user uploaded, and so owns.
+     *
+     * @return HasMany<EsxFile, $this>
+     */
+    public function uploadedEsxFiles(): HasMany
+    {
+        return $this->hasMany(EsxFile::class, 'uploaded_by');
+    }
+
+    /**
+     * ESX estimates shared with this public adjuster.
+     *
+     * @return BelongsToMany<EsxFile, $this>
+     */
+    public function assignedEsxFiles(): BelongsToMany
+    {
+        return $this->belongsToMany(EsxFile::class, 'file_assignment_esxes', 'public_adjuster_id', 'file_id')
+            ->withPivot('assigned_by')
+            ->withTimestamps();
     }
 
     /**

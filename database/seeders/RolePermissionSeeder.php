@@ -113,6 +113,7 @@ class RolePermissionSeeder extends Seeder
         'DOCUMENT_TEMPLATE',
         'DOCUMENT_TEMPLATE_ALLIANCE',
         'DOCUMENT_TEMPLATE_ADJUSTER',
+        'ESX_FILE',
     ];
 
     /**
@@ -146,6 +147,18 @@ class RolePermissionSeeder extends Seeder
      * @var list<string>
      */
     private const array DOCUMENT_MODULES = ['DOCUMENT_TEMPLATE', 'DOCUMENT_TEMPLATE_ALLIANCE', 'DOCUMENT_TEMPLATE_ADJUSTER'];
+
+    /**
+     * The estimate files of the public adjusters. An adjuster manages the ones it
+     * uploaded and reads the ones shared with it; ASSIGN and MANAGE_ALL are the
+     * manager's, so a read or write grant never lifts the owner limit.
+     *
+     * @var list<string>
+     */
+    private const array ESX_FILE_MANAGER_ACTIONS = ['ASSIGN', 'MANAGE_ALL'];
+
+    /** @var list<string> */
+    private const array ESX_FILE_ADJUSTER_ACTIONS = ['VIEW_ANY', 'VIEW', 'CREATE', 'UPDATE', 'DELETE', 'RESTORE', 'BULK_DELETE', 'BULK_RESTORE', 'EXPORT'];
 
     /**
      * Tax forms have no bulk, restore or export. Seeing a full taxpayer number,
@@ -404,10 +417,14 @@ class RolePermissionSeeder extends Seeder
                     self::CATALOG_MANAGE_ACTIONS,
                 ),
                 ...$this->matrix(self::DOCUMENT_MODULES, self::MODULES_ACTIONS),
+                ...$this->matrix(['ESX_FILE'], [...self::MODULES_ACTIONS, ...self::ESX_FILE_MANAGER_ACTIONS]),
                 ...$this->matrix(['TAX_DOCUMENT'], array_values(array_diff(self::TAX_DOCUMENT_ACTIONS, ['VIEW_TAX_ID', 'SIGN']))),
             ],
             // View and download only; the rows are limited to the adjuster's own.
-            RoleName::PublicAdjuster->value => $this->matrix(['DOCUMENT_TEMPLATE_ADJUSTER'], self::CATALOG_READ_ACTIONS),
+            RoleName::PublicAdjuster->value => [
+                ...$this->matrix(['DOCUMENT_TEMPLATE_ADJUSTER'], self::CATALOG_READ_ACTIONS),
+                ...$this->matrix(['ESX_FILE'], self::ESX_FILE_ADJUSTER_ACTIONS),
+            ],
             self::INSPECTOR_ROLE => [
                 ...$this->matrix(self::CATALOG_MODULES, self::CATALOG_READ_ACTIONS),
                 ...$this->matrix(['CLAIM', 'SCOPE_SHEET'], self::INSPECTOR_CLAIM_ACTIONS),
@@ -441,6 +458,7 @@ class RolePermissionSeeder extends Seeder
             ...$this->matrix(['CAMPAIGNS'], self::CAMPAIGN_GENERATE_ACTIONS),
             ...$this->matrix(self::READ_ONLY_MODULES, self::READ_ONLY_ACTIONS),
             ...$this->matrix(['BACKUPS'], self::BACKUP_ACTIONS),
+            ...$this->matrix(['ESX_FILE'], self::ESX_FILE_MANAGER_ACTIONS),
             ...$this->matrix(['TAX_DOCUMENT'], self::TAX_DOCUMENT_ACTIONS),
             ...$this->matrix(self::SYSTEM_MONITORING_MODULES, self::SYSTEM_MONITORING_ACTIONS),
             ...$this->matrix(self::SELF_SERVICE_MODULES, self::SELF_SERVICE_ACTIONS),

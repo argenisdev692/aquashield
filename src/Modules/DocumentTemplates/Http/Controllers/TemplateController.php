@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Modules\DocumentTemplates\Http\Controllers;
 
 use App\Models\User;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -26,7 +25,6 @@ use Modules\DocumentTemplates\Http\Requests\RenderTemplateRequest;
 use Modules\DocumentTemplates\Http\Requests\TemplateRequest;
 use Shared\Application\DTOs\BulkUuidsData;
 use Shared\Application\DTOs\SelectOptionData;
-use Shared\Domain\Enums\Role;
 
 /**
  * Inertia transport of every template kind. `store` and `update` live in the
@@ -181,7 +179,7 @@ abstract readonly class TemplateController
     {
         return array_values(
             User::query()
-                ->whereHas('roles', static fn (Builder $role): Builder => $role->where('name', Role::PublicAdjuster->value))
+                ->publicAdjusters()
                 ->orderBy('first_name')
                 ->get(['id', 'uuid', 'first_name', 'last_name'])
                 ->map(static fn (User $user): SelectOptionData => new SelectOptionData($user->uuid, $user->name))

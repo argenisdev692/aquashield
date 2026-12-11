@@ -939,6 +939,45 @@ declare namespace Modules {
             };
         }
     }
+    namespace EsxFiles {
+        namespace Data {
+            export type EsxFileCollectionData = {
+                data: Modules.EsxFiles.Data.EsxFileData[];
+                current_page: number;
+                per_page: number;
+                total: number;
+            };
+            export type EsxFileData = {
+                uuid: string;
+                file_name: string;
+                file_size: number;
+                uploader: Shared.Application.DTOs.SelectOptionData | null;
+                assignees: Shared.Application.DTOs.SelectOptionData[] | null;
+                can_manage: boolean;
+                created_at: string | null;
+                updated_at: string | null;
+                deleted_at: string | null;
+            };
+            export type EsxFileDetailData = {
+                data: Modules.EsxFiles.Data.EsxFileData;
+            };
+            export type EsxFileFilterData = {
+                uploaded_by: string | null;
+                public_adjuster: string | null;
+                date_from: string | null;
+                date_to: string | null;
+                search: string | null;
+                trashed: boolean;
+                sort: string;
+                page: number;
+                perPage: number;
+            };
+            export type EsxFileLinkData = {
+                url: string;
+                expires_at: string;
+            };
+        }
+    }
     namespace InsuranceCompanies {
         namespace Data {
             export type InsuranceCompanyCollectionData = {
@@ -2801,6 +2840,17 @@ declare namespace Shared {
                 | 'BULK_DELETE_DOCUMENT_TEMPLATE_ADJUSTER'
                 | 'BULK_RESTORE_DOCUMENT_TEMPLATE_ADJUSTER'
                 | 'EXPORT_DOCUMENT_TEMPLATE_ADJUSTER'
+                | 'VIEW_ANY_ESX_FILE'
+                | 'VIEW_ESX_FILE'
+                | 'CREATE_ESX_FILE'
+                | 'UPDATE_ESX_FILE'
+                | 'DELETE_ESX_FILE'
+                | 'RESTORE_ESX_FILE'
+                | 'BULK_DELETE_ESX_FILE'
+                | 'BULK_RESTORE_ESX_FILE'
+                | 'EXPORT_ESX_FILE'
+                | 'ASSIGN_ESX_FILE'
+                | 'MANAGE_ALL_ESX_FILE'
                 | 'VIEW_ANY_TAX_DOCUMENT'
                 | 'VIEW_TAX_DOCUMENT'
                 | 'CREATE_TAX_DOCUMENT'

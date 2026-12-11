@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Modules\DocumentTemplates\Actions;
 
 use App\Models\User;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +16,6 @@ use Modules\DocumentTemplates\Models\DocumentTemplateAdjuster;
 use Modules\DocumentTemplates\Models\DocumentTemplateAlliance;
 use Modules\DocumentTemplates\Models\TemplateModel;
 use Modules\DocumentTemplates\Support\TemplateFileStorage;
-use Shared\Domain\Enums\Role;
 use Throwable;
 
 /**
@@ -147,9 +145,7 @@ final readonly class SaveTemplateAction
         $unchanged = $user !== null && $template->exists && $user->id === $template->public_adjuster_id;
         $available = $user !== null
             && $user->deleted_at === null
-            && $user->whereKey($user->id)
-                ->whereHas('roles', static fn (Builder $role): Builder => $role->where('name', Role::PublicAdjuster->value))
-                ->exists();
+            && User::query()->publicAdjusters()->whereKey($user->id)->exists();
 
         if ($user === null || (! $available && ! $unchanged)) {
             throw ValidationException::withMessages(['public_adjuster_uuid' => 'This public adjuster is not available.']);

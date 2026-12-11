@@ -296,6 +296,18 @@ enum Permission: string
     case BulkRestoreDocumentTemplateAdjuster = 'BULK_RESTORE_DOCUMENT_TEMPLATE_ADJUSTER';
     case ExportDocumentTemplateAdjuster = 'EXPORT_DOCUMENT_TEMPLATE_ADJUSTER';
 
+    case ViewAnyEsxFile = 'VIEW_ANY_ESX_FILE';
+    case ViewEsxFile = 'VIEW_ESX_FILE';
+    case CreateEsxFile = 'CREATE_ESX_FILE';
+    case UpdateEsxFile = 'UPDATE_ESX_FILE';
+    case DeleteEsxFile = 'DELETE_ESX_FILE';
+    case RestoreEsxFile = 'RESTORE_ESX_FILE';
+    case BulkDeleteEsxFile = 'BULK_DELETE_ESX_FILE';
+    case BulkRestoreEsxFile = 'BULK_RESTORE_ESX_FILE';
+    case ExportEsxFile = 'EXPORT_ESX_FILE';
+    case AssignEsxFile = 'ASSIGN_ESX_FILE';
+    case ManageAllEsxFile = 'MANAGE_ALL_ESX_FILE';
+
     case ViewAnyTaxDocument = 'VIEW_ANY_TAX_DOCUMENT';
     case ViewTaxDocument = 'VIEW_TAX_DOCUMENT';
     case CreateTaxDocument = 'CREATE_TAX_DOCUMENT';

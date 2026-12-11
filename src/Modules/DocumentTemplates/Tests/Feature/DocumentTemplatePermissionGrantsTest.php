@@ -45,7 +45,8 @@ it('gives the templates to the managers, and adjusters their own view, on a fres
 
     $adjuster = Role::query()->where('name', 'PUBLIC_ADJUSTER')->firstOrFail()->load('permissions');
 
-    expect($adjuster->permissions->pluck('name')->sort()->values()->all())
+    // Its template permissions only: other modules grant the adjuster their own.
+    expect($adjuster->permissions->pluck('name')->intersect(documentTemplatePermissionNames())->sort()->values()->all())
         ->toBe(['VIEW_ANY_DOCUMENT_TEMPLATE_ADJUSTER', 'VIEW_DOCUMENT_TEMPLATE_ADJUSTER']);
 
     $admin = Role::query()->where('name', 'ADMIN')->firstOrFail()->load('permissions');
