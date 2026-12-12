@@ -849,6 +849,99 @@ declare namespace Modules {
             };
         }
     }
+    namespace Customers {
+        namespace Data {
+            export type CustomerCollectionData = {
+                data: Modules.Customers.Data.CustomerData[];
+                current_page: number;
+                per_page: number;
+                total: number;
+            };
+            export type CustomerData = {
+                uuid: string;
+                first_name: string;
+                last_name: string | null;
+                full_name: string;
+                email: string;
+                cell_phone: string | null;
+                home_phone: string | null;
+                occupation: string | null;
+                properties_count: number | null;
+                created_at: string | null;
+                updated_at: string | null;
+                deleted_at: string | null;
+            };
+            export type CustomerDetailData = {
+                data: Modules.Customers.Data.CustomerData;
+                properties: Modules.Customers.Data.CustomerPropertyData[];
+            };
+            export type CustomerFilterData = {
+                createdFrom: string | null;
+                createdTo: string | null;
+                search: string | null;
+                trashed: boolean;
+                sort: string;
+                page: number;
+                perPage: number;
+            };
+            export type CustomerPropertyData = {
+                property_uuid: string;
+                address: string;
+                address2: string | null;
+                city: string | null;
+                state: string | null;
+                postal_code: string | null;
+                role: string;
+                role_label: string;
+            };
+            export type PropertyCollectionData = {
+                data: Modules.Customers.Data.PropertyData[];
+                current_page: number;
+                per_page: number;
+                total: number;
+            };
+            export type PropertyCustomerData = {
+                customer_uuid: string;
+                full_name: string;
+                role: string;
+                role_label: string;
+            };
+            export type PropertyData = {
+                uuid: string;
+                address: string;
+                address2: string | null;
+                city: string | null;
+                state: string | null;
+                postal_code: string | null;
+                country: string;
+                latitude: string | null;
+                longitude: string | null;
+                customers_count: number | null;
+                created_at: string | null;
+                updated_at: string | null;
+                deleted_at: string | null;
+            };
+            export type PropertyDetailData = {
+                data: Modules.Customers.Data.PropertyData;
+                customers: Modules.Customers.Data.PropertyCustomerData[];
+            };
+            export type PropertyFilterData = {
+                state: string | null;
+                country: string | null;
+                customer: string | null;
+                createdFrom: string | null;
+                createdTo: string | null;
+                search: string | null;
+                trashed: boolean;
+                sort: string;
+                page: number;
+                perPage: number;
+            };
+        }
+        namespace Enums {
+            export type PropertyRole = 'owner' | 'co-owner' | 'additional-signer';
+        }
+    }
     namespace DocumentTemplates {
         namespace Data {
             export type DocumentTemplateCollectionData = {
@@ -2872,7 +2965,25 @@ declare namespace Shared {
                 | 'DELETE_TAX_DOCUMENT'
                 | 'DOWNLOAD_TAX_DOCUMENT'
                 | 'VIEW_TAX_ID_TAX_DOCUMENT'
-                | 'SIGN_TAX_DOCUMENT';
+                | 'SIGN_TAX_DOCUMENT'
+                | 'VIEW_ANY_CUSTOMER'
+                | 'VIEW_CUSTOMER'
+                | 'CREATE_CUSTOMER'
+                | 'UPDATE_CUSTOMER'
+                | 'DELETE_CUSTOMER'
+                | 'RESTORE_CUSTOMER'
+                | 'BULK_DELETE_CUSTOMER'
+                | 'BULK_RESTORE_CUSTOMER'
+                | 'EXPORT_CUSTOMER'
+                | 'VIEW_ANY_PROPERTY'
+                | 'VIEW_PROPERTY'
+                | 'CREATE_PROPERTY'
+                | 'UPDATE_PROPERTY'
+                | 'DELETE_PROPERTY'
+                | 'RESTORE_PROPERTY'
+                | 'BULK_DELETE_PROPERTY'
+                | 'BULK_RESTORE_PROPERTY'
+                | 'EXPORT_PROPERTY';
             export type Role = 'SUPER_ADMIN' | 'ADMIN' | 'PUBLIC_ADJUSTER';
             export type Severity = 'low' | 'medium' | 'high';
         }

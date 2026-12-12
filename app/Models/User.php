@@ -35,6 +35,8 @@ use Laravel\Sanctum\PersonalAccessToken;
 use Modules\AllianceCompanies\Models\AllianceCompany;
 use Modules\Blog\Models\BlogCategory;
 use Modules\CompanyData\Models\CompanyData;
+use Modules\Customers\Models\Customer;
+use Modules\Customers\Models\Property;
 use Modules\DocumentTemplates\Models\DocumentTemplate;
 use Modules\DocumentTemplates\Models\DocumentTemplateAdjuster;
 use Modules\DocumentTemplates\Models\DocumentTemplateAlliance;
@@ -216,6 +218,11 @@ use Spatie\Permission\Traits\HasRoles;
  * @property-read int|null $uploaded_esx_files_count
  *
  * @method static Builder<static>|User publicAdjusters()
+ *
+ * @property-read Collection<int, Customer> $createdCustomers
+ * @property-read int|null $created_customers_count
+ * @property-read Collection<int, Property> $createdProperties
+ * @property-read int|null $created_properties_count
  *
  * @mixin \Eloquent
  */
@@ -503,6 +510,26 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function ownDocumentTemplates(): HasMany
     {
         return $this->hasMany(DocumentTemplateAdjuster::class, 'public_adjuster_id');
+    }
+
+    /**
+     * Customers this user created. Authorship only: access to them is by permission.
+     *
+     * @return HasMany<Customer, $this>
+     */
+    public function createdCustomers(): HasMany
+    {
+        return $this->hasMany(Customer::class, 'created_by_id');
+    }
+
+    /**
+     * Properties this user created. Authorship only: access to them is by permission.
+     *
+     * @return HasMany<Property, $this>
+     */
+    public function createdProperties(): HasMany
+    {
+        return $this->hasMany(Property::class, 'created_by_id');
     }
 
     /**

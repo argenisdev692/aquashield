@@ -1,0 +1,233 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\Permission;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+use Modules\Customers\Enums\PropertyRole;
+use Modules\Customers\Models\Customer;
+use Modules\Customers\Models\CustomerProperty;
+use Modules\Customers\Models\Property;
+use Shared\Domain\Enums\Permission as PermissionName;
+
+uses(RefreshDatabase::class);
+
+/** @return list<PermissionName> */
+function customersApiPermissions(): array
+{
+    return array_values(array_filter(
+        PermissionName::cases(),
+        static fn (PermissionName $permission): bool => preg_match('/_(CUSTOMER|PROPERTY)$/', $permission->value) === 1,
+    ));
+}
+
+/** @param list<PermissionName>|null $permissions null grants every customer and property permission */
+function customersApiUser(?array $permissions = null): User
+{
+    $user = User::factory()->create();
+
+    foreach ($permissions ?? customersApiPermissions() as $permission) {
+        Permission::query()->firstOrCreate(['name' => $permission->value, 'guard_name' => 'web']);
+        $user->givePermissionTo($permission->value);
+    }
+
+    return $user;
+}
+
+dataset('customers api routes', [
+    'customers index' => ['GET', '/api/customers', PermissionName::ViewAnyCustomer],
+    'customers store' => ['POST', '/api/customers', PermissionName::CreateCustomer],
+    'customers export' => ['GET', '/api/customers/export/csv', PermissionName::ExportCustomer],
+    'customers bulk delete' => ['POST', '/api/customers/bulk-delete', PermissionName::BulkDeleteCustomer],
+    'customers bulk restore' => ['POST', '/api/customers/bulk-restore', PermissionName::BulkRestoreCustomer],
+    'customers show' => ['GET', '/api/customers/{customer}', PermissionName::ViewCustomer],
+    'customers update' => ['PATCH', '/api/customers/{customer}', PermissionName::UpdateCustomer],
+    'customers destroy' => ['DELETE', '/api/customers/{customer}', PermissionName::DeleteCustomer],
+    'customers restore' => ['POST', '/api/customers/{customer}/restore', PermissionName::RestoreCustomer],
+    'properties index' => ['GET', '/api/properties', PermissionName::ViewAnyProperty],
+    'properties store' => ['POST', '/api/properties', PermissionName::CreateProperty],
+    'properties export' => ['GET', '/api/properties/export/csv', PermissionName::ExportProperty],
+    'properties bulk delete' => ['POST', '/api/properties/bulk-delete', PermissionName::BulkDeleteProperty],
+    'properties bulk restore' => ['POST', '/api/properties/bulk-restore', PermissionName::BulkRestoreProperty],
+    'properties show' => ['GET', '/api/properties/{property}', PermissionName::ViewProperty],
+    'properties update' => ['PATCH', '/api/properties/{property}', PermissionName::UpdateProperty],
+    'properties destroy' => ['DELETE', '/api/properties/{property}', PermissionName::DeleteProperty],
+    'properties restore' => ['POST', '/api/properties/{property}/restore', PermissionName::RestoreProperty],
+    'properties link' => ['PUT', '/api/properties/{property}/customers/{customer}', PermissionName::UpdateProperty],
+    'properties unlink' => ['DELETE', '/api/properties/{property}/customers/{customer}', PermissionName::UpdateProperty],
+]);
+
+/** @return array{0: Property, 1: Customer} */
+function customersApiFixture(): array
+{
+    $property = Property::factory()->create();
+    $owner = Customer::factory()->create();
+    CustomerProperty::link($owner->id, $property->id, PropertyRole::Owner);
+
+    return [$property, $owner];
+}
+
+it('rejects unauthenticated calls with 401', function (string $method, string $uri): void {
+    [$property, $customer] = customersApiFixture();
+
+    $this->json($method, str_replace(['{property}', '{customer}'], [$property->uuid, $customer->uuid], $uri))
+        ->assertUnauthorized();
+})->with('customers api routes');
+
+it('forbids a user holding every permission except the one the route requires', function (
+    string $method,
+    string $uri,
+    PermissionName $required,
+): void {
+    [$property, $customer] = customersApiFixture();
+    Sanctum::actingAs(customersApiUser(array_values(array_filter(
+        customersApiPermissions(),
+        static fn (PermissionName $permission): bool => $permission !== $required,
+    ))));
+
+    $this->json($method, str_replace(['{property}', '{customer}'], [$property->uuid, $customer->uuid], $uri), [
+        'uuids' => [$customer->uuid],
+        'role' => 'co-owner',
+    ])->assertForbidden();
+
+    expect(Customer::query()->count())->toBe(1)->and(Property::query()->count())->toBe(1);
+})->with('customers api routes');
+
+it('creates, shows, patches, deletes and restores a customer', function (): void {
+    Sanctum::actingAs(customersApiUser());
+
+    $uuid = $this->postJson('/api/customers', ['first_name' => 'Ana', 'email' => 'Ana@Example.com', 'cell_phone' => '713 555 0101'])
+        ->assertCreated()
+        ->assertJsonPath('data.email', 'ana@example.com')
+        ->assertJsonPath('data.cell_phone', '+17135550101')
+        ->assertJsonPath('properties', [])
+        ->json('data.uuid');
+
+    $this->getJson("/api/customers/{$uuid}")->assertOk()->assertJsonMissingPath('data.id');
+    $this->patchJson("/api/customers/{$uuid}", ['occupation' => 'Pilot'])->assertOk()->assertJsonPath('data.occupation', 'Pilot');
+    $this->deleteJson("/api/customers/{$uuid}")->assertNoContent();
+    $this->getJson("/api/customers/{$uuid}")->assertOk()->assertJsonPath('data.deleted_at', fn (?string $at): bool => $at !== null);
+    $this->postJson("/api/customers/{$uuid}/restore")->assertOk()->assertJsonPath('data.deleted_at', null);
+});
+
+it('rejects invalid customer input with 422 and a duplicate e-mail with 422', function (): void {
+    Sanctum::actingAs(customersApiUser());
+    Customer::factory()->create(['email' => 'taken@example.com']);
+
+    $this->postJson('/api/customers', [])->assertUnprocessable()->assertJsonValidationErrors(['first_name', 'email']);
+    $this->postJson('/api/customers', ['first_name' => 'X', 'email' => 'TAKEN@example.com'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('email');
+});
+
+it('offers PATCH for a partial update and no PUT, which would promise a replacement', function (): void {
+    Sanctum::actingAs(customersApiUser());
+    [$property, $customer] = customersApiFixture();
+
+    $this->putJson("/api/customers/{$customer->uuid}", ['first_name' => 'Nope'])->assertStatus(405);
+    $this->putJson("/api/properties/{$property->uuid}", ['city' => 'Nope'])->assertStatus(405);
+
+    $this->patchJson("/api/customers/{$customer->uuid}", ['occupation' => 'Roofer'])->assertOk();
+    $this->patchJson("/api/properties/{$property->uuid}", ['city' => 'Austin'])->assertOk();
+});
+
+it('pages the customer list with a total, honours filters and caps the page size', function (): void {
+    Sanctum::actingAs(customersApiUser());
+    Customer::factory()->count(3)->create();
+    Customer::factory()->create(['first_name' => 'Zed', 'email' => 'zed@example.com']);
+
+    $this->getJson('/api/customers?per_page=2&page=2')->assertOk()
+        ->assertJsonPath('total', 4)
+        ->assertJsonPath('per_page', 2)
+        ->assertJsonPath('current_page', 2)
+        ->assertJsonCount(2, 'data');
+    $this->getJson('/api/customers?search=zed')->assertOk()->assertJsonCount(1, 'data');
+    $this->getJson('/api/customers?per_page=500')->assertUnprocessable();
+});
+
+it('creates a property with its owner, then shows its people', function (): void {
+    Sanctum::actingAs(customersApiUser());
+    $owner = Customer::factory()->create(['first_name' => 'Ana', 'last_name' => 'Ruiz']);
+
+    $this->postJson('/api/properties', [
+        'address' => '1 API Way',
+        'customers' => [['customer_uuid' => $owner->uuid, 'role' => 'owner']],
+    ])
+        ->assertCreated()
+        ->assertJsonPath('data.address', '1 API Way')
+        ->assertJsonPath('customers.0.full_name', 'Ana Ruiz')
+        ->assertJsonPath('customers.0.role', 'owner')
+        ->assertJsonMissingPath('data.id');
+
+    $this->postJson('/api/properties', ['address' => '2 API Way'])->assertUnprocessable()->assertJsonValidationErrors('customers');
+});
+
+it('links, re-roles and unlinks a customer, and keeps an owner on the property', function (): void {
+    Sanctum::actingAs(customersApiUser());
+    [$property, $owner] = customersApiFixture();
+    $partner = Customer::factory()->create();
+
+    $this->putJson("/api/properties/{$property->uuid}/customers/{$partner->uuid}", ['role' => 'co-owner'])
+        ->assertOk()
+        ->assertJsonCount(2, 'customers');
+
+    $this->putJson("/api/properties/{$property->uuid}/customers/{$owner->uuid}", ['role' => 'additional-signer'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('role');
+
+    $this->deleteJson("/api/properties/{$property->uuid}/customers/{$owner->uuid}")
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('customer_uuid');
+
+    $this->putJson("/api/properties/{$property->uuid}/customers/{$partner->uuid}", ['role' => 'owner'])->assertOk();
+    $this->deleteJson("/api/properties/{$property->uuid}/customers/{$owner->uuid}")->assertNoContent();
+    $this->deleteJson("/api/properties/{$property->uuid}/customers/{$owner->uuid}")->assertNotFound();
+});
+
+it('refuses to delete a last owner through the API, one or in bulk', function (): void {
+    Sanctum::actingAs(customersApiUser());
+    [, $owner] = customersApiFixture();
+
+    $this->deleteJson("/api/customers/{$owner->uuid}")->assertUnprocessable()->assertJsonValidationErrors('uuids');
+    $this->postJson('/api/customers/bulk-delete', ['uuids' => [$owner->uuid]])->assertUnprocessable();
+
+    expect(Customer::query()->count())->toBe(1);
+});
+
+it('restores a property only with an active owner', function (): void {
+    Sanctum::actingAs(customersApiUser());
+    [$property, $owner] = customersApiFixture();
+
+    $this->deleteJson("/api/properties/{$property->uuid}")->assertNoContent();
+    $this->deleteJson("/api/customers/{$owner->uuid}")->assertNoContent();
+
+    $this->postJson("/api/properties/{$property->uuid}/restore")->assertUnprocessable()->assertJsonValidationErrors('uuids');
+    $this->postJson("/api/customers/{$owner->uuid}/restore")->assertOk();
+    $this->postJson("/api/properties/{$property->uuid}/restore")->assertOk();
+});
+
+it('serves a capped customer picker and the exports', function (): void {
+    Sanctum::actingAs(customersApiUser());
+    Customer::factory()->count(25)->create();
+
+    $this->getJson('/api/customers/options')->assertOk()->assertJsonCount(20);
+    $this->getJson('/api/customers/options?search=zzzz-nobody')->assertOk()->assertJsonCount(0);
+
+    $csv = $this->get('/api/customers/export/csv')->assertOk()->streamedContent();
+    expect(substr_count($csv, "\n"))->toBeGreaterThanOrEqual(26);
+    $this->get('/api/properties/export/csv')->assertOk();
+});
+
+it('keeps contact data out of the API picker for a token that may only edit properties', function (): void {
+    Customer::factory()->create(['first_name' => 'Alice', 'last_name' => 'Smith', 'email' => 'alice.secret@example.com', 'cell_phone' => '+17135551234']);
+
+    Sanctum::actingAs(customersApiUser([PermissionName::UpdateProperty]));
+    $this->getJson('/api/customers/options?search=alice')->assertOk()->assertJsonPath('0.label', 'Alice Smith');
+    $this->getJson('/api/customers/options?search=alice.secret')->assertOk()->assertJsonCount(0);
+    $this->getJson('/api/customers/options?search=713')->assertOk()->assertJsonCount(0);
+
+    Sanctum::actingAs(customersApiUser([PermissionName::ViewAnyCustomer]));
+    $this->getJson('/api/customers/options?search=alice.secret')->assertOk()->assertJsonPath('0.label', 'Alice Smith — alice.secret@example.com');
+});

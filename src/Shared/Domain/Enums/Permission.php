@@ -317,6 +317,26 @@ enum Permission: string
     case ViewTaxIdTaxDocument = 'VIEW_TAX_ID_TAX_DOCUMENT';
     case SignTaxDocument = 'SIGN_TAX_DOCUMENT';
 
+    case ViewAnyCustomer = 'VIEW_ANY_CUSTOMER';
+    case ViewCustomer = 'VIEW_CUSTOMER';
+    case CreateCustomer = 'CREATE_CUSTOMER';
+    case UpdateCustomer = 'UPDATE_CUSTOMER';
+    case DeleteCustomer = 'DELETE_CUSTOMER';
+    case RestoreCustomer = 'RESTORE_CUSTOMER';
+    case BulkDeleteCustomer = 'BULK_DELETE_CUSTOMER';
+    case BulkRestoreCustomer = 'BULK_RESTORE_CUSTOMER';
+    case ExportCustomer = 'EXPORT_CUSTOMER';
+
+    case ViewAnyProperty = 'VIEW_ANY_PROPERTY';
+    case ViewProperty = 'VIEW_PROPERTY';
+    case CreateProperty = 'CREATE_PROPERTY';
+    case UpdateProperty = 'UPDATE_PROPERTY';
+    case DeleteProperty = 'DELETE_PROPERTY';
+    case RestoreProperty = 'RESTORE_PROPERTY';
+    case BulkDeleteProperty = 'BULK_DELETE_PROPERTY';
+    case BulkRestoreProperty = 'BULK_RESTORE_PROPERTY';
+    case ExportProperty = 'EXPORT_PROPERTY';
+
     /**
      * @return list<string>
      */

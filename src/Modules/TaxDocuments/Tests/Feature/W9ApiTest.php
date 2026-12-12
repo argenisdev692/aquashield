@@ -283,7 +283,7 @@ it('accepts a paper-signed scan and only a PDF', function (): void {
     switchTo($this->signer);
     $send = fn (UploadedFile $file) => $this->post(
         "/api/w9-forms/{$uuid}/signed-copy",
-        ['file' => $file, 'signed_by_name' => 'Sample Signer', 'signed_on' => now()->toDateString()],
+        ['file' => $file, 'signed_by_name' => 'Sample Signer', 'signed_on' => now(W9Form::timezone())->toDateString()],
         ['Accept' => 'application/json'],
     );
 
@@ -298,7 +298,7 @@ it('keeps the company form from a scan filed by anyone who may not sign for it',
     $uuid = draftFor($this->admin, 'company');
     $send = fn () => $this->post(
         "/api/w9-forms/{$uuid}/signed-copy",
-        ['file' => UploadedFile::fake()->createWithContent('scan.pdf', '%PDF-1.7'), 'signed_by_name' => 'Anyone', 'signed_on' => now()->toDateString()],
+        ['file' => UploadedFile::fake()->createWithContent('scan.pdf', '%PDF-1.7'), 'signed_by_name' => 'Anyone', 'signed_on' => now(W9Form::timezone())->toDateString()],
         ['Accept' => 'application/json'],
     );
 

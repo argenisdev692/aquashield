@@ -15,6 +15,7 @@ use Modules\Campaigns\Providers\CampaignServiceProvider;
 use Modules\CauseOfLosses\Providers\CauseOfLossesServiceProvider;
 use Modules\ClaimStatuses\Providers\ClaimStatusesServiceProvider;
 use Modules\CompanyData\Providers\CompanyServiceProvider;
+use Modules\Customers\Providers\CustomersServiceProvider;
 use Modules\ContactSupport\Providers\ContactSupportServiceProvider;
 use Modules\DocumentTemplates\Providers\DocumentTemplatesServiceProvider;
 use Modules\EsxFiles\Providers\EsxFilesServiceProvider;
@@ -67,4 +68,5 @@ return [
     DocumentTemplatesServiceProvider::class,
     TaxDocumentsServiceProvider::class,
     EsxFilesServiceProvider::class,
+    CustomersServiceProvider::class,
 ];

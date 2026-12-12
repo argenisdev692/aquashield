@@ -26,7 +26,7 @@ trigger: always_on
 Do not copy a rule into a second file; link to it. If two files disagree, the home above wins and the
 other file is a bug to fix. If a skill covers the task, read it first.
 
-**What exists today:** `src/Modules/` holds 25 modules (checked 2026-12-11): `Backups`, `Campaigns`,
+**What exists today:** `src/Modules/` holds 27 modules (checked 2026-12-12): `Backups`, `Campaigns`,
 `LeadAppointment`, `Post` and `SocialMedia` are PROGRESSIVE and every other one is FLAT (the full list is in
 `AGENTS.md` §5). Never claim a module, screen or DTO exists because a document names it — check the disk
 (`ls src/Modules`, and the `mode:` line of each `ARCHITECTURE.md`).
