@@ -101,7 +101,9 @@ customer's file or from the property list.
 
 ## Accepted debt
 
-- No pages: `Customers/*` and `Properties/*` are not built; use `/frontend-new`.
+- Pages exist (`Pages/Customers/*`, `Pages/Properties/*`, logic in `resources/js/Modules/Customers/`). A property
+  form started from a customer's file (`/properties/create?customer=<uuid>`) receives that customer by name only
+  (`initialCustomer`); both property forms receive the browser Maps key (`googleMapsApiKey`).
 - Property delete is unconditional. When the Claims module lands it must refuse (or cascade by policy)
   a property with open claims, and the claim must reference `properties.id`.
 - Only `owner` counts toward the rule. Whether a claim needs a signer on file is a Claims decision.

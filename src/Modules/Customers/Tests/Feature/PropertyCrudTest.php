@@ -355,6 +355,40 @@ it('shows a property with its people by name and role only, deleted ones include
     );
 });
 
+it('gives the property form the browser maps key, and starts it from a customer by name only', function (): void {
+    config(['services.google.maps_key' => 'browser-key']);
+    $this->actingAs(propertyActor());
+    $customer = Customer::factory()->create(['first_name' => 'Ana', 'last_name' => 'Ruiz', 'email' => 'ana@example.com']);
+
+    $this->get('/properties/create')->assertOk()->assertInertia(
+        fn (Assert $page) => $page->component('Properties/Create', false)
+            ->where('googleMapsApiKey', 'browser-key')
+            ->where('initialCustomer', null)
+            ->has('roles', 3),
+    );
+
+    $this->get("/properties/create?customer={$customer->uuid}")->assertOk()->assertInertia(function (Assert $page) use ($customer): void {
+        $page->where('initialCustomer.value', $customer->uuid)->where('initialCustomer.label', 'Ana Ruiz');
+
+        $json = json_encode($page->toArray()['props']['initialCustomer'], JSON_THROW_ON_ERROR);
+        expect($json)->not->toContain('ana@example.com');
+    });
+
+    $this->get('/properties/create?customer=not-a-uuid')->assertOk()->assertInertia(
+        fn (Assert $page) => $page->where('initialCustomer', null),
+    );
+
+    $customer->delete();
+    $this->get("/properties/create?customer={$customer->uuid}")->assertOk()->assertInertia(
+        fn (Assert $page) => $page->where('initialCustomer', null),
+    );
+
+    $property = propertyWithOwner();
+    $this->get("/properties/{$property->uuid}/edit")->assertOk()->assertInertia(
+        fn (Assert $page) => $page->where('googleMapsApiKey', 'browser-key'),
+    );
+});
+
 it('counts customers once per page, without a query per property', function (): void {
     $this->actingAs(propertyActor());
 

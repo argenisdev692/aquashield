@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Response as InertiaResponse;
 use Modules\Customers\Actions\LinkCustomerToPropertyAction;
 use Modules\Customers\Actions\RestorePropertiesAction;
@@ -22,8 +23,10 @@ use Modules\Customers\Http\Requests\BulkRestorePropertiesRequest;
 use Modules\Customers\Http\Requests\LinkCustomerRequest;
 use Modules\Customers\Http\Requests\StorePropertyRequest;
 use Modules\Customers\Http\Requests\UpdatePropertyRequest;
+use Modules\Customers\Models\Customer;
 use Modules\Customers\Models\Property;
 use Shared\Application\DTOs\BulkUuidsData;
+use Shared\Application\DTOs\SelectOptionData;
 use Shared\Domain\Enums\Permission;
 
 final readonly class PropertyController
@@ -52,9 +55,19 @@ final readonly class PropertyController
         ]);
     }
 
-    public function create(): InertiaResponse
+    /**
+     * `?customer=<uuid>` starts the form from a customer's file: that person is
+     * pre-filled as the first owner, by name only (what the picker would show a
+     * user who can create a property).
+     */
+    public function create(Request $request): InertiaResponse
     {
-        return inertia('Properties/Create', ['roles' => PropertyRole::options()]);
+        return inertia('Properties/Create', [
+            'roles' => PropertyRole::options(),
+            'initialCustomer' => $this->initialCustomer($request->query('customer')),
+            // Browser key, restricted by HTTP referrer in Google Cloud. Public by design.
+            'googleMapsApiKey' => (string) config('services.google.maps_key', ''),
+        ]);
     }
 
     /** Includes deleted records: the screen offers to restore them. */
@@ -80,6 +93,7 @@ final readonly class PropertyController
         return inertia('Properties/Edit', [
             'property' => PropertyDetailData::fromModel($property),
             'roles' => PropertyRole::options(),
+            'googleMapsApiKey' => (string) config('services.google.maps_key', ''),
         ]);
     }
 
@@ -159,6 +173,18 @@ final readonly class PropertyController
             ->withoutGlobalScope(SoftDeletingScope::class)
             ->where('uuid', $uuid)
             ->firstOrFail();
+    }
+
+    /** An active customer by uuid, as a picker option; anything else starts the form empty. */
+    private function initialCustomer(mixed $uuid): ?SelectOptionData
+    {
+        if (! is_string($uuid) || ! Str::isUuid($uuid)) {
+            return null;
+        }
+
+        $customer = Customer::query()->where('uuid', $uuid)->first(['uuid', 'first_name', 'last_name']);
+
+        return $customer === null ? null : new SelectOptionData($customer->uuid, $customer->fullName());
     }
 
     private function actor(Request $request): User

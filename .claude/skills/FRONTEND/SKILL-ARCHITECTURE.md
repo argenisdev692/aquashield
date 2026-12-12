@@ -38,9 +38,12 @@ resources/
 │   │   ├── visits.ts        useVisitPending() — global Inertia visit state
 │   │   └── theme.ts         the single theme/sidebar store
 │   ├── Modules/{Context}/
+│   │   ├── definitions.ts   optional: copy, URL helpers, display rules and type aliases
+│   │   │                    over the generated types, shared by the module's screens
+│   │   ├── {context}.test.tsx  the module's Vitest suite (schemas, helpers, screens)
 │   │   ├── hooks/           THE ONLY network boundary (invariant 1)
 │   │   ├── schemas/         Zod schemas + z.infer<> types
-│   │   └── components/      optional module-private UI
+│   │   └── components/      optional module-private UI, including screen bodies
 │   ├── Pages/               Inertia pages — usePage() + useZodForm()
 │   │   ├── Auth/            Login, Register, ForgotPassword, ResetPassword,
 │   │   │                    VerifyEmail, ConfirmPassword, TwoFactorChallenge
@@ -215,7 +218,14 @@ that produces the params, and the browser never sorts or paginates.
 
 `Modules/{ctx}/schemas/` — required the moment the module has a mutating form.
 `Modules/{ctx}/hooks/` — the only place network I/O is allowed (invariant 1).
-`Modules/{ctx}/components/` — only when a component is shared by two or more pages of that module.
+`Modules/{ctx}/components/` — a component shared by two or more pages of that module, **or a screen
+body** (`CustomerIndex`, `PropertyShow`, `TemplateForm`…) when one backend module owns several
+resources. The page under `Pages/{Ctx}/` stays a thin wrapper (`AppLayout` + `Head` + the body), so
+the Index/Show/Form of every resource lives in one place and the page tree mirrors the routes. This
+is what `Customers`, `EsxFiles`, `Catalogs` and `DocumentTemplates` do. A component
+used by one page of a module that has one resource still belongs in `Pages/{Ctx}/components/`.
+`Modules/{ctx}/definitions.ts` — optional; only for copy, URL builders and display rules that two or
+more of the module's screens share. It holds no React and no network.
 `Pages/{Ctx}/components/` — only for page-private components.
 `lib/` — only for code with no React page or module ownership.
 
