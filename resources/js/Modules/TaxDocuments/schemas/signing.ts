@@ -12,6 +12,9 @@ export const SCAN_MAX_MB = 10;
 /** `SignW9Request`: far above a drawn signature, below what the server decodes. */
 export const SIGNATURE_MAX_CHARS = 300_000;
 
+/** The month Rev. March 2024 was issued: no form of it was signed earlier. */
+const FORM_ISSUED_ON = '2024-03-01';
+
 const SCAN_TYPE_MESSAGE = 'Choose the scanned PDF';
 
 const scanFile = z
@@ -33,16 +36,20 @@ export const signedCopySchema = z.object({
 });
 
 /**
- * The same schema with the rule the server also holds: the date on the paper
- * cannot be a day that has not arrived in the company's zone, which is the one
- * the server counts days in (`config/tax-documents.php`, sent with the page).
+ * The same schema with the rules the server also holds: the date on the paper
+ * cannot be before the form was issued, nor a day that has not arrived in the
+ * company's zone, which is the one the server counts days in
+ * (`config/tax-documents.php`, sent with the page).
  */
 export const signedCopySchemaFor = (timeZone: string) =>
     signedCopySchema.extend({
-        signed_on: signedCopySchema.shape.signed_on.refine(
-            (value) => !/^\d{4}-\d{2}-\d{2}$/.test(value) || value <= todayIso(timeZone),
-            { error: 'The date signed cannot be in the future' },
-        ),
+        signed_on: signedCopySchema.shape.signed_on
+            .refine((value) => !/^\d{4}-\d{2}-\d{2}$/.test(value) || value >= FORM_ISSUED_ON, {
+                error: 'This form was issued in March 2024. Check the date signed.',
+            })
+            .refine((value) => !/^\d{4}-\d{2}-\d{2}$/.test(value) || value <= todayIso(timeZone), {
+                error: 'The date signed cannot be in the future',
+            }),
     });
 
 export type SignedCopyValues = z.infer<typeof signedCopySchema>;
@@ -63,14 +70,15 @@ export const signingSchema = z.object({
     certification: z.boolean().refine((accepted) => accepted, {
         error: 'Accept the certification to sign',
     }),
-    certification_sha256: z.string().min(1),
 });
 
 export type SigningValues = z.infer<typeof signingSchema>;
 
-/** The hash is the wording the signer was shown; it goes back with the signature. */
-export const newSigning = (certificationSha256: string): SigningValues => ({
+/**
+ * Only what the signer does. The hashes of the wording and the draft are not
+ * form state: they are read from the page when the form is sent.
+ */
+export const newSigning = (): SigningValues => ({
     signature_image: null,
     certification: false,
-    certification_sha256: certificationSha256,
 });

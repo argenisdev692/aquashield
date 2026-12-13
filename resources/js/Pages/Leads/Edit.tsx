@@ -143,7 +143,7 @@ export default function LeadsEdit({
                         options={options}
                         mode="edit"
                         googleMapsApiKey={googleMapsApiKey}
-                        onChange={(next) => form.setData(next)}
+                        onChange={(change) => form.setData(change)}
                         onBlur={(key, values) => touch(key, values)}
                     />
 

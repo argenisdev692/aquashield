@@ -42,10 +42,19 @@ final readonly class SignW9Action
      * acceptance of its certification is recorded with it. The company certifies
      * for itself alone; a vendor or an individual signs their own paper.
      *
+     * @param string $reviewedSha256 `W9Form::contentSha256()` of what the signer was shown
+     *
      * @throws AuthorizationException
+     * @throws ValidationException when the draft is no longer what was reviewed
      */
-    public function electronically(W9Form $form, string $signatureImage, User $actor, ?string $ipAddress, ?string $userAgent): W9Form
-    {
+    public function electronically(
+        W9Form $form,
+        string $signatureImage,
+        string $reviewedSha256,
+        User $actor,
+        ?string $ipAddress,
+        ?string $userAgent,
+    ): W9Form {
         // Held here too, so no caller can certify for somebody else.
         if (TaxPayee::query()->whereKey($form->tax_payee_id)->value('kind') !== PayeeKind::Company) {
             throw new AuthorizationException('Only the AquaShield form can be signed on screen.');
@@ -55,7 +64,15 @@ final readonly class SignW9Action
 
         return $this->close(
             $form,
-            fn (W9Form $draft): string => $this->template->render($draft, $signatureImage, $now->setTimezone(W9Form::timezone())),
+            function (W9Form $draft) use ($signatureImage, $reviewedSha256, $now): string {
+                if (! hash_equals($draft->contentSha256(), $reviewedSha256)) {
+                    throw ValidationException::withMessages([
+                        'draft_sha256' => 'The draft changed after you opened it. Review it and sign again.',
+                    ]);
+                }
+
+                return $this->template->render($draft, $signatureImage, $now->setTimezone(W9Form::timezone()));
+            },
             $actor->name,
             $now,
             $actor,

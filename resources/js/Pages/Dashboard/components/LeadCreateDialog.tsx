@@ -94,8 +94,8 @@ export default function LeadCreateDialog({
                 options={options}
                 mode="create"
                 googleMapsApiKey={googleMapsApiKey}
-                onChange={(values) => {
-                    form.setData(values);
+                onChange={(change) => {
+                    form.setData(change);
                     // The server bag described the previous payload; a
                     // corrected field must not keep its old 422.
                     setFieldErrors({});

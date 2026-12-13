@@ -8,9 +8,9 @@
  * new truth. A refusal (a customer who is the last owner of a property, an
  * e-mail someone else now holds) arrives as a 422 and is reported in place.
  */
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
-import { interruptibleWriteHandlers } from '@/lib/inertia-errors';
+import { INTERRUPTED_COPY, interruptibleWriteHandlers } from '@/lib/inertia-errors';
 
 type UrlFor = (uuid?: string, tail?: string) => string;
 
@@ -19,6 +19,15 @@ export function useRecordWrites(urlFor: UrlFor, singular: string) {
     const [writeError, setWriteError] = useState<string | null>(null);
     const [deletePending, setDeletePending] = useState(false);
     const [deleteError, setDeleteError] = useState<string | null>(null);
+    const { url } = usePage();
+    const [seenUrl, setSeenUrl] = useState(url);
+
+    // A refusal belongs to the view it was made in. "Interrupted" stays: the
+    // visit that interrupted the write is usually what changed the view.
+    if (seenUrl !== url) {
+        setSeenUrl(url);
+        setWriteError((current) => (current === INTERRUPTED_COPY ? current : null));
+    }
 
     // A second write would cancel the one still in flight, so it is not started.
     // That holds across kinds: a delete and a restore/bulk write exclude each other.

@@ -17,6 +17,7 @@ import { Button, buttonVariants } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Tag } from '@/Components/ui/tag';
 import { formatDateTime } from '@/lib/date';
+import { cn } from '@/lib/utils';
 import {
     cityLine,
     isDeleted,
@@ -64,6 +65,8 @@ export default function PropertyShow({
     const { authPermissions } = usePage().props;
     const writes = useRecordWrites(propertyUrl, PROPERTIES.singular);
     const [deleteOpen, setDeleteOpen] = useState(false);
+    // Deleting now would cancel the change of people that is in flight.
+    const [peopleBusy, setPeopleBusy] = useState(false);
     // Delete and Restore replace each other, so focus needs somewhere that stays.
     const [wasDeleted, setWasDeleted] = useState(false);
     const headingId = useId();
@@ -77,30 +80,18 @@ export default function PropertyShow({
     const line = cityLine(property);
 
     return (
-        <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
+        <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
             <div className="flex flex-wrap items-center gap-2">
-                <Button
-                    render={<Link href={propertyUrl()} />}
-                    nativeButton={false}
-                    variant="outline"
-                >
-                    <ArrowLeft className="size-4" aria-hidden="true" />
-                    {PROPERTIES.title}
-                </Button>
-                {/*
-                 * An outside site: a real link (it navigates, so it must not be announced as
-                 * a button) that opens a new tab and hands it nothing.
-                 */}
-                <a
-                    href={mapsUrl(property)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={buttonVariants({ variant: 'outline' })}
-                >
-                    <ExternalLink className="size-4" aria-hidden="true" />
-                    Open in Google Maps
-                    <span className="sr-only"> (opens in a new tab)</span>
-                </a>
+                {authPermissions.includes('VIEW_ANY_PROPERTY') ? (
+                    <Button
+                        render={<Link href={propertyUrl()} />}
+                        nativeButton={false}
+                        variant="outline"
+                    >
+                        <ArrowLeft className="size-4" aria-hidden="true" />
+                        {PROPERTIES.title}
+                    </Button>
+                ) : null}
                 {canUpdate && !deleted ? (
                     <Button
                         render={<Link href={propertyUrl(property.uuid, '/edit')} />}
@@ -117,6 +108,7 @@ export default function PropertyShow({
                             writes.restore(property.uuid, () => detailsRef.current?.focus())
                         }
                         disabled={writes.writePending}
+                        focusableWhenDisabled
                         aria-busy={writes.writePending || undefined}
                     >
                         {writes.writePending ? (
@@ -134,6 +126,9 @@ export default function PropertyShow({
                     <Button
                         type="button"
                         variant="destructive"
+                        // Apart from the everyday actions, so it is not hit by mistake.
+                        className="ml-auto"
+                        disabled={peopleBusy}
                         onClick={() => {
                             writes.clearErrors();
                             setWasDeleted(false);
@@ -163,37 +158,76 @@ export default function PropertyShow({
             >
                 <Card>
                     <CardHeader>
-                        <div className="flex items-center gap-4">
-                            <span
-                                aria-hidden="true"
-                                className="grid size-14 shrink-0 place-items-center rounded-2xl bg-aq-accent/10 text-aq-accent"
-                            >
-                                <MapPin className="size-6" />
-                            </span>
-                            <div className="flex min-w-0 flex-col gap-1">
-                                <CardTitle
-                                    id={headingId}
-                                    className="flex flex-wrap items-center gap-2 text-xl"
+                        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                            <div className="flex min-w-0 items-center gap-4">
+                                <span
+                                    aria-hidden="true"
+                                    className="grid size-14 shrink-0 place-items-center rounded-2xl bg-aq-accent/10 text-aq-accent"
                                 >
-                                    <span className="min-w-0 wrap-anywhere">
-                                        {property.address}
-                                    </span>
-                                    {deleted ? <Tag variant="destructive">Deleted</Tag> : null}
-                                </CardTitle>
-                                <CardDescription>
-                                    {singleLineAddress({
-                                        address: '',
-                                        address2: property.address2,
-                                        city: property.city,
-                                        state: property.state,
-                                        postal_code: property.postal_code,
-                                    }) || 'No further address details on file'}
-                                </CardDescription>
+                                    <MapPin className="size-6" />
+                                </span>
+                                <div className="flex min-w-0 flex-col gap-1">
+                                    <CardTitle
+                                        id={headingId}
+                                        className="flex flex-wrap items-center gap-2 text-xl"
+                                    >
+                                        <span className="min-w-0 wrap-anywhere">
+                                            {property.address}
+                                        </span>
+                                        {deleted ? <Tag variant="destructive">Deleted</Tag> : null}
+                                    </CardTitle>
+                                    <CardDescription>
+                                        {singleLineAddress({
+                                            address: '',
+                                            address2: property.address2,
+                                            city: property.city,
+                                            state: property.state,
+                                            zip_code: property.zip_code,
+                                        }) || 'No further address details on file'}
+                                    </CardDescription>
+                                </div>
                             </div>
+                            {/*
+                             * An outside site: a real link (it navigates, so it must not be
+                             * announced as a button) that opens a new tab and hands it nothing.
+                             */}
+                            <a
+                                href={mapsUrl(property)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className={cn(
+                                    buttonVariants({ variant: 'outline', size: 'lg' }),
+                                    'shrink-0 self-start sm:self-center',
+                                )}
+                            >
+                                <ExternalLink className="size-4" aria-hidden="true" />
+                                Open in Google Maps
+                                <span className="sr-only"> (opens in a new tab)</span>
+                            </a>
                         </div>
                     </CardHeader>
+                </Card>
+            </section>
+
+            {/* Related records first; the details sit beside them on a wide screen. */}
+            <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+                {/* Keyed: another property must never inherit this one's draft. */}
+                <PropertyPeopleCard
+                    key={property.uuid}
+                    propertyUuid={property.uuid}
+                    people={customers}
+                    roles={roles}
+                    canManage={canUpdate && !deleted}
+                    canOpenCustomer={authPermissions.includes('VIEW_CUSTOMER')}
+                    onPendingChange={setPeopleBusy}
+                />
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Address details</CardTitle>
+                    </CardHeader>
                     <CardContent>
-                        <dl className="grid gap-5 sm:grid-cols-2">
+                        <dl className="grid gap-5 sm:grid-cols-2 xl:grid-cols-1">
                             <Detail label="Street address">{property.address}</Detail>
                             <Detail label="Apartment, suite or unit">
                                 {property.address2 === null || property.address2 === '' ? (
@@ -241,17 +275,7 @@ export default function PropertyShow({
                         </dl>
                     </CardContent>
                 </Card>
-            </section>
-
-            {/* Keyed: another property must never inherit this one's draft. */}
-            <PropertyPeopleCard
-                key={property.uuid}
-                propertyUuid={property.uuid}
-                people={customers}
-                roles={roles}
-                canManage={canUpdate && !deleted}
-                canOpenCustomer={authPermissions.includes('VIEW_CUSTOMER')}
-            />
+            </div>
 
             <CrudDialog
                 open={deleteOpen}

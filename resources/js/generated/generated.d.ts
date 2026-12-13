@@ -878,6 +878,7 @@ declare namespace Modules {
             export type CustomerFilterData = {
                 createdFrom: string | null;
                 createdTo: string | null;
+                timezone: string | null;
                 search: string | null;
                 trashed: boolean;
                 sort: string;
@@ -890,7 +891,7 @@ declare namespace Modules {
                 address2: string | null;
                 city: string | null;
                 state: string | null;
-                postal_code: string | null;
+                zip_code: string | null;
                 role: string;
                 role_label: string;
             };
@@ -912,7 +913,7 @@ declare namespace Modules {
                 address2: string | null;
                 city: string | null;
                 state: string | null;
-                postal_code: string | null;
+                zip_code: string | null;
                 country: string;
                 latitude: string | null;
                 longitude: string | null;
@@ -931,6 +932,7 @@ declare namespace Modules {
                 customer: string | null;
                 createdFrom: string | null;
                 createdTo: string | null;
+                timezone: string | null;
                 search: string | null;
                 trashed: boolean;
                 sort: string;
@@ -2406,6 +2408,7 @@ declare namespace Modules {
                 wording: string;
                 sha256: string;
                 item2_struck: boolean;
+                draft_sha256: string;
             };
             export type W9FormAbilitiesData = {
                 uuid: string;
@@ -2423,7 +2426,7 @@ declare namespace Modules {
                 name: string | null;
                 business_name: string | null;
                 tax_classification: Modules.TaxDocuments.Enums.TaxClassification | null;
-                llc_classification: string | null;
+                llc_classification: Modules.TaxDocuments.Enums.LlcClassification | null;
                 other_classification: string | null;
                 has_foreign_partners: boolean;
                 exempt_payee_code: string | null;
@@ -2446,6 +2449,7 @@ declare namespace Modules {
             };
         }
         namespace Enums {
+            export type LlcClassification = 'C' | 'S' | 'P';
             export type PayeeKind = 'company' | 'individual' | 'vendor';
             export type TaxClassification =
                 | 'individual'

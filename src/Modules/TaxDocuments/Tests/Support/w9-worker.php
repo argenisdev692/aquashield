@@ -57,7 +57,7 @@ try {
         match ($operation) {
             'delete' => app(DeleteW9DraftAction::class)->execute($form),
             'update' => app(SaveW9DraftAction::class)->update($form, ['address' => '200 Changed Street'], $actor),
-            'sign' => app(SignW9Action::class)->electronically($form, 'data:image/png;base64,AAAA', $actor, null, null),
+            'sign' => app(SignW9Action::class)->electronically($form, 'data:image/png;base64,AAAA', $form->contentSha256(), $actor, null, null),
         };
     }
 

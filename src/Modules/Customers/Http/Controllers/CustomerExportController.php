@@ -35,6 +35,7 @@ final readonly class CustomerExportController
     #[Parameter('query', 'search', type: 'string')]
     #[Parameter('query', 'created_from', type: 'string', format: 'date')]
     #[Parameter('query', 'created_to', type: 'string', format: 'date')]
+    #[Parameter('query', 'timezone', type: 'string', description: 'IANA zone of the two dates; UTC when omitted.')]
     #[Parameter('query', 'trashed', type: 'boolean', default: false)]
     #[Parameter('query', 'sort', type: 'string', default: 'last_name')]
     #[OpenApiResponse(200, 'CSV export', mediaType: 'text/csv', type: 'string', format: 'binary')]

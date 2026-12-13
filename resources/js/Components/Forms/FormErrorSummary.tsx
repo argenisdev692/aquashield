@@ -45,13 +45,17 @@ const humanize = (field: string): string =>
         .replace(/([a-z\d])([A-Z])/g, '$1 $2')
         .replace(/^\w/, (character) => character.toUpperCase());
 
-/** True when a mounted control named `field` is already flagged invalid inline. */
+/**
+ * True when `field` already shows its message beside it: the field kit marks that
+ * message with `data-error-for`, and a control of its own may carry
+ * `aria-invalid` under the field's name.
+ */
 const showsInlineError = (root: ParentNode, field: string): boolean => {
     const escaped = CSS.escape(field);
 
     return (
         root.querySelector(
-            `[name="${escaped}"][aria-invalid="true"], [data-field="${escaped}"][aria-invalid="true"]`,
+            `[data-error-for="${escaped}"], [name="${escaped}"][aria-invalid="true"], [data-field="${escaped}"][aria-invalid="true"]`,
         ) !== null
     );
 };
@@ -74,22 +78,41 @@ export default function FormErrorSummary({
      * Synchronising with the DOM, not deriving state from props: only the
      * committed fields know whether they show their own message. A layout
      * effect runs after every field's `aria-invalid` is committed and before
-     * paint, so the first frame is already right. `errors` is a new object on
-     * every parent render, so it re-checks whenever the form re-renders (a tab
-     * opening mounts fields and re-renders the form); the equality guard makes
-     * the second pass a no-op, so it cannot loop.
+     * paint, so the first frame is already right. A field can also appear or go
+     * without the errors changing (a tab opening), and the summary is not
+     * re-rendered for that, so it watches the form. The equality guard makes a
+     * check that finds nothing new a no-op, so it cannot loop.
      */
     useLayoutEffect(() => {
         // Inside a form, only that form's fields count; a page with two forms
         // must not let one hide the other's message.
-        const root = containerRef.current?.closest('form') ?? document;
-        const next = Object.keys(errors).filter((field) => !showsInlineError(root, field));
+        const root = containerRef.current?.closest('form') ?? document.body;
 
-        setStandalone((current) =>
-            current.length === next.length && current.every((field, index) => field === next[index])
-                ? current
-                : next,
-        );
+        const check = (): void => {
+            const next = Object.keys(errors).filter((field) => !showsInlineError(root, field));
+
+            setStandalone((current) =>
+                current.length === next.length &&
+                current.every((field, index) => field === next[index])
+                    ? current
+                    : next,
+            );
+        };
+
+        check();
+
+        if (Object.keys(errors).length === 0) {
+            return;
+        }
+
+        const observer = new MutationObserver(check);
+        observer.observe(root, {
+            subtree: true,
+            childList: true,
+            attributeFilter: ['aria-invalid', 'data-error-for'],
+        });
+
+        return () => observer.disconnect();
     }, [errors]);
 
     useEffect(() => {

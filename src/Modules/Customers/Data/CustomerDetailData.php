@@ -9,7 +9,10 @@ use Spatie\LaravelData\Attributes\MapOutputName;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 
-/** The `customer` prop of the show and edit screens, and the API detail body. */
+/**
+ * The `customer` prop of the show screen, and the API detail body. The
+ * addresses are sent only to someone who holds `VIEW_PROPERTY`.
+ */
 #[MapOutputName(SnakeCaseMapper::class)]
 final class CustomerDetailData extends Data
 {
@@ -19,12 +22,15 @@ final class CustomerDetailData extends Data
         public array $properties,
     ) {}
 
-    /** Needs `properties` loaded: see `CustomerBuilder::withProperties()`. */
-    public static function fromModel(Customer $customer): self
+    /**
+     * With `$withProperties`, needs them loaded: see `CustomerBuilder::withProperties()`.
+     * Without it the relation is never read and the list is empty.
+     */
+    public static function fromModel(Customer $customer, bool $withProperties): self
     {
         return new self(
             CustomerData::fromModel($customer),
-            array_values($customer->properties->map(CustomerPropertyData::fromModel(...))->all()),
+            $withProperties ? array_values($customer->properties->map(CustomerPropertyData::fromModel(...))->all()) : [],
         );
     }
 }

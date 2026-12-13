@@ -4,7 +4,7 @@
  * says why. The server normalises names, e-mail and phones, so what the form
  * sends is what the person typed.
  */
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { Mail, UserRound } from 'lucide-react';
 import { useRef, useState } from 'react';
 import {
@@ -19,7 +19,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Com
 import { useFocusOnRejection, useUnsavedChangesWarning, useZodForm } from '@/lib/forms';
 import { writeFailureHandlers } from '@/lib/inertia-errors';
 import { useNavigationGuard } from '@/lib/leave-guard';
-import { customerUrl, CUSTOMERS, type Customer } from '../definitions';
+import { cancelTarget, customerUrl, CUSTOMERS, type Customer } from '../definitions';
 import {
     CUSTOMER_EMAIL_MAX,
     CUSTOMER_NAME_MAX,
@@ -42,6 +42,7 @@ interface CustomerFormProps {
 
 export default function CustomerForm({ customer }: CustomerFormProps) {
     const editing = customer !== undefined;
+    const { authPermissions } = usePage().props;
     const { form, errors, submit, submitAttempts, touch, setField } = useZodForm({
         initial: customerForm(customer),
         schema: customerSchema,
@@ -53,7 +54,10 @@ export default function CustomerForm({ customer }: CustomerFormProps) {
     const navigationGuard = useNavigationGuard(form.isDirty);
     useFocusOnRejection(form.processing, alertsRef);
 
-    const cancelHref = editing ? customerUrl(customer.uuid) : customerUrl();
+    const cancelHref = cancelTarget(authPermissions, [
+        ...(editing ? [['VIEW_CUSTOMER', customerUrl(customer.uuid)] as const] : []),
+        ['VIEW_ANY_CUSTOMER', customerUrl()],
+    ]);
     const fullName = [form.data.first_name, form.data.last_name]
         .filter((part) => part.trim() !== '')
         .join(' ');

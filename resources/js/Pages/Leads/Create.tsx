@@ -88,7 +88,7 @@ export default function LeadsCreate({
                         options={options}
                         mode="create"
                         googleMapsApiKey={googleMapsApiKey}
-                        onChange={(next) => form.setData(next)}
+                        onChange={(change) => form.setData(change)}
                         onBlur={(key, values) => touch(key, values)}
                         showCompany={false}
                     />

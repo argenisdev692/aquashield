@@ -71,9 +71,14 @@ function webDraft(TaxPayee $payee): W9Form
 }
 
 /** @return array<string, mixed> */
-function webAcceptance(): array
+function webAcceptance(W9Form $form): array
 {
-    return ['signature_image' => WEB_SIGNATURE, 'certification' => true, 'certification_sha256' => W9CertificationWording::sha256()];
+    return [
+        'signature_image' => WEB_SIGNATURE,
+        'certification' => true,
+        'certification_sha256' => W9CertificationWording::sha256(),
+        'draft_sha256' => TaxDocumentFixtures::reviewed($form),
+    ];
 }
 
 it('lists payees for the table, reading the filters the kit writes', function (): void {
@@ -205,7 +210,7 @@ it('never writes the number or the signature into the session when a save is ref
 
     $form = webDraft(TaxDocumentFixtures::companyPayee());
 
-    $this->actingAs($this->signer)->post("/tax-documents/w9-forms/{$form->uuid}/sign", [...webAcceptance(), 'certification' => false])
+    $this->actingAs($this->signer)->post("/tax-documents/w9-forms/{$form->uuid}/sign", [...webAcceptance($form), 'certification' => false])
         ->assertSessionHasErrors('certification')
         ->assertSessionMissing('_old_input.signature_image');
 });
@@ -232,7 +237,7 @@ it('lets only the signer sign for the company, on screen', function (): void {
     $form = webDraft(TaxDocumentFixtures::companyPayee());
 
     $this->actingAs($this->admin)->get("/tax-documents/w9-forms/{$form->uuid}/sign")->assertForbidden();
-    $this->post("/tax-documents/w9-forms/{$form->uuid}/sign", webAcceptance())->assertForbidden();
+    $this->post("/tax-documents/w9-forms/{$form->uuid}/sign", webAcceptance($form))->assertForbidden();
 
     $this->actingAs($this->signer)->get("/tax-documents/w9-forms/{$form->uuid}/sign")
         ->assertOk()
@@ -240,10 +245,11 @@ it('lets only the signer sign for the company, on screen', function (): void {
             ->component('TaxDocuments/Sign', false)
             ->where('certification.sha256', W9CertificationWording::sha256())
             ->where('certification.item2_struck', false)
+            ->where('certification.draft_sha256', $form->contentSha256())
             ->where('signerName', $this->signer->name)
             ->where('form.uuid', $form->uuid));
 
-    $this->post("/tax-documents/w9-forms/{$form->uuid}/sign", webAcceptance())
+    $this->post("/tax-documents/w9-forms/{$form->uuid}/sign", webAcceptance($form))
         ->assertRedirect("/tax-documents/{$form->payee->uuid}")
         ->assertSessionHas('status', 'The W-9 is signed.');
 
@@ -256,7 +262,7 @@ it('shows no signing screen for a vendor, whoever asks', function (): void {
     $form = webDraft(TaxPayee::factory()->create());
 
     $this->actingAs($this->signer)->get("/tax-documents/w9-forms/{$form->uuid}/sign")->assertForbidden();
-    $this->post("/tax-documents/w9-forms/{$form->uuid}/sign", webAcceptance())->assertForbidden();
+    $this->post("/tax-documents/w9-forms/{$form->uuid}/sign", webAcceptance($form))->assertForbidden();
 });
 
 it('files the scan of a form its payee signed on paper', function (): void {
@@ -310,7 +316,7 @@ it('refuses a signature or a scan that is not there, with errors on the fields',
     $form = webDraft(TaxDocumentFixtures::companyPayee());
 
     $this->actingAs($this->signer)->post("/tax-documents/w9-forms/{$form->uuid}/sign", [])
-        ->assertSessionHasErrors(['signature_image', 'certification', 'certification_sha256']);
+        ->assertSessionHasErrors(['signature_image', 'certification', 'certification_sha256', 'draft_sha256']);
     $this->post("/tax-documents/w9-forms/{$form->uuid}/signed-copy", [])
         ->assertSessionHasErrors(['file', 'signed_by_name', 'signed_on']);
 

@@ -21,6 +21,7 @@ final class PropertyFilterData extends CatalogFilterData
         public ?string $customer = null,
         public ?string $createdFrom = null,
         public ?string $createdTo = null,
+        public ?string $timezone = null,
     ) {
         parent::__construct($search, $trashed, $sort, $page, $perPage);
     }
@@ -28,7 +29,7 @@ final class PropertyFilterData extends CatalogFilterData
     /** @return non-empty-list<string> */
     public static function sortable(): array
     {
-        return ['address', 'city', 'state', 'postal_code', 'created_at', 'updated_at'];
+        return ['address', 'city', 'state', 'zip_code', 'created_at', 'updated_at'];
     }
 
     /** @return array<string, array<int, mixed>> */
@@ -41,6 +42,8 @@ final class PropertyFilterData extends CatalogFilterData
             'customer' => ['nullable', 'uuid'],
             'created_from' => ['nullable', 'date_format:Y-m-d'],
             'created_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:created_from'],
+            // `all_with_bc`: a browser may still report a renamed zone such as Asia/Calcutta.
+            'timezone' => ['nullable', 'timezone:all_with_bc'],
         ];
     }
 
@@ -60,6 +63,7 @@ final class PropertyFilterData extends CatalogFilterData
             'customer' => $nested['customer'] ?? $query['customer'] ?? null,
             'created_from' => $nested['created_from'] ?? $query['created_from'] ?? null,
             'created_to' => $nested['created_to'] ?? $query['created_to'] ?? null,
+            'timezone' => $nested['timezone'] ?? $query['timezone'] ?? null,
         ];
     }
 }

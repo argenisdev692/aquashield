@@ -7,8 +7,8 @@ export interface SelectOption {
 /**
  * The subset of a Google Place that maps 1:1 onto the profile address fields.
  *
- * `address` is only the street line; `address_2` is deliberately absent so the
- * component can never overwrite the apartment/suite the user typed by hand.
+ * `address` is only the street line; `address_2` is deliberately absent because
+ * Google does not supply it. A form empties it when it applies a selection.
  *
  * The canonical declaration lives in `lib/google-maps.ts` because the mapping
  * code owns it. This re-export keeps the form-kit public surface stable.

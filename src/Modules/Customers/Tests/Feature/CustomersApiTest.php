@@ -231,3 +231,21 @@ it('keeps contact data out of the API picker for a token that may only edit prop
     Sanctum::actingAs(customersApiUser([PermissionName::ViewAnyCustomer]));
     $this->getJson('/api/customers/options?search=alice.secret')->assertOk()->assertJsonPath('0.label', 'Alice Smith — alice.secret@example.com');
 });
+
+it('answers property addresses on a customer only to someone who may view properties', function (): void {
+    $customer = Customer::factory()->create();
+    $property = Property::factory()->create(['address' => '8 Private Rd']);
+    CustomerProperty::link($customer->id, $property->id, PropertyRole::Owner);
+    $rights = [PermissionName::ViewCustomer, PermissionName::UpdateCustomer];
+
+    Sanctum::actingAs(customersApiUser($rights));
+    $this->getJson("/api/customers/{$customer->uuid}")->assertOk()->assertJsonPath('properties', []);
+    $this->patchJson("/api/customers/{$customer->uuid}", ['occupation' => 'Baker'])
+        ->assertOk()
+        ->assertJsonPath('properties', []);
+
+    Sanctum::actingAs(customersApiUser([...$rights, PermissionName::ViewProperty]));
+    $this->getJson("/api/customers/{$customer->uuid}")
+        ->assertOk()
+        ->assertJsonPath('properties.0.address', '8 Private Rd');
+});

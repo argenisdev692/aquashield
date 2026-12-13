@@ -43,6 +43,8 @@ interface PropertyPeopleCardProps {
     canManage: boolean;
     /** May open a customer's file (VIEW_CUSTOMER). */
     canOpenCustomer: boolean;
+    /** Told while a change is in flight, so the page can hold its own writes. */
+    onPendingChange?: (pending: boolean) => void;
 }
 
 type RoleValue = PropertyRole;
@@ -58,6 +60,7 @@ export default function PropertyPeopleCard({
     roles,
     canManage,
     canOpenCustomer,
+    onPendingChange,
 }: PropertyPeopleCardProps) {
     const [pending, setPending] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -72,6 +75,10 @@ export default function PropertyPeopleCard({
 
     const roleOptions = roles.map((role) => ({ value: role.value, label: role.label }));
     const onProperty = new Set(people.map((person) => person.customer_uuid));
+    const markPending = (next: boolean): void => {
+        setPending(next);
+        onPendingChange?.(next);
+    };
 
     const write = (
         method: 'put' | 'delete',
@@ -84,14 +91,14 @@ export default function PropertyPeopleCard({
             return;
         }
 
-        setPending(true);
+        markPending(true);
         setError(null);
 
         const options = {
             preserveScroll: true,
             ...interruptibleWriteHandlers(report),
             onSuccess,
-            onFinish: () => setPending(false),
+            onFinish: () => markPending(false),
         };
         const url = propertyPersonUrl(propertyUuid, customerUuid);
 
@@ -151,7 +158,7 @@ export default function PropertyPeopleCard({
                 <CardTitle
                     ref={headingRef}
                     tabIndex={-1}
-                    className="flex items-center gap-2 rounded-sm outline-none focus-visible:outline-2 focus-visible:outline-aq-focus"
+                    className="flex items-center gap-2 rounded-sm transition-shadow duration-150 focus-visible:outline-2 focus-visible:outline-aq-focus motion-reduce:transition-none"
                 >
                     <Users className="size-4 text-aq-accent" aria-hidden="true" />
                     People

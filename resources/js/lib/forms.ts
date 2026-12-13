@@ -12,7 +12,7 @@
  * - `clearError(name)` runs on input, so an error disappears when the user acts.
  * - `submit(action)` validates everything, then runs the Inertia call.
  */
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { useForm as useInertiaForm } from '@inertiajs/react';
 import type { FormDataKeys, FormDataType } from '@inertiajs/core';
 import type { ZodType } from 'zod';
@@ -45,53 +45,35 @@ export function focusFieldByName(field: string): void {
     control?.focus();
 }
 
-export function useZodForm<T extends FormDataType<T>>(options: UseZodFormOptions<T>) {
-    const { schema, initial } = options;
+const firstMessage = (raw: unknown): string | undefined => {
+    if (typeof raw === 'string' && raw !== '') {
+        return raw;
+    }
 
-    /*
-     * Inertia v3's `useForm` takes the values object as its FIRST argument
-     * (`useForm(data)`), not an options bag. Passing `{ data, refreshOnError }`
-     * made the form data `{ data: {...}, refreshOnError: true }`: every field
-     * read back `undefined`, React warned about uncontrolled inputs, and Zod
-     * reported "expected string, received undefined" for untouched fields.
-     */
-    const inertiaForm = useInertiaForm<T>(initial);
+    if (Array.isArray(raw)) {
+        return raw.find((value): value is string => typeof value === 'string' && value !== '');
+    }
 
-    const [clientErrors, setClientErrors] = useState<FormErrorMap>({});
-    const [clientNestedErrors, setClientNestedErrors] = useState<FormErrorMap>({});
-    /*
-     * Increments on every `submit()` call. `FormErrorSummary` uses the counter
-     * to focus itself only after a real submit, never after a blur validation
-     * (which used to steal focus from the field the user was tabbing into).
-     */
-    const [submitAttempts, setSubmitAttempts] = useState(0);
+    return undefined;
+};
 
+const isErrorBag = (value: unknown): value is Record<string, unknown> =>
+    typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/**
+ * One field-keyed map, the server's message first.
+ *
+ * Fortify validates profile, password and 2FA writes with named bags
+ * (`updateProfileInformation`, `updatePassword`,
+ * `confirmTwoFactorAuthentication`). Inertia shares those as
+ * `{ bagName: { field: message } }`, while a default-bag 422 arrives as
+ * `{ field: message }`. Both shapes are flattened so the field kit and the error
+ * summary always receive a field-keyed map.
+ */
+function mergeErrors(server: object | undefined, client: FormErrorMap): FormErrorMap {
     const errors: FormErrorMap = {};
 
-    /*
-     * Fortify validates profile, password and 2FA writes with named bags
-     * (`updateProfileInformation`, `updatePassword`,
-     * `confirmTwoFactorAuthentication`). Inertia shares those as
-     * `{ bagName: { field: message } }`, while a default-bag 422 arrives as
-     * `{ field: message }`. Flatten both shapes so the field kit and the error
-     * summary always receive a field-keyed map.
-     */
-    const firstMessage = (raw: unknown): string | undefined => {
-        if (typeof raw === 'string' && raw !== '') {
-            return raw;
-        }
-
-        if (Array.isArray(raw)) {
-            return raw.find((value): value is string => typeof value === 'string' && value !== '');
-        }
-
-        return undefined;
-    };
-
-    const isErrorBag = (value: unknown): value is Record<string, unknown> =>
-        typeof value === 'object' && value !== null && !Array.isArray(value);
-
-    for (const [key, raw] of Object.entries(inertiaForm.errors ?? {})) {
+    for (const [key, raw] of Object.entries(server ?? {})) {
         const message = firstMessage(raw);
 
         if (message !== undefined) {
@@ -112,11 +94,48 @@ export function useZodForm<T extends FormDataType<T>>(options: UseZodFormOptions
         }
     }
 
-    for (const [key, value] of Object.entries(clientErrors)) {
+    for (const [key, value] of Object.entries(client)) {
         if (value !== undefined && errors[key] === undefined) {
             errors[key] = value;
         }
     }
+
+    return errors;
+}
+
+export function useZodForm<T extends FormDataType<T>>(options: UseZodFormOptions<T>) {
+    const { schema, initial } = options;
+
+    /*
+     * Inertia v3's `useForm` takes the values object as its FIRST argument
+     * (`useForm(data)`), not an options bag. Passing `{ data, refreshOnError }`
+     * made the form data `{ data: {...}, refreshOnError: true }`: every field
+     * read back `undefined`, React warned about uncontrolled inputs, and Zod
+     * reported "expected string, received undefined" for untouched fields.
+     */
+    const inertiaForm = useInertiaForm<T>(initial);
+    /*
+     * Taken off the form object, which is new on every render. Inertia keeps
+     * these three stable, so the callbacks below are stable too and the React
+     * Compiler can skip the fields that did not change.
+     */
+    const { setData, clearErrors: clearServerErrors, errors: serverErrors } = inertiaForm;
+    // What blur validation reads: a dependency on the data would be new on every keystroke.
+    const latestData = useRef(inertiaForm.data);
+    useLayoutEffect(() => {
+        latestData.current = inertiaForm.data;
+    });
+
+    const [clientErrors, setClientErrors] = useState<FormErrorMap>({});
+    const [clientNestedErrors, setClientNestedErrors] = useState<FormErrorMap>({});
+    /*
+     * Increments on every `submit()` call. `FormErrorSummary` uses the counter
+     * to focus itself only after a real submit, never after a blur validation
+     * (which used to steal focus from the field the user was tabbing into).
+     */
+    const [submitAttempts, setSubmitAttempts] = useState(0);
+
+    const errors = mergeErrors(serverErrors, clientErrors);
 
     const hasErrors = Object.keys(errors).length > 0;
 
@@ -159,7 +178,7 @@ export function useZodForm<T extends FormDataType<T>>(options: UseZodFormOptions
     };
 
     const validateField = (field: Extract<keyof T, string>, data?: T) => {
-        const result = schema.safeParse(data ?? inertiaForm.data);
+        const result = schema.safeParse(data ?? latestData.current);
         const message = result.success
             ? undefined
             : result.error.issues.find((issue) => String(issue.path[0]) === field)?.message;
@@ -247,19 +266,17 @@ export function useZodForm<T extends FormDataType<T>>(options: UseZodFormOptions
          * forever. Clear the owning bag (the smallest scope Inertia exposes)
          * before clearing the field itself.
          */
-        for (const [bag, raw] of Object.entries(inertiaForm.errors ?? {})) {
+        for (const [bag, raw] of Object.entries(serverErrors ?? {})) {
             if (isErrorBag(raw) && Object.hasOwn(raw, field)) {
-                inertiaForm.clearErrors(bag as FormDataKeys<T>);
+                clearServerErrors(bag as FormDataKeys<T>);
             }
         }
 
-        for (const key of Object.keys(inertiaForm.errors ?? {})) {
+        for (const key of Object.keys(serverErrors ?? {})) {
             if (key === field || key.startsWith(`${field}.`)) {
-                inertiaForm.clearErrors(key as FormDataKeys<T>);
+                clearServerErrors(key as FormDataKeys<T>);
             }
         }
-
-        inertiaForm.clearErrors(field as FormDataKeys<T>);
     };
 
     /** The same contract for an atomic multi-field write (address autofill). */
@@ -296,19 +313,15 @@ export function useZodForm<T extends FormDataType<T>>(options: UseZodFormOptions
             return changed ? next : current;
         });
 
-        for (const [bag, raw] of Object.entries(inertiaForm.errors ?? {})) {
+        for (const [bag, raw] of Object.entries(serverErrors ?? {})) {
             if (isErrorBag(raw) && fields.some((field) => Object.hasOwn(raw, field))) {
-                inertiaForm.clearErrors(bag as FormDataKeys<T>);
+                clearServerErrors(bag as FormDataKeys<T>);
             }
         }
 
-        for (const field of fields) {
-            inertiaForm.clearErrors(field as FormDataKeys<T>);
-        }
-
-        for (const key of Object.keys(inertiaForm.errors ?? {})) {
+        for (const key of Object.keys(serverErrors ?? {})) {
             if (fields.some((field) => key === field || key.startsWith(`${field}.`))) {
-                inertiaForm.clearErrors(key as FormDataKeys<T>);
+                clearServerErrors(key as FormDataKeys<T>);
             }
         }
     };
@@ -321,7 +334,7 @@ export function useZodForm<T extends FormDataType<T>>(options: UseZodFormOptions
      * the contract these screens need.
      */
     const setField = <K extends Extract<keyof T, string>>(field: K, value: T[K]): void => {
-        inertiaForm.setData((previous) => ({ ...previous, [field]: value }) as T);
+        setData((previous) => ({ ...previous, [field]: value }) as T);
         clearError(field);
     };
 
@@ -333,7 +346,7 @@ export function useZodForm<T extends FormDataType<T>>(options: UseZodFormOptions
             return;
         }
 
-        inertiaForm.setData((previous) => ({ ...previous, ...patch }) as T);
+        setData((previous) => ({ ...previous, ...patch }) as T);
         clearErrors(fields);
     };
 

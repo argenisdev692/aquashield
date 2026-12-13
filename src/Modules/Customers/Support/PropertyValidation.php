@@ -20,7 +20,7 @@ final class PropertyValidation
      */
     public static function normalize(array $input): array
     {
-        foreach (['address', 'address_2', 'city', 'state', 'postal_code'] as $key) {
+        foreach (['address', 'address_2', 'city', 'state', 'zip_code'] as $key) {
             if (is_string($input[$key] ?? null)) {
                 $input[$key] = Str::squish($input[$key]);
             }
@@ -36,7 +36,7 @@ final class PropertyValidation
     /** @return list<string> every key `normalize()` reads */
     public static function inputKeys(): array
     {
-        return ['address', 'address_2', 'city', 'state', 'postal_code', 'country', 'latitude', 'longitude'];
+        return ['address', 'address_2', 'city', 'state', 'zip_code', 'country', 'latitude', 'longitude'];
     }
 
     /** @return array<string, array<int, mixed>> */
@@ -49,7 +49,7 @@ final class PropertyValidation
             'address_2' => ['sometimes', 'nullable', 'string', 'max:255'],
             'city' => ['sometimes', 'nullable', 'string', 'max:120'],
             'state' => ['sometimes', 'nullable', 'string', 'max:60'],
-            'postal_code' => ['sometimes', 'nullable', 'string', 'max:20', 'regex:/^[A-Za-z0-9][A-Za-z0-9 -]*$/'],
+            'zip_code' => ['sometimes', 'nullable', 'string', 'max:20', 'regex:/^[A-Za-z0-9][A-Za-z0-9 -]*$/'],
             'country' => ['sometimes', 'string', 'size:2', 'alpha:ascii'],
             'latitude' => ['sometimes', 'nullable', 'numeric', 'decimal:0,7', 'between:-90,90'],
             'longitude' => ['sometimes', 'nullable', 'numeric', 'decimal:0,7', 'between:-180,180'],

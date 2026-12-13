@@ -37,7 +37,7 @@ export default function RenamePayeeDialog({ open, onOpenChange, payee }: RenameP
 
             form.put(payeeUrl(payee.uuid), {
                 preserveScroll: true,
-                preserveState: 'errors',
+                preserveState: true,
                 onSuccess: () => onOpenChange(false),
                 onHttpException,
                 onNetworkError,

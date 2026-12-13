@@ -17,7 +17,7 @@
 import { useEffect, useEffectEvent, useId, useRef } from 'react';
 import FieldShell from './FieldShell';
 import { Button } from '@/Components/ui/button';
-import { Eraser, PenLine } from 'lucide-react';
+import { Eraser } from 'lucide-react';
 import SignaturePad from 'signature_pad';
 
 /** Backing pixels per CSS pixel the pad is drawn with, at most. */
@@ -181,6 +181,7 @@ export default function SignatureField({
                         ref={canvasRef}
                         id={id}
                         role="img"
+                        data-field={name}
                         aria-label={`${label} drawing area`}
                         aria-describedby={describedBy}
                         tabIndex={0}
@@ -193,13 +194,6 @@ export default function SignatureField({
                             <Eraser className="mr-2 size-4" aria-hidden="true" />
                             Clear
                         </Button>
-
-                        {value !== null && (
-                            <Button size="sm" variant="outline" onClick={clear} disabled={disabled}>
-                                <PenLine className="mr-2 size-4" aria-hidden="true" />
-                                Redraw
-                            </Button>
-                        )}
                     </div>
                 </div>
             )}

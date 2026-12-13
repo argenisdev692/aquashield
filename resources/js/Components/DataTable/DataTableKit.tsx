@@ -696,13 +696,14 @@ export default function DataTableKit<TData extends RowData>({
                         {canExport ? (
                             <DropdownMenu>
                                 <DropdownMenuTrigger
-                                    disabled={controlsDisabled || exporting !== null}
                                     render={
                                         <Button
                                             type="button"
                                             variant="outline"
                                             size="toolbar"
                                             disabled={controlsDisabled || exporting !== null}
+                                            // Focus returns here after a choice, while it is locked.
+                                            focusableWhenDisabled
                                         />
                                     }
                                 >
@@ -893,8 +894,13 @@ export default function DataTableKit<TData extends RowData>({
                                             {header.isPlaceholder ? null : canSort ? (
                                                 <button
                                                     type="button"
-                                                    onClick={header.column.getToggleSortingHandler()}
-                                                    disabled={controlsDisabled}
+                                                    onClick={
+                                                        controlsDisabled
+                                                            ? undefined
+                                                            : header.column.getToggleSortingHandler()
+                                                    }
+                                                    // Not `disabled`: that drops the focus to <body>.
+                                                    aria-disabled={controlsDisabled || undefined}
                                                     className={cn(
                                                         /*
                                                          * `w-full` + flex: the label starts
@@ -906,7 +912,7 @@ export default function DataTableKit<TData extends RowData>({
                                                          */
                                                         'group/head -my-1 flex w-full items-center gap-1.5 rounded-sm py-1 transition-colors duration-150 motion-reduce:transition-none',
                                                         headerType,
-                                                        'hover:text-surface-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus disabled:cursor-not-allowed disabled:opacity-60 dark:hover:text-surface-100',
+                                                        'hover:text-surface-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus aria-disabled:cursor-not-allowed aria-disabled:opacity-60 dark:hover:text-surface-100',
                                                         justifyClass(column?.align),
                                                         sorted !== false &&
                                                             'text-surface-900 dark:text-surface-0',
@@ -1185,7 +1191,8 @@ export default function DataTableKit<TData extends RowData>({
                                     table.resetRowSelection();
                                     table.setPageSize(Number(value));
                                 }}
-                                disabled={controlsDisabled}
+                                // Not `disabled`: that would drop the focus the user is on.
+                                readOnly={controlsDisabled}
                             >
                                 <SelectTrigger className="h-8 w-18" aria-labelledby={rowsPerPageId}>
                                     <SelectValue placeholder={String(perPage)}>
@@ -1208,7 +1215,8 @@ export default function DataTableKit<TData extends RowData>({
                                 variant="outline"
                                 className="size-8"
                                 aria-label="Previous page"
-                                disabled={!table.getCanPreviousPage() || loading}
+                                disabled={!table.getCanPreviousPage() || controlsDisabled}
+                                focusableWhenDisabled
                                 onClick={() => {
                                     table.resetRowSelection();
                                     table.previousPage();
@@ -1224,7 +1232,8 @@ export default function DataTableKit<TData extends RowData>({
                                 variant="outline"
                                 className="size-8"
                                 aria-label="Next page"
-                                disabled={!table.getCanNextPage() || loading}
+                                disabled={!table.getCanNextPage() || controlsDisabled}
+                                focusableWhenDisabled
                                 onClick={() => {
                                     table.resetRowSelection();
                                     table.nextPage();

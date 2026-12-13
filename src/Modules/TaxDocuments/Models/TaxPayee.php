@@ -73,10 +73,10 @@ final class TaxPayee extends Model
         return $this->belongsTo(CompanyData::class);
     }
 
-    /** @return BelongsTo<User, $this> */
+    /** @return BelongsTo<User, $this> kept after the account is deleted: tax records outlive it */
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class)->withTrashed();
     }
 
     public function getActivitylogOptions(): LogOptions
@@ -98,7 +98,8 @@ final class TaxPayee extends Model
     protected function matching(Builder $query, TaxPayeeFilterData $filters): void
     {
         $query
-            ->when($filters->search, static fn (Builder $query, string $search) => SearchPattern::apply($query, 'display_name', $search))
+            // Compared with null: "0" is a term, and PHP reads it as false.
+            ->when($filters->search !== null, static fn (Builder $query) => SearchPattern::apply($query, 'display_name', (string) $filters->search))
             ->when($filters->kind, static fn (Builder $query, PayeeKind $kind) => $query->where('kind', $kind));
     }
 

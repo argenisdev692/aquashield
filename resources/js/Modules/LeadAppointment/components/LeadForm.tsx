@@ -30,8 +30,11 @@ interface LeadFormProps {
     mode: 'create' | 'edit';
     /** Browser key from the server page props. Public by design. */
     googleMapsApiKey: string;
-    /** Receives the whole next state; Inertia's `setData` owns the object form. */
-    onChange: (values: LeadFormValues) => void;
+    /**
+     * Receives an updater for Inertia's `setData`, not a finished object: the
+     * address lookup answers late, and must not restore older values.
+     */
+    onChange: (change: (previous: LeadFormValues) => LeadFormValues) => void;
     onBlur: (key: keyof LeadFormValues, values?: LeadFormValues) => void;
     /**
      * The dashboard quick-add is an intake form, not the full record editor:
@@ -60,27 +63,28 @@ export default function LeadForm({
     showCompany = true,
 }: LeadFormProps) {
     const update = (patch: Partial<LeadFormValues>): void => {
-        onChange({ ...values, ...patch });
+        onChange((previous) => ({ ...previous, ...patch }));
     };
 
     /*
-     * Google returns the street line only. Address 2 is deliberately absent:
-     * apartment, suite and unit numbers stay manual, exactly as the field's
-     * contract documents.
+     * Google returns the street line only. Address 2 is emptied because the
+     * previous apartment or suite does not belong to the newly picked place.
      */
     const onAddressSelect = (selection: AddressSelection): void => {
-        update({
+        onChange((previous) => ({
+            ...previous,
             address: selection.address,
-            city: selection.city === '' ? values.city : selection.city,
+            address_2: '',
+            city: selection.city === '' ? previous.city : selection.city,
             state:
                 selection.state === 'TX' || selection.state === 'FL'
                     ? selection.state
-                    : values.state,
-            zip_code: selection.zip_code === '' ? values.zip_code : selection.zip_code,
+                    : previous.state,
+            zip_code: selection.zip_code === '' ? previous.zip_code : selection.zip_code,
             region: regionForAddress(selection.state, selection.city, selection.zip_code),
             latitude: selection.latitude,
             longitude: selection.longitude,
-        });
+        }));
     };
 
     return (

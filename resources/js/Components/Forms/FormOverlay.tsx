@@ -38,6 +38,8 @@ export interface FormOverlayProps {
     destructive?: boolean;
     /** Width override for a longer form (the lead modal); defaults to `sm:max-w-lg`. */
     contentClassName?: string;
+    /** Where focus goes on close when the control that opened the dialog is gone. */
+    finalFocus?: React.ComponentProps<typeof DialogContent>['finalFocus'];
     children: React.ReactNode;
 }
 
@@ -112,7 +114,7 @@ function FormBody({
 
 export function FormDialog(props: FormOverlayProps) {
     const [confirmOpen, setConfirmOpen] = useState(false);
-    const { open, onOpenChange, form, guardDirty = true, contentClassName } = props;
+    const { open, onOpenChange, form, guardDirty = true, contentClassName, finalFocus } = props;
 
     const requestClose = () => {
         if (form.processing) {
@@ -137,6 +139,7 @@ export function FormDialog(props: FormOverlayProps) {
                 <DialogContent
                     className={cn('sm:max-w-lg', contentClassName)}
                     showCloseButton={!form.processing}
+                    finalFocus={finalFocus}
                 >
                     <FormBody {...props} onRequestClose={requestClose} />
                 </DialogContent>
@@ -171,7 +174,7 @@ export function FormDialog(props: FormOverlayProps) {
     );
 }
 
-export function FormSheet(props: Omit<FormOverlayProps, 'contentClassName'>) {
+export function FormSheet(props: Omit<FormOverlayProps, 'contentClassName' | 'finalFocus'>) {
     const [confirmOpen, setConfirmOpen] = useState(false);
     const { open, onOpenChange, form, guardDirty = true } = props;
 

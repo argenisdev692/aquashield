@@ -17,13 +17,15 @@ import { Tag } from '@/Components/ui/tag';
 import { useCrudTable } from '@/lib/crud-table';
 import { formatDateTime } from '@/lib/date';
 import { formatPhoneDisplay } from '@/lib/phone';
-import { tableDefaultsFrom, tableErrorFrom } from '@/lib/table';
+import { tableDefaultsFrom, tableErrorFrom, withViewerTimeZone } from '@/lib/table';
 import {
+    ADDED_RANGE_KEYS,
     customerUrl,
     CUSTOMERS,
     EXPORT_FORMATS,
     initialsOf,
     isDeleted,
+    mailtoHref,
     type Customer,
 } from '../definitions';
 import { useRecordWrites } from '../hooks/useRecordWrites';
@@ -123,7 +125,7 @@ function columnsFor(canView: boolean): SimpleColumn<Customer>[] {
             hideBelow: 'sm',
             className: 'max-w-64 truncate',
             cell: ({ row }) => (
-                <a href={`mailto:${row.email}`} className={CONTACT_LINK}>
+                <a href={mailtoHref(row.email)} className={CONTACT_LINK}>
                     {row.email}
                 </a>
             ),
@@ -188,6 +190,8 @@ export default function CustomerIndex({
     // know them, and a refused one must not pass off the previous rows.
     const filterError = FILTER_KEYS.map((key) => errors?.[key]).find(Boolean) ?? null;
     const exportFormats: ExportFormat[] = canExport ? [...EXPORT_FORMATS] : [];
+    // A table visit would cancel a write in flight, so the controls wait for it.
+    const writing = writes.deletePending || writes.writePending;
     const focusSummary = (): void => summaryRef.current?.focus();
 
     const askDelete = (row: Customer): void => {
@@ -272,7 +276,7 @@ export default function CustomerIndex({
                     data={customers.data}
                     total={customers.total}
                     loading={table.pending}
-                    busy={writes.deletePending || writes.writePending}
+                    busy={writing}
                     title={CUSTOMERS.title}
                     description={CUSTOMERS.description}
                     searchPlaceholder="Search by name, email, phone or occupation…"
@@ -284,8 +288,16 @@ export default function CustomerIndex({
                         <CrudFilters
                             defs={FILTERS}
                             state={table.state}
-                            onChange={table.setFilters}
-                            disabled={table.pending}
+                            onChange={(patch) =>
+                                table.setFilters(
+                                    withViewerTimeZone(
+                                        table.state.filters,
+                                        patch,
+                                        ADDED_RANGE_KEYS,
+                                    ),
+                                )
+                            }
+                            disabled={table.pending || writing}
                         />
                     }
                     onResetFilters={table.reset}

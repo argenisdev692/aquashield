@@ -66,6 +66,8 @@ export default function UserProfileFields({
          */
         onPatch({
             address: selection.address,
+            // The previous apartment or suite does not belong to the new place.
+            address_2: '',
             zip_code: selection.zip_code,
             city: selection.city,
             state: selection.state,

@@ -4,7 +4,7 @@
  *
  * A plain link would turn every refusal (a throttle, an expired session, the
  * approved form missing from storage) into a top-level error page. Fetching the
- * bytes keeps the history on screen and puts the reason beside the button. The
+ * bytes keeps the history on screen and puts the reason above the versions. The
  * file prints the full taxpayer number, so it is saved and never kept: the
  * server answers `no-store`, and nothing here caches it.
  */
@@ -17,7 +17,7 @@ export interface W9Download {
     download: (form: W9Form) => Promise<void>;
     /** The version being prepared, so only its button shows the wait. */
     pendingUuid: string | null;
-    /** Product copy, never the server's raw message. */
+    /** Product copy; a refusal with no case of its own keeps the app's 4xx wording. */
     error: string | null;
 }
 
@@ -31,6 +31,8 @@ const messageFor = (cause: unknown): string => {
                 return 'You do not have permission to take this form.';
             case 404:
                 return 'This form no longer exists. Refresh the page.';
+            case 429:
+                return 'Too many downloads. Wait a minute and try again.';
             default:
                 return cause.message;
         }

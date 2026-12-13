@@ -8286,7 +8286,7 @@
                     {
                         "name": "created_from",
                         "in": "query",
-                        "description": "First day, UTC, inclusive.",
+                        "description": "First day in `timezone`, inclusive.",
                         "schema": {
                             "type": "string",
                             "format": "date"
@@ -8295,11 +8295,20 @@
                     {
                         "name": "created_to",
                         "in": "query",
-                        "description": "Last day, UTC, inclusive; not before created_from.",
+                        "description": "Last day in `timezone`, inclusive; not before created_from.",
                         "schema": {
                             "type": "string",
                             "format": "date"
                         }
+                    },
+                    {
+                        "name": "timezone",
+                        "in": "query",
+                        "description": "IANA zone of the two dates; UTC when omitted.",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "America/Chicago"
                     },
                     {
                         "name": "trashed",
@@ -9190,6 +9199,14 @@
                         "schema": {
                             "type": "string",
                             "format": "date"
+                        }
+                    },
+                    {
+                        "name": "timezone",
+                        "in": "query",
+                        "description": "IANA zone of the two dates; UTC when omitted.",
+                        "schema": {
+                            "type": "string"
                         }
                     },
                     {
@@ -23109,7 +23126,7 @@
                     {
                         "name": "search",
                         "in": "query",
-                        "description": "Every word must match the address, unit, city, state or postal code.",
+                        "description": "Every word must match the address, unit, city, state or ZIP code.",
                         "schema": {
                             "type": "string"
                         }
@@ -23142,7 +23159,7 @@
                     {
                         "name": "created_from",
                         "in": "query",
-                        "description": "First day, UTC, inclusive.",
+                        "description": "First day in `timezone`, inclusive.",
                         "schema": {
                             "type": "string",
                             "format": "date"
@@ -23151,11 +23168,20 @@
                     {
                         "name": "created_to",
                         "in": "query",
-                        "description": "Last day, UTC, inclusive; not before created_from.",
+                        "description": "Last day in `timezone`, inclusive; not before created_from.",
                         "schema": {
                             "type": "string",
                             "format": "date"
                         }
+                    },
+                    {
+                        "name": "timezone",
+                        "in": "query",
+                        "description": "IANA zone of the two dates; UTC when omitted.",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "America/Chicago"
                     },
                     {
                         "name": "trashed",
@@ -23168,7 +23194,7 @@
                     {
                         "name": "sort",
                         "in": "query",
-                        "description": "One of: address, city, state, postal_code, created_at, updated_at; prefix - for descending.",
+                        "description": "One of: address, city, state, zip_code, created_at, updated_at; prefix - for descending.",
                         "schema": {
                             "type": "string",
                             "default": "address"
@@ -24300,6 +24326,14 @@
                         "schema": {
                             "type": "string",
                             "format": "date"
+                        }
+                    },
+                    {
+                        "name": "timezone",
+                        "in": "query",
+                        "description": "IANA zone of the two dates; UTC when omitted.",
+                        "schema": {
+                            "type": "string"
                         }
                     },
                     {
@@ -34635,7 +34669,7 @@
                             "null"
                         ]
                     },
-                    "postal_code": {
+                    "zip_code": {
                         "type": [
                             "string",
                             "null"
@@ -36064,6 +36098,16 @@
                     "role"
                 ],
                 "title": "LinkCustomerRequest"
+            },
+            "LlcClassification": {
+                "type": "string",
+                "description": "Line 3a: the tax classification a limited liability company reports as.\n",
+                "enum": [
+                    "C",
+                    "S",
+                    "P"
+                ],
+                "title": "LlcClassification"
             },
             "LogLeadActivityRequest": {
                 "type": "object",
@@ -37514,7 +37558,7 @@
                             "null"
                         ]
                     },
-                    "postal_code": {
+                    "zip_code": {
                         "type": [
                             "string",
                             "null"
@@ -38126,7 +38170,7 @@
             },
             "SignW9Request": {
                 "type": "object",
-                "description": "AquaShield signing its own form on screen. `certification` is the signer\naccepting Part II, and `certification_sha256` says which wording they read.\nThe signer is the account, never a typed name.",
+                "description": "AquaShield signing its own form on screen. `certification` is the signer\naccepting Part II, `certification_sha256` says which wording they read and\n`draft_sha256` which content.\nThe signer is the account, never a typed name.",
                 "properties": {
                     "signature_image": {
                         "type": "string",
@@ -38151,12 +38195,18 @@
                         "enum": [
                             "25be3b74be6aec3756b2c302780b46645499d7aa4c4759ebbe779bfac8892e78"
                         ]
+                    },
+                    "draft_sha256": {
+                        "type": "string",
+                        "minLength": 64,
+                        "maxLength": 64
                     }
                 },
                 "required": [
                     "signature_image",
                     "certification",
-                    "certification_sha256"
+                    "certification_sha256",
+                    "draft_sha256"
                 ],
                 "title": "SignW9Request"
             },
@@ -39498,7 +39548,7 @@
                         ],
                         "maxLength": 60
                     },
-                    "postal_code": {
+                    "zip_code": {
                         "type": [
                             "string",
                             "null"
@@ -41288,7 +41338,7 @@
                         ],
                         "maxLength": 60
                     },
-                    "postal_code": {
+                    "zip_code": {
                         "type": [
                             "string",
                             "null"
@@ -41463,7 +41513,8 @@
                     },
                     "signed_on": {
                         "type": "string",
-                        "format": "date"
+                        "format": "date",
+                        "description": "No form of this revision was signed before the month it was issued."
                     }
                 },
                 "required": [
@@ -41652,13 +41703,17 @@
                     },
                     "item2_struck": {
                         "type": "boolean"
+                    },
+                    "draft_sha256": {
+                        "type": "string"
                     }
                 },
                 "required": [
                     "revision",
                     "wording",
                     "sha256",
-                    "item2_struck"
+                    "item2_struck",
+                    "draft_sha256"
                 ],
                 "title": "W9CertificationData"
             },
@@ -41691,15 +41746,13 @@
                         ]
                     },
                     "llc_classification": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "enum": [
-                            "C",
-                            "S",
-                            "P",
-                            null
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/LlcClassification"
+                            },
+                            {
+                                "type": "null"
+                            }
                         ]
                     },
                     "other_classification": {

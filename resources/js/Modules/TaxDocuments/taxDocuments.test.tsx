@@ -15,42 +15,57 @@ import { a11yViolations } from '@/test/a11y';
 
 type VisitOptions = {
     forceFormData?: boolean;
+    preserveState?: boolean | 'errors';
     onSuccess?: () => void;
+    onError?: (errors: Record<string, string>) => void;
     onFinish?: () => void;
 };
 
 type Transform = (data: Record<string, unknown>) => Record<string, unknown>;
 
-const { destroy, formPost, formPut, formTransform, formStore, page, downloadFile, saveFile, pads } =
-    vi.hoisted(() => {
-        // The server's side of a form: a store a change re-renders from, like Inertia's own state.
-        let state = { processing: false, errors: {} as Record<string, string> };
-        const listeners = new Set<() => void>();
+const {
+    destroy,
+    formPost,
+    formPut,
+    formTransform,
+    formStore,
+    page,
+    downloadFile,
+    saveFile,
+    pads,
+    routerOn,
+} = vi.hoisted(() => {
+    // The server's side of a form: a store a change re-renders from, like Inertia's own state.
+    let state = { processing: false, errors: {} as Record<string, string> };
+    const listeners = new Set<() => void>();
 
-        return {
-            destroy: vi.fn<(url: string, options: VisitOptions) => void>(),
-            formPost: vi.fn<(url: string, options: VisitOptions) => void>(),
-            formPut: vi.fn<(url: string, options: VisitOptions) => void>(),
-            formTransform: vi.fn<(callback: Transform) => void>(),
-            formStore: {
-                get: () => state,
-                set: (change: Partial<typeof state>) => {
-                    state = { ...state, ...change };
-                    listeners.forEach((listener) => listener());
-                },
-                subscribe: (listener: () => void) => {
-                    listeners.add(listener);
-
-                    return () => void listeners.delete(listener);
-                },
+    return {
+        destroy: vi.fn<(url: string, options: VisitOptions) => void>(),
+        formPost: vi.fn<(url: string, options: VisitOptions) => void>(),
+        formPut: vi.fn<(url: string, options: VisitOptions) => void>(),
+        formTransform: vi.fn<(callback: Transform) => void>(),
+        formStore: {
+            get: () => state,
+            set: (change: Partial<typeof state>) => {
+                state = { ...state, ...change };
+                listeners.forEach((listener) => listener());
             },
-            page: { url: '/tax-documents', props: { errors: {} as Record<string, string> } },
-            downloadFile: vi.fn<(path: string, signal?: AbortSignal) => Promise<unknown>>(),
-            saveFile: vi.fn<(blob: Blob, filename: string | null, fallback: string) => void>(),
-            // Every pad the page created, so a test can lift the pen.
-            pads: [] as Array<{ stroke: () => void }>,
-        };
-    });
+            subscribe: (listener: () => void) => {
+                listeners.add(listener);
+
+                return () => void listeners.delete(listener);
+            },
+        },
+        page: { url: '/tax-documents', props: { errors: {} as Record<string, string> } },
+        downloadFile: vi.fn<(path: string, signal?: AbortSignal) => Promise<unknown>>(),
+        saveFile: vi.fn<(blob: Blob, filename: string | null, fallback: string) => void>(),
+        // Every pad the page created, so a test can lift the pen.
+        pads: [] as Array<{ stroke: () => void }>,
+        routerOn: vi.fn<(type: string, listener: (event: unknown) => void) => () => void>(
+            () => () => undefined,
+        ),
+    };
+});
 
 vi.mock('@inertiajs/react', async () => {
     const { useState, useSyncExternalStore } = await import('react');
@@ -69,7 +84,7 @@ vi.mock('@inertiajs/react', async () => {
             post: vi.fn<() => void>(),
             visit: vi.fn<() => void>(),
             reload: vi.fn<() => void>(),
-            on: () => () => undefined,
+            on: routerOn,
         },
         useForm: <T extends Record<string, unknown>>(initial: T) => {
             const [data, setData] = useState(initial);
@@ -252,6 +267,7 @@ const certification = {
     ].join('\n'),
     sha256: 'a'.repeat(64),
     item2_struck: false,
+    draft_sha256: 'b'.repeat(64),
 };
 
 const list = (rows: Payee[]) => ({ data: rows, current_page: 1, per_page: 15, total: rows.length });
@@ -433,6 +449,8 @@ describe('payee and signing schemas', () => {
         try {
             expect(accepts('2026-12-11')).toBe(true);
             expect(accepts('2026-12-01')).toBe(true);
+            // The form was issued in March 2024.
+            expect(accepts('2024-02-29')).toBe(false);
             expect(accepts('2026-12-12')).toBe(false);
             // The shape is still the base schema's to refuse.
             expect(accepts('')).toBe(false);
@@ -443,7 +461,7 @@ describe('payee and signing schemas', () => {
 
     it('needs a drawing and the acceptance, and bounds what the server decodes', () => {
         const base = {
-            ...newSigning(certification.sha256),
+            ...newSigning(),
             signature_image: 'data:image/png;base64,AAAA',
         };
 
@@ -488,6 +506,17 @@ describe('useW9Download', () => {
             expect(result.current.error).toBe('You do not have permission to take this form.'),
         );
         expect(saveFile).not.toHaveBeenCalled();
+    });
+
+    it('words a throttle itself instead of repeating the framework', async () => {
+        downloadFile.mockRejectedValue(new HttpRequestError('Too Many Attempts.', 429));
+        const { result } = renderHook(() => useW9Download());
+
+        await result.current.download(w9());
+
+        await waitFor(() =>
+            expect(result.current.error).toBe('Too many downloads. Wait a minute and try again.'),
+        );
     });
 
     it('reports a dropped connection and lets the user try again', async () => {
@@ -711,6 +740,13 @@ describe('TaxDocuments Show', () => {
         await waitFor(() => expect(formPost).toHaveBeenCalledTimes(1));
         expect(formPost.mock.calls[0]?.[0]).toBe(`/tax-documents/w9-forms/${DRAFT}/signed-copy`);
         expect(formPost.mock.calls[0]?.[1].forceFormData).toBe(true);
+        // The page stays, so focus has somewhere to go once the button is gone.
+        expect(formPost.mock.calls[0]?.[1].preserveState).toBe(true);
+
+        act(() => formPost.mock.calls[0]?.[1].onSuccess?.());
+        await waitFor(() =>
+            expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Versions' })),
+        );
     });
 
     it('refuses a date signed in the future before anything is sent', async () => {
@@ -760,6 +796,7 @@ describe('TaxDocuments Show', () => {
 
         await waitFor(() => expect(formPut).toHaveBeenCalledTimes(1));
         expect(formPut.mock.calls[0]?.[0]).toBe(payeeUrl(PAYEE));
+        expect(formPut.mock.calls[0]?.[1].preserveState).toBe(true);
     });
 
     it('offers no rename where the server said there is none', () => {
@@ -806,6 +843,22 @@ describe('TaxDocuments Create and Edit', () => {
         expect(container.querySelector('input[name="tin"]')).toBeNull();
     });
 
+    it('saves a new version unchanged, by its button', () => {
+        render(<CreateDraft payee={payee({ current_form: signed })} />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Create draft' }));
+
+        expect(formPost).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the button off for a first draft nobody has typed in', () => {
+        render(<CreateDraft payee={payee()} />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Create draft' }));
+
+        expect(formPost).not.toHaveBeenCalled();
+    });
+
     it('updates an existing draft in place', () => {
         const { container } = render(<EditDraft payee={payee()} form={w9()} />);
 
@@ -835,6 +888,30 @@ describe('TaxDocuments Create and Edit', () => {
 
         expect(container.querySelector('input[name="tin"]')).toBeNull();
         expect(container.textContent).toContain('**-***4321');
+    });
+
+    it('moves focus to whatever replaces the pressed number button', () => {
+        render(<EditDraft payee={payee()} form={w9()} />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Replace the number' }));
+        expect(document.activeElement).toBe(
+            screen.getByRole('radio', { name: 'Social security number' }),
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: 'Keep the stored number' }));
+        expect(document.activeElement).toBe(
+            screen.getByRole('button', { name: 'Replace the number' }),
+        );
+    });
+
+    it('announces the save from outside the form, which is inert meanwhile', () => {
+        const { container } = render(<EditDraft payee={payee()} form={w9()} />);
+
+        act(() => formStore.set({ processing: true }));
+
+        const status = screen.getByRole('status');
+        expect(status.textContent).toBe('Saving…');
+        expect(container.querySelector('form')?.contains(status)).toBe(false);
     });
 
     it('shapes a number as it is typed for the type that was chosen', () => {
@@ -904,7 +981,49 @@ describe('TaxDocuments Sign', () => {
         ).toBeGreaterThan(0);
     });
 
-    it('signs with the drawing and the hash of the wording that was shown', async () => {
+    it('says each error once, and takes the reader to the pad from the summary', async () => {
+        const { container } = render(sign());
+
+        submitForm(container);
+
+        expect(await screen.findAllByText('Draw your signature')).toHaveLength(1);
+        expect(screen.getAllByText('Accept the certification to sign')).toHaveLength(1);
+        const pad = screen.getByRole('img', { name: 'Signature drawing area' });
+        const describedBy = pad.getAttribute('aria-describedby') ?? '';
+        expect(document.getElementById(describedBy)?.textContent).toBe('Draw your signature');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Signature' }));
+        expect(document.activeElement).toBe(pad);
+    });
+
+    it('asks before another page throws the signature away', () => {
+        render(sign());
+        fireEvent.click(screen.getByRole('checkbox', { name: /I have read the certification/ }));
+        const preventDefault = vi.fn<() => void>();
+        const listener = routerOn.mock.calls.filter(([type]) => type === 'before').at(-1)?.[1];
+
+        act(() =>
+            listener?.({
+                detail: { visit: { url: new URL('/dashboard', window.location.origin) } },
+                preventDefault,
+            }),
+        );
+
+        expect(preventDefault).toHaveBeenCalledTimes(1);
+        expect(screen.getByRole('dialog')).toBeTruthy();
+    });
+
+    it('announces the signing from outside the form, which is inert meanwhile', () => {
+        const { container } = render(sign());
+
+        act(() => formStore.set({ processing: true }));
+
+        const status = screen.getByRole('status');
+        expect(status.textContent).toBe('Signing…');
+        expect(container.querySelector('form')?.contains(status)).toBe(false);
+    });
+
+    it('signs with the drawing and the hashes of the wording and draft that were shown', async () => {
         const { container } = render(sign());
 
         fireEvent.click(screen.getByRole('checkbox', { name: /I have read the certification/ }));
@@ -914,8 +1033,53 @@ describe('TaxDocuments Sign', () => {
 
         await waitFor(() => expect(formPost).toHaveBeenCalledTimes(1));
         expect(formPost.mock.calls[0]?.[0]).toBe(`/tax-documents/w9-forms/${DRAFT}/sign`);
-        // Inertia sends the form's own data: the drawing, the acceptance and the hash.
-        expect(formTransform).not.toHaveBeenCalled();
+        const transform = formTransform.mock.calls[0]?.[0];
+        expect(transform?.({ certification: true })).toEqual({
+            certification: true,
+            certification_sha256: certification.sha256,
+            draft_sha256: certification.draft_sha256,
+        });
+    });
+
+    it('signs what the page now shows after the wording was refused, once accepted again', async () => {
+        const view = render(sign());
+        const accept = () =>
+            screen.getByRole('checkbox', { name: /I have read the certification/ });
+
+        fireEvent.click(accept());
+        act(() => pads[0]?.stroke());
+        submitForm(view.container);
+        await waitFor(() => expect(formPost).toHaveBeenCalledTimes(1));
+
+        const newer = { ...certification, sha256: 'c'.repeat(64) };
+        view.rerender(sign({ certification: newer }));
+        act(() =>
+            formPost.mock.calls[0]?.[1].onError?.({ certification_sha256: 'Read it again.' }),
+        );
+        expect(accept().getAttribute('aria-checked')).toBe('false');
+
+        fireEvent.click(accept());
+        submitForm(view.container);
+        await waitFor(() => expect(formPost).toHaveBeenCalledTimes(2));
+        expect(formTransform.mock.calls[1]?.[0]({ certification: true })).toMatchObject({
+            certification_sha256: newer.sha256,
+        });
+    });
+
+    it('asks for the acceptance again when the draft changed underneath the signer', async () => {
+        const { container } = render(sign());
+        const accept = () =>
+            screen.getByRole('checkbox', { name: /I have read the certification/ });
+
+        fireEvent.click(accept());
+        act(() => pads[0]?.stroke());
+        submitForm(container);
+        await waitFor(() => expect(formPost).toHaveBeenCalledTimes(1));
+
+        const options = formPost.mock.calls[0]?.[1];
+        act(() => options?.onError?.({ draft_sha256: 'The draft changed.' }));
+
+        expect(accept().getAttribute('aria-checked')).toBe('false');
     });
 
     it('has no structural accessibility violations for an unfinished draft', async () => {
@@ -931,7 +1095,7 @@ describe('TaxDocuments Sign', () => {
         const gaps = within(screen.getByRole('list'));
 
         expect(gaps.getByText('Name')).toBeTruthy();
-        expect(gaps.getByText('Taxpayer number')).toBeTruthy();
+        expect(gaps.getByText('Taxpayer identification number')).toBeTruthy();
         expect(
             screen.getByRole('button', { name: 'Complete the draft' }).getAttribute('href'),
         ).toBe(`/tax-documents/w9-forms/${DRAFT}/edit`);

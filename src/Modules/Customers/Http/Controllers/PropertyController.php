@@ -15,6 +15,7 @@ use Modules\Customers\Actions\RestorePropertiesAction;
 use Modules\Customers\Actions\SavePropertyAction;
 use Modules\Customers\Actions\UnlinkCustomerFromPropertyAction;
 use Modules\Customers\Data\PropertyCollectionData;
+use Modules\Customers\Data\PropertyData;
 use Modules\Customers\Data\PropertyDetailData;
 use Modules\Customers\Data\PropertyFilterData;
 use Modules\Customers\Enums\PropertyRole;
@@ -88,10 +89,11 @@ final readonly class PropertyController
 
     public function edit(string $uuid): InertiaResponse
     {
-        $property = Property::query()->withCustomers()->where('uuid', $uuid)->firstOrFail();
+        $property = Property::query()->where('uuid', $uuid)->firstOrFail();
 
         return inertia('Properties/Edit', [
-            'property' => PropertyDetailData::fromModel($property),
+            // The form edits the address only, so the people are not sent with it.
+            'property' => PropertyData::fromModel($property),
             'roles' => PropertyRole::options(),
             'googleMapsApiKey' => (string) config('services.google.maps_key', ''),
         ]);

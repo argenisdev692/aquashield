@@ -69,6 +69,23 @@ export default defineConfig(({ command, mode }) => {
              * chunk above 1 MB is still reported.
              */
             chunkSizeWarningLimit: 1000,
+            rolldownOptions: {
+                treeshake: {
+                    /*
+                     * The kit barrels only re-export. Without this, importing one
+                     * field loads every field and its libraries (the phone number
+                     * metadata reached screens with no phone field).
+                     * `Components/barrels.test.ts` keeps them re-export only: a
+                     * side effect written into one would be dropped from the build.
+                     */
+                    moduleSideEffects: [
+                        {
+                            test: /[\\/]resources[\\/]js[\\/]Components[\\/](Forms|DataTable)[\\/]index\.ts$/,
+                            sideEffects: false,
+                        },
+                    ],
+                },
+            },
         },
         server: {
             // Bind IPv4 explicitly. Vite otherwise writes `http://[::1]:5173`

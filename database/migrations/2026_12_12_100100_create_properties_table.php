@@ -13,12 +13,12 @@ use Illuminate\Support\Facades\Schema;
  * ISO 3166-1 alpha-2 code and the coordinates are decimals, not strings.
  *
  * One active property per address, ignoring case: the street, the unit and the
- * postal code decide it, so two units of one building stay separate and a claim
+ * ZIP code decide it, so two units of one building stay separate and a claim
  * history never splits across duplicate records. A deleted property is outside
  * the index. PostgreSQL and SQLite only, as `customers` explains.
  *
  * The key built here was widened with the city and the state by
- * `2026_12_12_110000_widen_properties_address_unique_index`: the postal code is
+ * `2026_12_12_110000_widen_properties_address_unique_index`: the ZIP code is
  * optional, so this one alone refused the same street in two cities.
  */
 return new class extends Migration
@@ -38,7 +38,7 @@ return new class extends Migration
             $table->string('address_2', 255)->nullable();
             $table->string('city', 120)->nullable();
             $table->string('state', 60)->nullable();
-            $table->string('postal_code', 20)->nullable();
+            $table->string('zip_code', 20)->nullable();
             $table->string('country', 2)->default('US');
             $table->decimal('latitude', 10, 7)->nullable();
             $table->decimal('longitude', 10, 7)->nullable();
@@ -47,13 +47,13 @@ return new class extends Migration
             $table->timestamps();
 
             $table->index(['state', 'city']);
-            $table->index('postal_code');
+            $table->index('zip_code');
             $table->index('created_at');
         });
 
         DB::statement(
             'create unique index '.self::ADDRESS_INDEX.' on properties '
-            ."(lower(address), lower(coalesce(address_2, '')), lower(coalesce(postal_code, '')), country) "
+            ."(lower(address), lower(coalesce(address_2, '')), lower(coalesce(zip_code, '')), country) "
             .'where deleted_at is null',
         );
     }

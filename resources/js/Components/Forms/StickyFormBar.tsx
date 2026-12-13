@@ -24,6 +24,8 @@ interface StickyFormBarProps {
     idleTone?: 'success' | 'neutral';
     processingLabel?: string;
     disabled?: boolean;
+    /** Saving an untouched form means something, as when it starts as a copy. */
+    allowCleanSubmit?: boolean;
     className?: string;
 }
 
@@ -40,6 +42,7 @@ export default function StickyFormBar({
     idleTone = 'success',
     processingLabel = 'Saving changes…',
     disabled = false,
+    allowCleanSubmit = false,
     className,
 }: StickyFormBarProps) {
     const status = processing ? processingLabel : isDirty ? 'Unsaved changes' : idleLabel;
@@ -102,7 +105,7 @@ export default function StickyFormBar({
                 <AppButton
                     type="submit"
                     loading={processing}
-                    disabled={disabled || !isDirty}
+                    disabled={disabled || (!isDirty && !allowCleanSubmit)}
                     className="min-w-28"
                 >
                     {submitLabel}

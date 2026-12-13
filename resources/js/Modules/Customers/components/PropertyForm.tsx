@@ -10,7 +10,7 @@
  * address by hand drops the pin, because coordinates for a different address
  * are worse than none.
  */
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { Home, MapPin, MapPinned, Users } from 'lucide-react';
 import { useRef, useState } from 'react';
 import {
@@ -27,7 +27,9 @@ import { useFocusOnRejection, useUnsavedChangesWarning, useZodForm } from '@/lib
 import { writeFailureHandlers } from '@/lib/inertia-errors';
 import { useNavigationGuard } from '@/lib/leave-guard';
 import {
+    cancelTarget,
     customerUrl,
+    peopleSummary,
     propertyUrl,
     PROPERTIES,
     singleLineAddress,
@@ -48,7 +50,7 @@ const LABELS: Record<string, string> = {
     address_2: 'Apartment, suite or unit',
     city: 'City',
     state: 'State',
-    postal_code: 'ZIP code',
+    zip_code: 'ZIP code',
     country: 'Country',
     latitude: 'Latitude',
     longitude: 'Longitude',
@@ -78,12 +80,24 @@ export default function PropertyForm({
 }: PropertyFormProps) {
     const editing = property !== undefined;
     const searchEnabled = googleMapsApiKey.trim() !== '';
-    const { form, errors, fieldError, submit, submitAttempts, touch, setField, setFields } =
-        useZodForm({
-            initial: propertyForm(property, initialCustomer?.value),
-            schema: propertyFormSchema(!editing),
-        });
+    const { authPermissions } = usePage().props;
+    const {
+        form,
+        errors,
+        nestedErrors,
+        fieldError,
+        submit,
+        submitAttempts,
+        touch,
+        setField,
+        setFields,
+    } = useZodForm({
+        initial: propertyForm(property, initialCustomer?.value),
+        schema: propertyFormSchema(!editing),
+    });
     const [submitError, setSubmitError] = useState<string | null>(null);
+    // A picked address whose city, ZIP and pin have not arrived yet.
+    const [locating, setLocating] = useState(false);
     const alertsRef = useRef<HTMLDivElement>(null);
 
     useUnsavedChangesWarning(form.isDirty);
@@ -92,18 +106,21 @@ export default function PropertyForm({
 
     const { data } = form;
     const pinned = data.latitude !== '' && data.longitude !== '';
-    const cancelHref = editing
-        ? propertyUrl(property.uuid)
-        : initialCustomer === null
-          ? propertyUrl()
-          : customerUrl(initialCustomer.value);
+    const cancelHref = cancelTarget(authPermissions, [
+        ...(editing ? [['VIEW_PROPERTY', propertyUrl(property.uuid)] as const] : []),
+        ...(initialCustomer === null
+            ? []
+            : [['VIEW_CUSTOMER', customerUrl(initialCustomer.value)] as const]),
+        ['VIEW_ANY_PROPERTY', propertyUrl()],
+    ]);
+    const listed = peopleSummary(errors, nestedErrors);
     const summary =
         singleLineAddress({
             address: data.address,
             address2: data.address_2,
             city: data.city,
             state: data.state,
-            postal_code: data.postal_code,
+            zip_code: data.zip_code,
         }) || `New ${PROPERTIES.singular}`;
 
     /** A hand edit of any address part: the old pin no longer describes it. */
@@ -112,12 +129,13 @@ export default function PropertyForm({
     };
 
     const onAddressSelect = (selection: AddressSelection): void => {
-        // `address_2` is left out on purpose: the apartment or suite stays as typed.
         setFields({
             address: selection.address,
+            // A new place: the previous apartment or suite does not belong to it.
+            address_2: '',
             city: selection.city,
             state: selection.state,
-            postal_code: selection.zip_code,
+            zip_code: selection.zip_code,
             // The search is limited to US addresses, and the field re-checks it.
             country: 'US',
             latitude: coordinateText(selection.latitude),
@@ -128,7 +146,7 @@ export default function PropertyForm({
     const onSubmit = (event: React.FormEvent): void => {
         event.preventDefault();
 
-        if (form.processing) {
+        if (form.processing || locating) {
             return;
         }
 
@@ -165,8 +183,8 @@ export default function PropertyForm({
                 <div ref={alertsRef} className="flex flex-col gap-3 empty:hidden">
                     <FormAlert message={submitError} />
                     <FormErrorSummary
-                        errors={errors}
-                        labels={LABELS}
+                        errors={listed.errors}
+                        labels={{ ...LABELS, ...listed.labels }}
                         submitAttempts={submitAttempts}
                     />
                 </div>
@@ -179,7 +197,7 @@ export default function PropertyForm({
                         </CardTitle>
                         <CardDescription>
                             {searchEnabled
-                                ? 'Start typing the street and pick the match: city, state, ZIP and the map pin fill in for you. The apartment or suite stays yours to type.'
+                                ? 'Start typing the street and pick the match: city, state, ZIP and the map pin fill in for you. Then add the apartment or suite, if there is one.'
                                 : 'Address search is not configured here, so type the address by hand. The apartment or suite goes on its own line.'}
                         </CardDescription>
                     </CardHeader>
@@ -191,6 +209,7 @@ export default function PropertyForm({
                                 value={data.address}
                                 onChange={(value) => editAddress({ address: value })}
                                 onAddressSelect={onAddressSelect}
+                                onLookupChange={setLocating}
                                 onBlur={() => touch('address')}
                                 error={errors.address}
                                 apiKey={googleMapsApiKey}
@@ -216,7 +235,7 @@ export default function PropertyForm({
                                 maxLength={PROPERTY_ADDRESS_MAX}
                                 autocomplete="address-line2"
                                 placeholder="Apt 4B, Suite 200, Unit 7…"
-                                hint="Optional. Always typed by hand: the address search never fills it."
+                                hint="Optional. Cleared when you pick an address from the search."
                             />
                         </div>
 
@@ -244,13 +263,13 @@ export default function PropertyForm({
                             autoCapitalize="characters"
                         />
                         <TextField
-                            name="postal_code"
-                            label={LABELS.postal_code}
-                            value={data.postal_code}
-                            error={errors.postal_code}
+                            name="zip_code"
+                            label={LABELS.zip_code}
+                            value={data.zip_code}
+                            error={errors.zip_code}
                             disabled={form.processing}
-                            onBlur={() => touch('postal_code')}
-                            onChange={(value) => editAddress({ postal_code: value })}
+                            onBlur={() => touch('zip_code')}
+                            onChange={(value) => editAddress({ zip_code: value })}
                             maxLength={20}
                             inputMode="numeric"
                             autocomplete="postal-code"
@@ -328,7 +347,14 @@ export default function PropertyForm({
                     summary={summary}
                     isDirty={form.isDirty}
                     processing={form.processing}
-                    submitLabel={editing ? 'Save changes' : 'Create property'}
+                    submitLabel={
+                        locating
+                            ? 'Looking up the address…'
+                            : editing
+                              ? 'Save changes'
+                              : 'Create property'
+                    }
+                    disabled={locating}
                     cancelLabel="Cancel"
                     onCancel={() => router.visit(cancelHref)}
                     idleLabel={editing ? 'Property loaded' : `New ${PROPERTIES.singular}`}

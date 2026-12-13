@@ -14,6 +14,7 @@ use Modules\Customers\Actions\DeleteCustomersAction;
 use Modules\Customers\Actions\RestoreCustomersAction;
 use Modules\Customers\Actions\SaveCustomerAction;
 use Modules\Customers\Data\CustomerCollectionData;
+use Modules\Customers\Data\CustomerData;
 use Modules\Customers\Data\CustomerDetailData;
 use Modules\Customers\Data\CustomerFilterData;
 use Modules\Customers\Http\Requests\BulkDeleteCustomersRequest;
@@ -58,12 +59,13 @@ final readonly class CustomerController
     /** Includes deleted records: the screen offers to restore them. */
     public function show(Request $request, string $uuid): InertiaResponse
     {
-        $customer = $this->detail($uuid);
         $actor = $this->actor($request);
+        $viewsProperties = $actor->can(Permission::ViewProperty->value);
+        $customer = $this->detail($uuid, $viewsProperties);
         $deleted = $customer->deleted_at !== null;
 
         return inertia('Customers/Show', [
-            'customer' => CustomerDetailData::fromModel($customer),
+            'customer' => CustomerDetailData::fromModel($customer, $viewsProperties),
             'canUpdate' => ! $deleted && $actor->can(Permission::UpdateCustomer->value),
             'canDelete' => ! $deleted && $actor->can(Permission::DeleteCustomer->value),
             'canRestore' => $deleted && $actor->can(Permission::RestoreCustomer->value),
@@ -73,9 +75,10 @@ final readonly class CustomerController
 
     public function edit(string $uuid): InertiaResponse
     {
-        $customer = Customer::query()->withProperties()->where('uuid', $uuid)->firstOrFail();
+        $customer = Customer::query()->where('uuid', $uuid)->firstOrFail();
 
-        return inertia('Customers/Edit', ['customer' => CustomerDetailData::fromModel($customer)]);
+        // The form edits the record only, so the addresses are not sent with it.
+        return inertia('Customers/Edit', ['customer' => CustomerData::fromModel($customer)]);
     }
 
     /**
@@ -138,13 +141,15 @@ final readonly class CustomerController
         return back()->with('status', $this->summary($affected, 'restored'));
     }
 
-    private function detail(string $uuid): Customer
+    private function detail(string $uuid, bool $withProperties): Customer
     {
-        return Customer::query()
-            ->withProperties()
-            ->withoutGlobalScope(SoftDeletingScope::class)
-            ->where('uuid', $uuid)
-            ->firstOrFail();
+        $query = Customer::query()->withoutGlobalScope(SoftDeletingScope::class)->where('uuid', $uuid);
+
+        if ($withProperties) {
+            $query->withProperties();
+        }
+
+        return $query->firstOrFail();
     }
 
     private function actor(Request $request): User

@@ -21,7 +21,7 @@ class PropertyFactory extends Factory
      *     address_2: null,
      *     city: string,
      *     state: string,
-     *     postal_code: string,
+     *     zip_code: string,
      *     country: string,
      *     latitude: string,
      *     longitude: string
@@ -34,7 +34,7 @@ class PropertyFactory extends Factory
             'address_2' => null,
             'city' => fake()->city(),
             'state' => fake()->randomElement(['TX', 'FL', 'CA', 'NY']),
-            'postal_code' => fake()->postcode(),
+            'zip_code' => fake()->postcode(),
             'country' => 'US',
             'latitude' => number_format(fake()->latitude(25, 48), 7, '.', ''),
             'longitude' => number_format(fake()->longitude(-122, -71), 7, '.', ''),

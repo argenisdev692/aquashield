@@ -34,7 +34,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property string|null $address_2
  * @property string|null $city
  * @property string|null $state
- * @property string|null $postal_code
+ * @property string|null $zip_code
  * @property string $country ISO 3166-1 alpha-2, upper-case
  * @property string|null $latitude decimal(10,7) as a string, never a float
  * @property string|null $longitude decimal(10,7) as a string, never a float
@@ -48,7 +48,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @mixin \Eloquent
  */
 #[Table('properties')]
-#[Fillable(['address', 'address_2', 'city', 'state', 'postal_code', 'country', 'latitude', 'longitude'])]
+#[Fillable(['address', 'address_2', 'city', 'state', 'zip_code', 'country', 'latitude', 'longitude'])]
 #[UseEloquentBuilder(PropertyBuilder::class)]
 final class Property extends Model
 {
@@ -109,7 +109,7 @@ final class Property extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['address', 'address_2', 'city', 'state', 'postal_code', 'country', 'latitude', 'longitude'])
+            ->logOnly(['address', 'address_2', 'city', 'state', 'zip_code', 'country', 'latitude', 'longitude'])
             ->logOnlyDirty()
             ->dontLogEmptyChanges()
             ->useLogName('property');

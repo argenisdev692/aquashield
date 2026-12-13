@@ -10,6 +10,7 @@
 import { router } from '@inertiajs/react';
 import { LockKeyhole } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import {
     FormAlert,
     FormErrorSummary,
@@ -37,32 +38,11 @@ import {
     TIN_TYPES,
     type Payee,
     type W9Form,
+    W9_FIELD_LABEL,
 } from '../definitions';
 import { w9Form, w9Payload, w9Schema } from '../schemas/w9';
 
-const LABELS: Record<string, string> = {
-    name: 'Name',
-    business_name: 'Business name',
-    tax_classification: 'Tax classification',
-    llc_classification: 'LLC tax classification',
-    other_classification: 'Other classification',
-    has_foreign_partners: 'Foreign partners, owners or beneficiaries',
-    exempt_payee_code: 'Exempt payee code',
-    fatca_code: 'FATCA exemption code',
-    address: 'Address',
-    address_2: 'Address line 2',
-    city: 'City',
-    state: 'State',
-    zip_code: 'ZIP code',
-    requester_name_address: 'Requester’s name and address',
-    account_numbers: 'Account numbers',
-    tin_type: 'Type of number',
-    tin: 'Taxpayer identification number',
-    backup_withholding: 'Backup withholding',
-    // Refusals the server words for the whole draft rather than for one field.
-    payee: 'Payee',
-    status: 'Status',
-};
+const LABELS: Record<string, string> = { ...W9_FIELD_LABEL, payee: 'Payee' };
 
 interface W9EditorProps {
     payee: Payee;
@@ -80,6 +60,8 @@ export default function W9Editor({ payee, draft }: W9EditorProps) {
     });
     const [submitError, setSubmitError] = useState<string | null>(null);
     const alertsRef = useRef<HTMLDivElement>(null);
+    const numberRef = useRef<HTMLDivElement>(null);
+    const replaceRef = useRef<HTMLButtonElement>(null);
 
     useUnsavedChangesWarning(form.isDirty);
     const navigationGuard = useNavigationGuard(form.isDirty);
@@ -99,6 +81,17 @@ export default function W9Editor({ payee, draft }: W9EditorProps) {
         disabled,
         onBlur: () => touch(name),
     });
+
+    // Each of these removes the button that was pressed, so the new one takes focus.
+    const replaceNumber = (): void => {
+        flushSync(() => setFields({ number_mode: 'replace', tin_type: '', tin: '' }));
+        numberRef.current?.querySelector<HTMLElement>('[role="radio"]')?.focus();
+    };
+
+    const keepNumber = (): void => {
+        flushSync(() => setFields({ number_mode: 'keep', tin_type: storedType ?? '', tin: '' }));
+        replaceRef.current?.focus();
+    };
 
     const onSubmit = (event: React.FormEvent): void => {
         event.preventDefault();
@@ -133,6 +126,11 @@ export default function W9Editor({ payee, draft }: W9EditorProps) {
 
     return (
         <>
+            {/* Outside the form, which is inert while it saves: an inert region is silent. */}
+            <p role="status" className="sr-only">
+                {form.processing ? 'Saving…' : ''}
+            </p>
+
             <form
                 onSubmit={onSubmit}
                 className="mx-auto flex max-w-5xl flex-col gap-6"
@@ -276,21 +274,21 @@ export default function W9Editor({ payee, draft }: W9EditorProps) {
                             value={data.address}
                             onChange={(value) => setField('address', value)}
                             maxLength={255}
-                            autocomplete="address-line1"
+                            autocomplete="off"
                         />
                         <TextField
                             {...field('address_2')}
                             value={data.address_2}
                             onChange={(value) => setField('address_2', value)}
                             maxLength={255}
-                            autocomplete="address-line2"
+                            autocomplete="off"
                         />
                         <TextField
                             {...field('city')}
                             value={data.city}
                             onChange={(value) => setField('city', value)}
                             maxLength={255}
-                            autocomplete="address-level2"
+                            autocomplete="off"
                         />
                         <div className="grid grid-cols-2 gap-5">
                             <TextField
@@ -304,7 +302,7 @@ export default function W9Editor({ payee, draft }: W9EditorProps) {
                                         .toUpperCase()
                                 }
                                 maxLength={2}
-                                autocomplete="address-level1"
+                                autocomplete="off"
                                 autoCapitalize="characters"
                                 hint="Two letters."
                             />
@@ -314,7 +312,7 @@ export default function W9Editor({ payee, draft }: W9EditorProps) {
                                 onChange={(value) => setField('zip_code', value)}
                                 maxLength={10}
                                 inputMode="numeric"
-                                autocomplete="postal-code"
+                                autocomplete="off"
                             />
                         </div>
                     </CardContent>
@@ -358,7 +356,7 @@ export default function W9Editor({ payee, draft }: W9EditorProps) {
                             in the history.
                         </CardDescription>
                     </CardHeader>
-                    <CardContent className="flex flex-col gap-5">
+                    <CardContent ref={numberRef} className="flex flex-col gap-5">
                         {data.number_mode === 'keep' ? (
                             <div className="flex flex-wrap items-center gap-3">
                                 <p className="text-sm text-surface-800 dark:text-surface-100">
@@ -369,13 +367,12 @@ export default function W9Editor({ payee, draft }: W9EditorProps) {
                                         : ` (${TIN_TYPE_LABEL[storedType]})`}
                                 </p>
                                 <Button
+                                    ref={replaceRef}
                                     type="button"
                                     variant="outline"
                                     size="sm"
                                     disabled={disabled}
-                                    onClick={() =>
-                                        setFields({ number_mode: 'replace', tin_type: '', tin: '' })
-                                    }
+                                    onClick={replaceNumber}
                                 >
                                     Replace the number
                                 </Button>
@@ -422,13 +419,7 @@ export default function W9Editor({ payee, draft }: W9EditorProps) {
                                             variant="ghost"
                                             size="sm"
                                             disabled={disabled}
-                                            onClick={() =>
-                                                setFields({
-                                                    number_mode: 'keep',
-                                                    tin_type: storedType ?? '',
-                                                    tin: '',
-                                                })
-                                            }
+                                            onClick={keepNumber}
                                         >
                                             Keep the stored number
                                         </Button>
@@ -455,6 +446,7 @@ export default function W9Editor({ payee, draft }: W9EditorProps) {
                     idleLabel={editing ? 'Draft loaded' : 'New draft'}
                     idleTone="neutral"
                     processingLabel="Saving…"
+                    allowCleanSubmit={!editing && source !== null}
                 />
             </form>
 

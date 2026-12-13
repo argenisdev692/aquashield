@@ -10,7 +10,7 @@ import { MAX_PEOPLE_ON_CREATE, type Property, type PropertyRole } from '../defin
  * address search.
  */
 export const PROPERTY_ADDRESS_MAX = 255;
-const POSTAL_CODE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 -]*$/;
+const ZIP_CODE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 -]*$/;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -38,11 +38,11 @@ const addressFields = {
         .max(PROPERTY_ADDRESS_MAX, `${PROPERTY_ADDRESS_MAX} characters maximum`),
     city: z.string().trim().max(120, '120 characters maximum'),
     state: z.string().trim().max(60, '60 characters maximum'),
-    postal_code: z
+    zip_code: z
         .string()
         .trim()
         .max(20, '20 characters maximum')
-        .refine((value) => value === '' || POSTAL_CODE_PATTERN.test(value), {
+        .refine((value) => value === '' || ZIP_CODE_PATTERN.test(value), {
             error: 'Use letters, numbers, spaces and hyphens only',
         }),
     country: z
@@ -114,7 +114,7 @@ export const addressPayload = (values: PropertyFormValues): PropertyAddressValue
     address_2: values.address_2,
     city: values.city,
     state: values.state,
-    postal_code: values.postal_code,
+    zip_code: values.zip_code,
     country: values.country,
     latitude: values.latitude,
     longitude: values.longitude,
@@ -126,7 +126,7 @@ function addressForm(property?: Property): PropertyAddressValues {
         address_2: property?.address2 ?? '',
         city: property?.city ?? '',
         state: property?.state ?? '',
-        postal_code: property?.postal_code ?? '',
+        zip_code: property?.zip_code ?? '',
         country: property?.country ?? 'US',
         latitude: property?.latitude ?? '',
         longitude: property?.longitude ?? '',

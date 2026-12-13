@@ -8,6 +8,7 @@ import {
     tableDefaultsFrom,
     tableErrorFrom,
     type TableState,
+    withViewerTimeZone,
 } from './table';
 
 /**
@@ -222,5 +223,31 @@ describe('tableErrorFrom', () => {
         expect(tableErrorFrom({ email: 'Required' })).toBeNull();
         expect(tableErrorFrom(undefined)).toBeNull();
         expect(tableErrorFrom({ filter: '' })).toBeNull();
+    });
+});
+
+describe('withViewerTimeZone', () => {
+    const keys = ['created_from', 'created_to'];
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+    it('sends the zone with a range, whether the range is new or already applied', () => {
+        expect(withViewerTimeZone({}, { created_from: '2026-01-10' }, keys)).toEqual({
+            created_from: '2026-01-10',
+            timezone: zone,
+        });
+        expect(withViewerTimeZone({ created_to: '2026-01-10' }, { trashed: '1' }, keys)).toEqual({
+            trashed: '1',
+            timezone: zone,
+        });
+    });
+
+    it('drops the zone once no date is left', () => {
+        expect(
+            withViewerTimeZone(
+                { created_from: '2026-01-10', timezone: zone },
+                { created_from: null, created_to: null },
+                keys,
+            ),
+        ).toEqual({ created_from: null, created_to: null, timezone: null });
     });
 });

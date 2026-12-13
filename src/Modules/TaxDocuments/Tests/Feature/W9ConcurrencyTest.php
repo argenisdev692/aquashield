@@ -55,7 +55,7 @@ function renderingW9(Closure $during): void
 
 function signNow(W9Form $form): W9Form
 {
-    return app(SignW9Action::class)->electronically($form, 'data:image/png;base64,AAAA', User::factory()->create(), null, null);
+    return app(SignW9Action::class)->electronically($form, 'data:image/png;base64,AAAA', TaxDocumentFixtures::reviewed($form), User::factory()->create(), null, null);
 }
 
 it('does not delete a form that was signed after the caller read it', function (): void {

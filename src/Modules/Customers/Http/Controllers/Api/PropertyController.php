@@ -32,14 +32,15 @@ use Shared\Application\DTOs\CatalogBulkResultData;
 /** Sanctum JSON surface of properties. Same rules, data and permissions as the web. */
 final readonly class PropertyController
 {
-    #[Parameter('query', 'search', type: 'string', description: 'Every word must match the address, unit, city, state or postal code.')]
+    #[Parameter('query', 'search', type: 'string', description: 'Every word must match the address, unit, city, state or ZIP code.')]
     #[Parameter('query', 'state', type: 'string', description: 'Exact state, ignoring case.')]
     #[Parameter('query', 'country', type: 'string', description: 'ISO 3166-1 alpha-2 code.')]
     #[Parameter('query', 'customer', type: 'string', format: 'uuid', description: 'Only properties this customer is linked to.')]
-    #[Parameter('query', 'created_from', type: 'string', format: 'date', description: 'First day, UTC, inclusive.')]
-    #[Parameter('query', 'created_to', type: 'string', format: 'date', description: 'Last day, UTC, inclusive; not before created_from.')]
+    #[Parameter('query', 'created_from', type: 'string', format: 'date', description: 'First day in `timezone`, inclusive.')]
+    #[Parameter('query', 'created_to', type: 'string', format: 'date', description: 'Last day in `timezone`, inclusive; not before created_from.')]
+    #[Parameter('query', 'timezone', type: 'string', description: 'IANA zone of the two dates; UTC when omitted.', example: 'America/Chicago')]
     #[Parameter('query', 'trashed', type: 'boolean', default: false)]
-    #[Parameter('query', 'sort', type: 'string', default: 'address', description: 'One of: address, city, state, postal_code, created_at, updated_at; prefix - for descending.')]
+    #[Parameter('query', 'sort', type: 'string', default: 'address', description: 'One of: address, city, state, zip_code, created_at, updated_at; prefix - for descending.')]
     #[Parameter('query', 'page', type: 'integer', default: 1)]
     #[Parameter('query', 'per_page', type: 'integer', default: 15, description: 'Rows per page (1-100).')]
     #[OpenApiResponse(403, 'Forbidden', type: 'array{message: string}')]

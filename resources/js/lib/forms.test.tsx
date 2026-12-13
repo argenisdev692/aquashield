@@ -104,3 +104,52 @@ describe('useZodForm field writes', () => {
         expect(result.current.clientErrors.email).toBeUndefined();
     });
 });
+
+/*
+ * The React Compiler skips a field only while its callbacks and error keep their
+ * identity. Tests run without the compiler, so this holds what it builds on: a
+ * keystroke in a field with no error leaves Inertia's error bag alone.
+ */
+describe('useZodForm and unchanged fields', () => {
+    const mount = () =>
+        renderHook(() =>
+            useZodForm({
+                initial: { name: '', city: '' },
+                schema: z.object({ name: z.string(), city: z.string().min(1, 'Enter the city') }),
+            }),
+        );
+
+    it('keeps the error bag when the field written has no server error', () => {
+        const { result } = mount();
+        const errors = result.current.form.errors;
+
+        act(() => result.current.setField('name', 'a'));
+        act(() => result.current.setFields({ name: 'ab', city: 'x' }));
+
+        expect(result.current.form.errors).toBe(errors);
+    });
+
+    it('still clears the server error of the field written', () => {
+        const { result } = mount();
+
+        act(() => result.current.form.setError({ name: 'Taken', city: 'Unknown' }));
+        act(() => result.current.setField('name', 'a'));
+
+        expect(result.current.errors).toEqual({ city: 'Unknown' });
+
+        act(() => result.current.setFields({ city: 'x' }));
+
+        expect(result.current.errors).toEqual({});
+    });
+
+    it('validates what is in the field when it is left', () => {
+        const { result } = mount();
+
+        act(() => result.current.touch('city'));
+        expect(result.current.errors.city).toBe('Enter the city');
+
+        act(() => result.current.setField('city', 'Houston'));
+        act(() => result.current.touch('city'));
+        expect(result.current.errors.city).toBeUndefined();
+    });
+});

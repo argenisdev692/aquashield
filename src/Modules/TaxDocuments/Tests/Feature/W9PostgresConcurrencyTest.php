@@ -163,7 +163,7 @@ function renderingOnPostgres(Closure $during): void
 
 function signOnPostgres(W9Form $form, User $actor): W9Form
 {
-    return app(SignW9Action::class)->electronically($form, 'data:image/png;base64,AAAA', $actor, null, null);
+    return app(SignW9Action::class)->electronically($form, 'data:image/png;base64,AAAA', TaxDocumentFixtures::reviewed($form), $actor, null, null);
 }
 
 function secondConnection(string $operation, int $id, int $actorId): InvokedProcess

@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Storage;
 use Modules\CompanyData\Models\CompanyData;
 use Modules\TaxDocuments\Enums\PayeeKind;
 use Modules\TaxDocuments\Models\TaxPayee;
+use Modules\TaxDocuments\Models\W9Form;
 use Modules\TaxDocuments\Support\W9Template;
 
 /** What more than one test file of this module needs. */
@@ -35,6 +36,12 @@ final class TaxDocumentFixtures
 
         return TaxPayee::query()->where('kind', PayeeKind::Company)->first()
             ?? TaxPayee::factory()->create(['kind' => PayeeKind::Company, 'company_data_id' => $company->id]);
+    }
+
+    /** What a signer who has just opened the draft would send back. */
+    public static function reviewed(W9Form $form): string
+    {
+        return W9Form::query()->findOrFail($form->id)->contentSha256();
     }
 
     /** A new user holding an already seeded role. */

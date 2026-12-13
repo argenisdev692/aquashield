@@ -16,8 +16,10 @@ import { Button } from '@/Components/ui/button';
 import { Tag } from '@/Components/ui/tag';
 import { useCrudTable } from '@/lib/crud-table';
 import { formatDateTime } from '@/lib/date';
-import { tableDefaultsFrom, tableErrorFrom } from '@/lib/table';
+import { tableDefaultsFrom, tableErrorFrom, withViewerTimeZone } from '@/lib/table';
 import {
+    ADDED_RANGE_KEYS,
+    cityLine,
     EXPORT_FORMATS,
     isDeleted,
     propertyUrl,
@@ -105,6 +107,10 @@ function columnsFor(canView: boolean): SimpleColumn<Property>[] {
                         {row.address2 === null || row.address2 === '' ? null : (
                             <span className={`truncate text-xs ${MUTED}`}>{row.address2}</span>
                         )}
+                        {/* The city column is hidden on a phone: the street alone repeats. */}
+                        <span className={`truncate text-xs sm:hidden ${MUTED}`}>
+                            {cityLine(row)}
+                        </span>
                     </span>
                 </span>
             ),
@@ -125,12 +131,12 @@ function columnsFor(canView: boolean): SimpleColumn<Property>[] {
             cell: ({ row }) => row.state ?? <NotSet />,
         },
         {
-            accessorKey: 'postal_code',
+            accessorKey: 'zip_code',
             header: 'ZIP',
             width: 'w-28',
             hideBelow: 'lg',
             className: `whitespace-nowrap tabular-nums ${MUTED}`,
-            cell: ({ row }) => row.postal_code ?? <NotSet />,
+            cell: ({ row }) => row.zip_code ?? <NotSet />,
         },
         {
             accessorKey: 'customers_count',
@@ -179,6 +185,8 @@ export default function PropertyIndex({
 
     const filterError = FILTER_KEYS.map((key) => errors?.[key]).find(Boolean) ?? null;
     const exportFormats: ExportFormat[] = canExport ? [...EXPORT_FORMATS] : [];
+    // A table visit would cancel a write in flight, so the controls wait for it.
+    const writing = writes.deletePending || writes.writePending;
     const focusSummary = (): void => summaryRef.current?.focus();
 
     const askDelete = (row: Property): void => {
@@ -263,7 +271,7 @@ export default function PropertyIndex({
                     data={properties.data}
                     total={properties.total}
                     loading={table.pending}
-                    busy={writes.deletePending || writes.writePending}
+                    busy={writing}
                     title={PROPERTIES.title}
                     description={PROPERTIES.description}
                     searchPlaceholder="Search by street, city, state or ZIP…"
@@ -275,8 +283,16 @@ export default function PropertyIndex({
                         <CrudFilters
                             defs={FILTERS}
                             state={table.state}
-                            onChange={table.setFilters}
-                            disabled={table.pending}
+                            onChange={(patch) =>
+                                table.setFilters(
+                                    withViewerTimeZone(
+                                        table.state.filters,
+                                        patch,
+                                        ADDED_RANGE_KEYS,
+                                    ),
+                                )
+                            }
+                            disabled={table.pending || writing}
                         />
                     }
                     onResetFilters={table.reset}

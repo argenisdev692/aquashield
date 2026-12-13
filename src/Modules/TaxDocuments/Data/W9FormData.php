@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\TaxDocuments\Data;
 
+use Modules\TaxDocuments\Enums\LlcClassification;
 use Modules\TaxDocuments\Enums\TaxClassification;
 use Modules\TaxDocuments\Enums\TinType;
 use Modules\TaxDocuments\Enums\W9Status;
@@ -24,7 +25,7 @@ final class W9FormData extends Data
         public ?string $name,
         public ?string $businessName,
         public ?TaxClassification $taxClassification,
-        public ?string $llcClassification,
+        public ?LlcClassification $llcClassification,
         public ?string $otherClassification,
         public bool $hasForeignPartners,
         public ?string $exemptPayeeCode,
@@ -58,7 +59,7 @@ final class W9FormData extends Data
             name: $form->name,
             businessName: $form->business_name,
             taxClassification: $form->tax_classification,
-            llcClassification: $form->llc_classification,
+            llcClassification: $form->llc_classification === null ? null : LlcClassification::from($form->llc_classification),
             otherClassification: $form->other_classification,
             hasForeignPartners: (bool) $form->has_foreign_partners,
             exemptPayeeCode: $form->exempt_payee_code,

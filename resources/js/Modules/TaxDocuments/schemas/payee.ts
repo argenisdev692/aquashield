@@ -1,17 +1,15 @@
 import { z } from 'zod';
-import type { PayeeKind } from '../definitions';
+import { PAYEE_KIND_CASES } from '../definitions';
 
 /**
  * Mirrors `StoreTaxPayeeRequest` and `UpdateTaxPayeeRequest`. The company's
  * name comes from its own record, so only the other kinds are asked for one.
  */
-const KINDS = ['company', 'vendor', 'individual'] as const satisfies readonly PayeeKind[];
-
 const NAME_MAX = 255;
 
 export const payeeSchema = z
     .object({
-        kind: z.enum(KINDS),
+        kind: z.enum(PAYEE_KIND_CASES),
         display_name: z.string().trim().max(NAME_MAX, `${NAME_MAX} characters maximum`),
     })
     .superRefine((values, context) => {

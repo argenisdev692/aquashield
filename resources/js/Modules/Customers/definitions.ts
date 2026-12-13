@@ -26,6 +26,9 @@ export const PROPERTIES = {
 
 export const EXPORT_FORMATS = ['csv', 'xlsx', 'pdf'] as const;
 
+/** The two ends of the "Added" range on both lists. */
+export const ADDED_RANGE_KEYS = ['created_from', 'created_to'] as const;
+
 /** The server rejects more people than this on a new property; more are linked one by one. */
 export const MAX_PEOPLE_ON_CREATE = 10;
 
@@ -49,6 +52,45 @@ export const isDeleted = (record: { deleted_at: string | null }): boolean =>
 const nonEmpty = (value: string | null | undefined): value is string =>
     value !== null && value !== undefined && value.trim() !== '';
 
+/** `@` stays; `?` and `&` are escaped, so an address can never add recipients or a subject. */
+export const mailtoHref = (email: string): string =>
+    `mailto:${encodeURIComponent(email).replace('%40', '@')}`;
+
+/** Where Cancel goes: the closest page this user may open. */
+export const cancelTarget = (
+    permissions: readonly string[],
+    pages: readonly (readonly [permission: string, href: string])[],
+): string => pages.find(([permission]) => permissions.includes(permission))?.[1] ?? '/dashboard';
+
+const PERSON_FIELD = /^customers\.(\d+)\.(customer_uuid|role)$/;
+
+/**
+ * What the property form's error summary lists. The client schema reports a
+ * problem in one row twice, on the row and rolled up on `customers`: only the
+ * row is listed, under a name a person can read.
+ */
+export function peopleSummary(
+    errors: Partial<Record<string, string>>,
+    rowErrors: Partial<Record<string, string>>,
+): { errors: Partial<Record<string, string>>; labels: Record<string, string> } {
+    const rolledUp = Object.values(rowErrors).includes(errors.customers);
+    const listed = Object.entries({ ...errors, ...rowErrors }).filter(
+        ([key]) => !(key === 'customers' && rolledUp),
+    );
+    const labels: Record<string, string> = {};
+
+    for (const [key] of listed) {
+        const match = PERSON_FIELD.exec(key);
+
+        if (match !== null) {
+            const field = match[2] === 'role' ? 'role' : 'customer';
+            labels[key] = `Person ${Number(match[1]) + 1}: ${field}`;
+        }
+    }
+
+    return { errors: Object.fromEntries(listed), labels };
+}
+
 /** Up to two letters for the avatar. Never empty, so the avatar always has a face. */
 export function initialsOf(name: string): string {
     const parts = name
@@ -65,12 +107,12 @@ interface AddressParts {
     address2: string | null;
     city: string | null;
     state: string | null;
-    postal_code: string | null;
+    zip_code: string | null;
 }
 
 /** "Houston, TX 77002" — whatever part of it is on file. */
-export function cityLine(parts: Pick<AddressParts, 'city' | 'state' | 'postal_code'>): string {
-    const region = [parts.state, parts.postal_code].filter(nonEmpty).join(' ');
+export function cityLine(parts: Pick<AddressParts, 'city' | 'state' | 'zip_code'>): string {
+    const region = [parts.state, parts.zip_code].filter(nonEmpty).join(' ');
 
     return [parts.city, region].filter(nonEmpty).join(', ');
 }
@@ -94,7 +136,7 @@ export function mapsUrl(property: Property): string {
                   address2: null,
                   city: property.city,
                   state: property.state,
-                  postal_code: property.postal_code,
+                  zip_code: property.zip_code,
               });
 
     return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;

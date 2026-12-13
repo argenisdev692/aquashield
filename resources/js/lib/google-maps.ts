@@ -178,7 +178,7 @@ const postalCode = (components: readonly google.maps.places.AddressComponent[]):
 /**
  * Turn a selected prediction into the exact subset of address fields the
  * profile owns. `address_2` is deliberately absent: an apartment or suite is
- * typed by hand and must never be overwritten by an autocomplete result.
+ * typed by hand. The form that applies the result empties it.
  */
 export async function toAddressSelection(suggestion: AddressSuggestion): Promise<AddressSelection> {
     const place = suggestion.prediction.toPlace();

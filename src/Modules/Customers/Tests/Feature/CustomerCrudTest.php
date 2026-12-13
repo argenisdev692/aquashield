@@ -279,7 +279,7 @@ it('lists with every filter combined, and rejects a bad one', function (): void 
 });
 
 it('shows a customer with its properties and role, deleted ones included, and never a numeric id', function (): void {
-    $this->actingAs(customerActor());
+    $this->actingAs(customerActor([...customerPermissions(), PermissionName::ViewProperty]));
     $customer = Customer::factory()->create();
     $property = Property::factory()->create();
     CustomerProperty::link($customer->id, $property->id, PropertyRole::CoOwner);
@@ -300,6 +300,19 @@ it('shows a customer with its properties and role, deleted ones included, and ne
     $this->get("/customers/{$customer->uuid}")->assertOk()->assertInertia(
         fn (Assert $page) => $page->where('canRestore', true)->where('canUpdate', false),
     );
+});
+
+it('sends no property address to someone who may not view properties', function (): void {
+    $this->actingAs(customerActor());
+    $customer = Customer::factory()->create();
+    $property = Property::factory()->create(['address' => '8 Private Rd']);
+    CustomerProperty::link($customer->id, $property->id, PropertyRole::Owner);
+
+    $this->get("/customers/{$customer->uuid}")->assertOk()->assertInertia(function (Assert $page): void {
+        $page->where('customer.properties', []);
+
+        expect(json_encode($page->toArray()['props'], JSON_THROW_ON_ERROR))->not->toContain('8 Private Rd');
+    });
 });
 
 it('counts properties once per page, without a query per customer', function (): void {
@@ -385,4 +398,26 @@ it('refuses an export outside the format list or over the filters\' contract', f
 
     $this->get('/customers/export/exe')->assertNotFound();
     $this->getJson('/customers/export/csv?created_from=bad')->assertUnprocessable();
+});
+
+it('reads a date range as days in the zone sent with it, in the list and the export', function (): void {
+    $this->actingAs(customerActor());
+    // 02:00 UTC on the 11th is still the evening of the 10th in Chicago.
+    Customer::factory()->create(['email' => 'evening@example.com'])
+        ->forceFill(['created_at' => '2026-01-11 02:00:00'])->save();
+    $day = '?filter[created_from]=2026-01-10&filter[created_to]=2026-01-10';
+
+    expect(customerEmails($day.'&filter[timezone]=America/Chicago'))->toBe(['evening@example.com'])
+        ->and(customerEmails($day))->toBe([])
+        // A browser may still report a renamed zone; it is accepted.
+        ->and(customerEmails($day.'&filter[timezone]=Asia/Calcutta'))->toBe([]);
+
+    expect($this->get('/customers/export/csv'.$day.'&filter[timezone]=America/Chicago')->assertOk()->streamedContent())
+        ->toContain('evening@example.com');
+    expect($this->get('/customers/export/csv'.$day)->assertOk()->streamedContent())
+        ->not->toContain('evening@example.com');
+
+    $this->getJson('/customers'.$day.'&filter[timezone]=Mars/Olympus')
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('timezone');
 });

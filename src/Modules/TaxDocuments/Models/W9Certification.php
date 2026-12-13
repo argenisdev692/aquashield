@@ -66,10 +66,10 @@ final class W9Certification extends Model
         return $this->belongsTo(W9Form::class, 'w9_form_id');
     }
 
-    /** @return BelongsTo<User, $this> */
+    /** @return BelongsTo<User, $this> kept after the account is deleted */
     public function signer(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'user_id');
+        return $this->belongsTo(User::class, 'user_id')->withTrashed();
     }
 
     /** @return array<string, string> */

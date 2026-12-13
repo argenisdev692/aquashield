@@ -50,6 +50,8 @@ export default function FormHistory({ forms, abilities, timeZone }: FormHistoryP
     const [scanOpen, setScanOpen] = useState(false);
     // Each opening starts empty, even for the same version.
     const [scanKey, setScanKey] = useState(0);
+    // A filed version loses its "File signed copy" button.
+    const [filed, setFiled] = useState(false);
     const headingRef = useRef<HTMLHeadingElement>(null);
 
     const confirmDelete = (): void => {
@@ -126,6 +128,8 @@ export default function FormHistory({ forms, abilities, timeZone }: FormHistoryP
                                                 variant="outline"
                                                 size="sm"
                                                 disabled={pendingUuid !== null}
+                                                focusableWhenDisabled={preparing}
+                                                className="aria-disabled:opacity-50"
                                                 aria-busy={preparing || undefined}
                                                 onClick={() => void download(form)}
                                             >
@@ -181,6 +185,7 @@ export default function FormHistory({ forms, abilities, timeZone }: FormHistoryP
                                                 variant="outline"
                                                 size="sm"
                                                 onClick={() => {
+                                                    setFiled(false);
                                                     setScanFor(form);
                                                     setScanKey((key) => key + 1);
                                                     setScanOpen(true);
@@ -224,6 +229,8 @@ export default function FormHistory({ forms, abilities, timeZone }: FormHistoryP
                     key={scanKey}
                     open={scanOpen}
                     onOpenChange={setScanOpen}
+                    onFiled={() => setFiled(true)}
+                    finalFocus={filed ? headingRef : undefined}
                     form={scanFor}
                     timeZone={timeZone}
                 />
@@ -237,7 +244,7 @@ export default function FormHistory({ forms, abilities, timeZone }: FormHistoryP
                     }
                 }}
                 title="Delete this draft?"
-                description="Only a draft can be deleted. The signed versions are never touched, and a new draft can be started afterwards."
+                description="Deleting a draft is permanent. The signed versions are never touched, and a new draft can be started afterwards."
                 confirmLabel="Delete draft"
                 confirmVariant="destructive"
                 loading={deletePending}

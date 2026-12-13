@@ -37,7 +37,7 @@ final class CustomerBuilder extends Builder
         }
 
         return $this->search($filters->search)
-            ->createdBetween($filters->createdFrom, $filters->createdTo)
+            ->createdBetween($filters->createdFrom, $filters->createdTo, $filters->timezone)
             ->sortedBy($filters->sort);
     }
 
@@ -50,7 +50,7 @@ final class CustomerBuilder extends Builder
     /** Explicit, qualified columns: the pivot table has its own `id` and `uuid`. */
     public function withProperties(): static
     {
-        return $this->with('properties:properties.id,properties.uuid,properties.address,properties.address_2,properties.city,properties.state,properties.postal_code');
+        return $this->with('properties:properties.id,properties.uuid,properties.address,properties.address_2,properties.city,properties.state,properties.zip_code');
     }
 
     /**
@@ -101,15 +101,21 @@ final class CustomerBuilder extends Builder
         return $this;
     }
 
-    /** `>= from 00:00` and `< to + 1 day`, so `created_at` stays indexable and `to` is inclusive. */
-    public function createdBetween(?string $from, ?string $to): static
+    /**
+     * `>= from 00:00` and `< to + 1 day`, so `created_at` stays indexable and `to` is inclusive.
+     * The days are those of `$timezone`; the bounds are converted to UTC, as the column is stored.
+     * The day is added before converting, so a daylight-saving change keeps its real length.
+     */
+    public function createdBetween(?string $from, ?string $to, ?string $timezone = null): static
     {
+        $timezone ??= 'UTC';
+
         if ($from !== null) {
-            $this->where($this->qualifyColumn('created_at'), '>=', Carbon::parse($from, 'UTC')->startOfDay());
+            $this->where($this->qualifyColumn('created_at'), '>=', Carbon::parse($from, $timezone)->startOfDay()->utc());
         }
 
         if ($to !== null) {
-            $this->where($this->qualifyColumn('created_at'), '<', Carbon::parse($to, 'UTC')->startOfDay()->addDay());
+            $this->where($this->qualifyColumn('created_at'), '<', Carbon::parse($to, $timezone)->startOfDay()->addDay()->utc());
         }
 
         return $this;

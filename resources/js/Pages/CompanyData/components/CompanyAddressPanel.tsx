@@ -4,8 +4,8 @@
  * Only the street line is autocompleted. Choosing a Google suggestion fills
  * city, state, ZIP, country and the coordinates, then locks those derived
  * fields so a stray keystroke cannot silently de-sync the record from the
- * verified place. Address line 2 is always typed by hand and is never touched
- * by a suggestion.
+ * verified place. Address line 2 is typed by hand; choosing a suggestion empties
+ * it, because the previous suite does not belong to the new place.
  *
  * A derived field with a stored value starts locked, so state / city / ZIP are
  * read-only on load even when the record was created before coordinates were
@@ -196,6 +196,7 @@ export default function CompanyAddressPanel({
          */
         setFields({
             address: selection.address,
+            address_2: '',
             ...derived,
             country_code: 'US',
             latitude: coordinate(selection.latitude),
@@ -264,7 +265,7 @@ export default function CompanyAddressPanel({
                 onBlur={() => onBlur('address')}
                 apiKey={apiKey}
                 error={errors.address}
-                hint="Start typing, then choose a suggestion. Address line 2 stays manual."
+                hint="Start typing, then choose a suggestion."
                 placeholder="123 Main St"
                 disabled={!canUpdate}
             />
@@ -278,8 +279,8 @@ export default function CompanyAddressPanel({
                         className="mt-0.5 size-4 shrink-0 text-aq-success"
                         aria-hidden="true"
                     />
-                    Address details filled from Google. Apartment or suite stays manual in address
-                    line 2.
+                    Address details filled from Google. Add the apartment or suite in address line
+                    2, if there is one.
                 </p>
             )}
 
@@ -290,7 +291,7 @@ export default function CompanyAddressPanel({
                 onChange={(value) => setField('address_2', value)}
                 onBlur={() => onBlur('address_2')}
                 error={errors.address_2}
-                hint="Apartment, suite, unit or building. This field is never overwritten by autocomplete."
+                hint="Apartment, suite, unit or building. Cleared when you choose a suggested address."
                 autocomplete="address-line2"
                 placeholder="Apt 4B"
                 disabled={!canUpdate}

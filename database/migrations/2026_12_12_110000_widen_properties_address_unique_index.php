@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * The first address key was street, unit, postal code and country. The postal
+ * The first address key was street, unit, ZIP code and country. The postal
  * code is optional, so two properties on "100 Main St" in different cities,
  * both saved without one, collided and the second intake was refused as a
  * duplicate.
@@ -30,7 +30,7 @@ return new class extends Migration
         DB::statement('drop index if exists '.self::ADDRESS_INDEX);
         DB::statement(
             'create unique index '.self::ADDRESS_INDEX.' on properties '
-            ."(lower(address), lower(coalesce(address_2, '')), lower(coalesce(city, '')), lower(coalesce(state, '')), lower(coalesce(postal_code, '')), country) "
+            ."(lower(address), lower(coalesce(address_2, '')), lower(coalesce(city, '')), lower(coalesce(state, '')), lower(coalesce(zip_code, '')), country) "
             .'where deleted_at is null',
         );
     }
@@ -38,7 +38,7 @@ return new class extends Migration
     /**
      * Restoring the narrower key fails if two active rows now differ only by
      * city or state: those are real, distinct properties and must be merged or
-     * given a postal code first.
+     * given a ZIP code first.
      */
     public function down(): void
     {
@@ -47,7 +47,7 @@ return new class extends Migration
         DB::statement('drop index if exists '.self::ADDRESS_INDEX);
         DB::statement(
             'create unique index '.self::ADDRESS_INDEX.' on properties '
-            ."(lower(address), lower(coalesce(address_2, '')), lower(coalesce(postal_code, '')), country) "
+            ."(lower(address), lower(coalesce(address_2, '')), lower(coalesce(zip_code, '')), country) "
             .'where deleted_at is null',
         );
     }

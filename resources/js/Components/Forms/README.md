@@ -103,12 +103,13 @@ JavaScript API.
   value={form.data.address}
   onChange={(value) => form.setData('address', value)}
   onAddressSelect={(selection) => {
-    // selection.address is the street line only.
-    // address_2 is deliberately absent: keep the apartment/suite manual.
+    // selection.address is the street line only. The selection has no
+    // address_2: empty that field so the previous suite is not carried over.
     // Inertia v3 REPLACES the payload for an object `setData`; the functional
     // updater merges. useZodForm exposes `setFields` for the same write.
     form.setData((previous) => ({
       ...previous,
+      address_2: '',
       zip_code: selection.zip_code,
       city: selection.city,
       state: selection.state,

@@ -44,7 +44,8 @@ customer's file or from the property list.
   loads and (through `AuditedBulkSoftDeletes`) bulk delete and restore, for the list, the API and the export.
 - `Support/CustomerValidation.php` and `PropertyValidation.php` are the single write contracts.
 - `Data/` is the only response shape and never carries a numeric id. `PropertyCustomerData` shows a
-  customer's name and role only; e-mail and phones need `VIEW_CUSTOMER`.
+  customer's name and role only; e-mail and phones need `VIEW_CUSTOMER`. The other way round,
+  `CustomerDetailData` carries a customer's property addresses only for `VIEW_PROPERTY` (web and API).
 - The customer picker (`/customers/options`) honours the same line: `Customer::options()` returns
   e-mail in the label and searches e-mail, occupation and phones only for `VIEW_ANY_CUSTOMER`. A user
   who reaches it through `CREATE_PROPERTY` or `UPDATE_PROPERTY` gets the name alone and a name-only
@@ -54,18 +55,18 @@ customer's file or from the property list.
 
 ## Rules and where they hold
 
-| Rule                                                                              | Enforced in                                                                   | Tested in                           |
-| --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ----------------------------------- |
-| A property is created with at least one owner                                     | `SavePropertyAction`                                                          | `PropertyOwnershipTest`             |
-| The last active owner cannot be unlinked or demoted                               | `UnlinkCustomerFromPropertyAction`, `LinkCustomerToPropertyAction`            | `PropertyOwnershipTest`             |
-| A customer who is the last owner of a property stays                              | `DeleteCustomersAction` (one such customer refuses the whole request)         | `PropertyOwnershipTest`             |
-| A property returns only with an active owner                                      | `RestorePropertiesAction`                                                     | `PropertyOwnershipTest`             |
-| One active customer per e-mail, ignoring case                                     | `CustomerValidation`, partial unique index `customers_email_active_unique`    | `CustomerCrudTest`                  |
-| One active property per address (street, unit, city, state, postal code, country) | partial unique index `properties_address_active_unique`, `SavePropertyAction` | `PropertyCrudTest`                  |
-| A deleted customer cannot return onto a taken e-mail                              | `RestoreCustomersAction`                                                      | `CustomerCrudTest`                  |
-| A customer holds one role per property                                            | unique `(customer_id, property_id)`, `LinkCustomerToPropertyAction` upserts   | `PropertyOwnershipTest`             |
-| The rule holds under concurrent writes                                            | Row locks, customers then properties, both in key order (see below)           | `OwnerRuleConcurrencyTest` (opt-in) |
-| No personal data in the audit log or in an export formula                         | `getActivitylogOptions`, `SpreadsheetCell::sanitise`                          | `CustomerCrudTest`                  |
+| Rule                                                                           | Enforced in                                                                   | Tested in                           |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- | ----------------------------------- |
+| A property is created with at least one owner                                  | `SavePropertyAction`                                                          | `PropertyOwnershipTest`             |
+| The last active owner cannot be unlinked or demoted                            | `UnlinkCustomerFromPropertyAction`, `LinkCustomerToPropertyAction`            | `PropertyOwnershipTest`             |
+| A customer who is the last owner of a property stays                           | `DeleteCustomersAction` (one such customer refuses the whole request)         | `PropertyOwnershipTest`             |
+| A property returns only with an active owner                                   | `RestorePropertiesAction`                                                     | `PropertyOwnershipTest`             |
+| One active customer per e-mail, ignoring case                                  | `CustomerValidation`, partial unique index `customers_email_active_unique`    | `CustomerCrudTest`                  |
+| One active property per address (street, unit, city, state, ZIP code, country) | partial unique index `properties_address_active_unique`, `SavePropertyAction` | `PropertyCrudTest`                  |
+| A deleted customer cannot return onto a taken e-mail                           | `RestoreCustomersAction`                                                      | `CustomerCrudTest`                  |
+| A customer holds one role per property                                         | unique `(customer_id, property_id)`, `LinkCustomerToPropertyAction` upserts   | `PropertyOwnershipTest`             |
+| The rule holds under concurrent writes                                         | Row locks, customers then properties, both in key order (see below)           | `OwnerRuleConcurrencyTest` (opt-in) |
+| No personal data in the audit log or in an export formula                      | `getActivitylogOptions`, `SpreadsheetCell::sanitise`                          | `CustomerCrudTest`                  |
 
 ## Security and consistency
 
@@ -97,7 +98,8 @@ customer's file or from the property list.
   every cell through `SpreadsheetCell::sanitise`.
 - The e-mail is stored lower-case; phones are normalised to E.164 (`UsPhoneNormalizer`); the country is
   an upper-case ISO alpha-2 code; coordinates cross the wire as decimal strings.
-- Dates in filters are calendar days in UTC and compare `>= from` and `< to + 1 day`.
+- Dates in filters are calendar days in the `timezone` sent with them (the screens send the browser's
+  zone; UTC when omitted) and compare `>= from` and `< to + 1 day`, converted to UTC instants.
 
 ## Accepted debt
 
@@ -107,7 +109,7 @@ customer's file or from the property list.
 - Property delete is unconditional. When the Claims module lands it must refuse (or cascade by policy)
   a property with open claims, and the claim must reference `properties.id`.
 - Only `owner` counts toward the rule. Whether a claim needs a signer on file is a Claims decision.
-- `address`, `city`, `state` and `postal_code` are optional apart from `address`, as in 2024; a stricter
+- `address`, `city`, `state` and `zip_code` are optional apart from `address`, as in 2024; a stricter
   claim-intake contract belongs with the Claims module.
 - No duplicate-person detection beyond the e-mail (two spellings of one person with different e-mails are two customers).
 - Seeded role grants: `ADMIN` holds both modules. Inspectors (`TECHNICAL_SERVICES`) are not granted

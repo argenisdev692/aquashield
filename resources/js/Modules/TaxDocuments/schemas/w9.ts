@@ -1,25 +1,16 @@
 import { z } from 'zod';
-import type { LlcClassification, TaxClassification, TinType, W9Form } from '../definitions';
+import {
+    LLC_CLASSIFICATION_CASES,
+    TAX_CLASSIFICATION_CASES,
+    TIN_TYPE_CASES,
+    type W9Form,
+} from '../definitions';
 
 /**
  * Mirrors `Modules\TaxDocuments\Http\Requests\W9DraftRequest`. Every field is
  * optional until the form is signed, so this only catches the obvious mistakes;
  * the server is authoritative, and what signing needs is checked there too.
  */
-const CLASSIFICATIONS = [
-    'individual',
-    'c_corporation',
-    's_corporation',
-    'partnership',
-    'trust_estate',
-    'llc',
-    'other',
-] as const satisfies readonly TaxClassification[];
-
-const LLC_CODES = ['C', 'S', 'P'] as const satisfies readonly LlcClassification[];
-
-const TIN_TYPES = ['ssn', 'ein'] as const satisfies readonly TinType[];
-
 const text = (max: number) => z.string().trim().max(max, `${max} characters maximum`);
 
 /**
@@ -36,8 +27,8 @@ export const w9Schema = z
     .object({
         name: text(255),
         business_name: text(255),
-        tax_classification: z.union([z.enum(CLASSIFICATIONS), z.literal('')]),
-        llc_classification: z.union([z.enum(LLC_CODES), z.literal('')]),
+        tax_classification: z.union([z.enum(TAX_CLASSIFICATION_CASES), z.literal('')]),
+        llc_classification: z.union([z.enum(LLC_CLASSIFICATION_CASES), z.literal('')]),
         other_classification: text(255),
         has_foreign_partners: z.boolean(),
         exempt_payee_code: text(10),
@@ -60,7 +51,7 @@ export const w9Schema = z
         requester_name_address: text(500),
         account_numbers: text(255),
         number_mode: z.enum(['keep', 'replace', 'optional']),
-        tin_type: z.union([z.enum(TIN_TYPES), z.literal('')]),
+        tin_type: z.union([z.enum(TIN_TYPE_CASES), z.literal('')]),
         tin: z.string(),
         backup_withholding: z.boolean(),
     })
@@ -101,7 +92,7 @@ export function w9Form(source?: W9Form | null): W9FormValues {
         name: source?.name ?? '',
         business_name: source?.business_name ?? '',
         tax_classification: source?.tax_classification ?? '',
-        llc_classification: asLlcCode(source?.llc_classification ?? null),
+        llc_classification: source?.llc_classification ?? '',
         other_classification: source?.other_classification ?? '',
         has_foreign_partners: source?.has_foreign_partners ?? false,
         exempt_payee_code: source?.exempt_payee_code ?? '',
@@ -118,10 +109,6 @@ export function w9Form(source?: W9Form | null): W9FormValues {
         tin: '',
         backup_withholding: source?.backup_withholding ?? false,
     };
-}
-
-function asLlcCode(value: string | null): LlcClassification | '' {
-    return LLC_CODES.find((code) => code === value) ?? '';
 }
 
 /**

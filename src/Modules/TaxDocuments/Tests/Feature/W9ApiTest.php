@@ -67,9 +67,10 @@ function draftFor(User $actor, string $kind, array $fields = []): string
 }
 
 /** @return array<string, mixed> what the screen sends to sign */
-function signingPayload(string $signatureImage = W9_SIGNATURE): array
+function signingPayload(string $uuid, string $signatureImage = W9_SIGNATURE): array
 {
     return [
+        'draft_sha256' => TaxDocumentFixtures::reviewed(W9Form::query()->where('uuid', $uuid)->firstOrFail()),
         'signature_image' => $signatureImage,
         'certification' => true,
         'certification_sha256' => W9CertificationWording::sha256(),
@@ -78,7 +79,7 @@ function signingPayload(string $signatureImage = W9_SIGNATURE): array
 
 function signW9(User $actor, string $uuid)
 {
-    return switchTo($actor)->postJson("/api/w9-forms/{$uuid}/sign", signingPayload());
+    return switchTo($actor)->postJson("/api/w9-forms/{$uuid}/sign", signingPayload($uuid));
 }
 
 /** Sanctum remembers the first user of a test, so the guards are dropped first. */
@@ -125,6 +126,12 @@ it('returns every field under the name it is sent with', function (): void {
         ->assertJsonMissingPath('data.address2');
 });
 
+it('searches for a zero instead of listing everyone', function (): void {
+    draftFor($this->admin, 'vendor');
+
+    $this->getJson('/api/tax-payees?search=0')->assertOk()->assertJsonPath('meta.total', 0);
+});
+
 it('filters the payees by kind and treats the search term literally', function (): void {
     TaxPayee::factory()->create(['display_name' => 'North_Roof']);
     TaxPayee::factory()->create(['display_name' => 'NorthXRoof']);
@@ -135,6 +142,12 @@ it('filters the payees by kind and treats the search term literally', function (
         ->assertJsonPath('data.0.display_name', 'North_Roof');
     $this->getJson('/api/tax-payees?kind=other')->assertJsonValidationErrors('kind');
     $this->getJson('/api/tax-payees?per_page=101')->assertJsonValidationErrors('per_page');
+});
+
+it('refuses an LLC code the form does not have', function (): void {
+    $uuid = draftFor($this->admin, 'company');
+
+    $this->putJson("/api/w9-forms/{$uuid}", ['llc_classification' => 'X'])->assertJsonValidationErrors('llc_classification');
 });
 
 it('allows one draft for each payee', function (): void {
@@ -208,7 +221,7 @@ it('refuses to sign an incomplete draft or without the certification', function 
 
     signW9($this->signer, $uuid)->assertUnprocessable()->assertJsonValidationErrors(['name', 'llc_classification']);
     switchTo($this->signer)->postJson("/api/w9-forms/{$uuid}/sign", ['signature_image' => 'data:text/html;base64,AA==', 'signed_by_name' => 'S'])
-        ->assertJsonValidationErrors(['signature_image', 'certification', 'certification_sha256', 'signed_by_name']);
+        ->assertJsonValidationErrors(['signature_image', 'certification', 'certification_sha256', 'draft_sha256', 'signed_by_name']);
 
     expect(TaxDocumentFixtures::signedFiles())->toBe([]);
 });
@@ -230,7 +243,7 @@ function flatPng(int $width, int $height, int $shade, int $transparency): string
 it('refuses a signature that would print as nothing or is too large to decode', function (Closure $signature): void {
     $uuid = draftFor($this->admin, 'company');
 
-    switchTo($this->signer)->postJson("/api/w9-forms/{$uuid}/sign", signingPayload($signature()))
+    switchTo($this->signer)->postJson("/api/w9-forms/{$uuid}/sign", signingPayload($uuid, $signature()))
         ->assertUnprocessable()->assertJsonValidationErrors('signature_image');
 
     expect(W9Form::query()->value('status')->value)->toBe('draft')
@@ -311,6 +324,22 @@ it('keeps the company form from a scan filed by anyone who may not sign for it',
     $send()->assertOk()->assertJsonPath('data.status', 'signed');
 });
 
+it('follows the company record when the company is renamed', function (): void {
+    draftFor($this->admin, 'company');
+
+    CompanyData::query()->firstOrFail()->update(['company_name' => 'Renamed Co']);
+
+    expect(TaxPayee::query()->where('kind', 'company')->value('display_name'))->toBe('Renamed Co');
+});
+
+it('refuses a picture where the form expects text', function (string $field): void {
+    $uuid = draftFor($this->admin, 'company');
+
+    $this->putJson("/api/w9-forms/{$uuid}", [$field => W9_SIGNATURE])->assertJsonValidationErrors($field);
+
+    expect(W9Form::query()->value($field))->not->toBe(W9_SIGNATURE);
+})->with(['name', 'business_name', 'address', 'requester_name_address', 'account_numbers']);
+
 it('does not rename the company, whose name is its company record', function (): void {
     draftFor($this->admin, 'company');
     $payee = TaxPayee::query()->value('uuid');
@@ -352,7 +381,7 @@ it('renames a payee and records it without the name', function (): void {
         ->and($renames->toJson())->not->toContain('Renamed Vendor');
 });
 
-it('closes every write to guests and to roles without the permission', function (string $method, string $path): void {
+it('closes one record and every write to guests and to roles without the permission', function (string $method, string $path): void {
     $uuid = draftFor($this->admin, 'company');
     $url = strtr($path, ['{payee}' => (string) TaxPayee::query()->value('uuid'), '{form}' => $uuid]);
 
@@ -362,6 +391,7 @@ it('closes every write to guests and to roles without the permission', function 
     $this->app['auth']->forgetGuards();
     $this->json($method, $url)->assertUnauthorized();
 })->with([
+    'show payee' => ['GET', '/api/tax-payees/{payee}'],
     'create payee' => ['POST', '/api/tax-payees'],
     'rename payee' => ['PUT', '/api/tax-payees/{payee}'],
     'new draft' => ['POST', '/api/tax-payees/{payee}/w9-forms'],
@@ -392,6 +422,7 @@ it('keeps the date of a scan and refuses one that has not arrived there yet', fu
     );
 
     $send('2026-12-12')->assertJsonValidationErrors('signed_on');
+    $send('2024-02-29')->assertJsonValidationErrors('signed_on');
     $send('2026-12-01')->assertOk()->assertJsonPath('data.signed_on', '2026-12-01');
 });
 

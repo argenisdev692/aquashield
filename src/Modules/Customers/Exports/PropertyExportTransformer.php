@@ -16,7 +16,7 @@ final readonly class PropertyExportTransformer
     /** @return list<string> */
     public function headers(): array
     {
-        return ['Address', 'Unit', 'City', 'State', 'Postal code', 'Country', 'Customers', 'Created at'];
+        return ['Address', 'Unit', 'City', 'State', 'ZIP code', 'Country', 'Customers', 'Created at'];
     }
 
     /**
@@ -41,7 +41,7 @@ final readonly class PropertyExportTransformer
                 'address_2' => SpreadsheetCell::sanitise($property->address_2),
                 'city' => SpreadsheetCell::sanitise($property->city),
                 'state' => SpreadsheetCell::sanitise($property->state),
-                'postal_code' => SpreadsheetCell::sanitise($property->postal_code),
+                'zip_code' => SpreadsheetCell::sanitise($property->zip_code),
                 'country' => SpreadsheetCell::sanitise($property->country),
                 'customers' => (int) $property->customers_count,
                 'created_at' => SpreadsheetCell::sanitise($property->created_at),

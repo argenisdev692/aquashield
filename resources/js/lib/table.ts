@@ -226,6 +226,25 @@ export function countActiveFilters(filters: TableFilters): number {
 }
 
 /**
+ * A date a user picks is a day where they are. Send their zone with a date range
+ * so the server can turn each day into UTC instants; with no range it is noise,
+ * so it is dropped. Returns the patch to hand to `setFilters`.
+ */
+export function withViewerTimeZone(
+    current: TableFilters,
+    patch: TableFilters,
+    rangeKeys: readonly string[],
+): TableFilters {
+    const next = { ...current, ...patch };
+    const hasRange = rangeKeys.some((key) => !isBlankFilter(next[key]));
+
+    return {
+        ...patch,
+        timezone: hasRange ? Intl.DateTimeFormat().resolvedOptions().timeZone : null,
+    };
+}
+
+/**
  * The first table-shaped validation message from an Inertia 422 bag.
  *
  * A malformed filter/sort/page makes the server redirect back with errors; the

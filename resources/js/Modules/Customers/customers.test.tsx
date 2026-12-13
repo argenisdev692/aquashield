@@ -121,6 +121,7 @@ vi.mock('@/lib/google-maps', async (importOriginal) => ({
     toAddressSelection,
 }));
 
+import { router } from '@inertiajs/react';
 import CustomersCreate from '@/pages/Customers/Create';
 import CustomersEdit from '@/pages/Customers/Edit';
 import CustomersIndex from '@/pages/Customers/Index';
@@ -177,7 +178,7 @@ const customerProperty: Modules.Customers.Data.CustomerPropertyData = {
     address2: 'Apt 4',
     city: 'Houston',
     state: 'TX',
-    postal_code: '77002',
+    zip_code: '77002',
     role: 'owner',
     role_label: 'Owner',
 };
@@ -188,7 +189,7 @@ const property: Modules.Customers.Data.PropertyData = {
     address2: 'Apt 4',
     city: 'Houston',
     state: 'TX',
-    postal_code: '77002',
+    zip_code: '77002',
     country: 'US',
     latitude: '29.7604000',
     longitude: '-95.3698000',
@@ -213,6 +214,7 @@ const roles = [
 const customerFilters: Modules.Customers.Data.CustomerFilterData = {
     createdFrom: null,
     createdTo: null,
+    timezone: null,
     search: null,
     trashed: false,
     sort: 'last_name',
@@ -226,6 +228,7 @@ const propertyFilters: Modules.Customers.Data.PropertyFilterData = {
     customer: null,
     createdFrom: null,
     createdTo: null,
+    timezone: null,
     search: null,
     trashed: false,
     sort: 'address',
@@ -330,9 +333,9 @@ describe('property schema', () => {
         expect(accepts({ address_2: 'a'.repeat(256) })).toBe(false);
     });
 
-    it('mirrors the postal code and country rules', () => {
-        expect(accepts({ postal_code: '77002-1234' })).toBe(true);
-        expect(accepts({ postal_code: '#77002' })).toBe(false);
+    it('mirrors the ZIP code and country rules', () => {
+        expect(accepts({ zip_code: '77002-1234' })).toBe(true);
+        expect(accepts({ zip_code: '#77002' })).toBe(false);
         expect(accepts({ country: 'US' })).toBe(true);
         expect(accepts({ country: 'USA' })).toBe(false);
         expect(accepts({ country: '1S' })).toBe(false);
@@ -387,7 +390,7 @@ describe('property schema', () => {
             'address_2',
             'city',
             'state',
-            'postal_code',
+            'zip_code',
             'country',
             'latitude',
             'longitude',
@@ -415,8 +418,8 @@ describe('definitions', () => {
 
     it('writes an address from whatever part of it is on file', () => {
         expect(cityLine(property)).toBe('Houston, TX 77002');
-        expect(cityLine({ city: null, state: 'TX', postal_code: null })).toBe('TX');
-        expect(cityLine({ city: null, state: null, postal_code: null })).toBe('');
+        expect(cityLine({ city: null, state: 'TX', zip_code: null })).toBe('TX');
+        expect(cityLine({ city: null, state: null, zip_code: null })).toBe('');
         expect(singleLineAddress({ ...property, address2: null })).toBe(
             '123 Main St, Houston, TX 77002',
         );
@@ -548,6 +551,31 @@ describe('CustomersIndex', () => {
         expect(destroy.mock.calls[0]?.[0]).toBe(customerUrl(UUID));
     });
 
+    it('sends the viewer zone with an applied date range, and drops it with the range', async () => {
+        const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        page.url = `/customers?filter[created_from]=2026-12-01&filter[timezone]=${zone}`;
+        render(<CustomersIndex customers={list([customer])} filters={customerFilters} {...can} />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Filters, 1 active' }));
+        fireEvent.change(await screen.findByLabelText('Added to'), {
+            target: { value: '2026-12-05' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+        const applied = new URL(String(vi.mocked(router.visit).mock.lastCall?.[0]), 'http://x');
+        expect(applied.searchParams.get('filter[created_to]')).toBe('2026-12-05');
+        expect(applied.searchParams.get('filter[timezone]')).toBe(zone);
+
+        // The controls stay locked until the visit reports back.
+        const finish = vi.mocked(router.visit).mock.lastCall?.[1]?.onFinish as () => void;
+        act(finish);
+        fireEvent.click(screen.getByRole('button', { name: /^Remove filter Added/ }));
+
+        const cleared = String(vi.mocked(router.visit).mock.lastCall?.[0]);
+        expect(cleared).not.toContain('timezone');
+        expect(cleared).not.toContain('created_');
+    });
+
     it('shows a refused filter instead of passing off stale rows', () => {
         page.props.errors = { created_from: 'The created from is not a valid date.' };
         render(index());
@@ -608,23 +636,26 @@ describe('CustomersShow', () => {
         );
     });
 
-    it('lists the properties with the role held, and links them only to someone who may open them', () => {
-        const first = render(show());
-
-        expect(screen.getByText('Owner')).toBeTruthy();
-        expect(screen.getByText(/123 Main St, Apt 4/)).toBeTruthy();
-        expect(screen.queryByRole('link', { name: /123 Main St/ })).toBeNull();
-        first.unmount();
-
+    it('lists the properties with the role held, each linking to its file', () => {
         page.props.authPermissions = ['VIEW_PROPERTY'];
         render(show());
 
-        expect(screen.getByRole('link', { name: /123 Main St/ }).getAttribute('href')).toBe(
+        expect(screen.getByText('Owner')).toBeTruthy();
+        expect(screen.getByRole('link', { name: /123 Main St, Apt 4/ }).getAttribute('href')).toBe(
             propertyUrl(PROPERTY_UUID),
         );
     });
 
+    it('says the properties are hidden, rather than that there are none', () => {
+        render(show(customer, {}, []));
+
+        expect(screen.getByText(/cannot view property records/)).toBeTruthy();
+        expect(screen.queryByText(/No properties on file/)).toBeNull();
+        expect(screen.queryByText('(0)')).toBeNull();
+    });
+
     it('says so when there is no property yet', () => {
+        page.props.authPermissions = ['VIEW_PROPERTY'];
         render(show(customer, {}, []));
 
         expect(screen.getByText('No properties on file for this customer yet.')).toBeTruthy();
@@ -696,9 +727,7 @@ describe('CustomerForm', () => {
     });
 
     it('updates through a PUT and starts from the stored values', () => {
-        const { container } = render(
-            <CustomersEdit customer={{ data: customer, properties: [] }} />,
-        );
+        const { container } = render(<CustomersEdit customer={customer} />);
 
         expect(
             (screen.getByRole('textbox', { name: /^First name/ }) as HTMLInputElement).value,
@@ -711,7 +740,7 @@ describe('CustomerForm', () => {
 
     it('shows an e-mail the server refused under the e-mail field', () => {
         formStore.set({ errors: { email: 'This e-mail already belongs to another customer.' } });
-        render(<CustomersEdit customer={{ data: customer, properties: [] }} />);
+        render(<CustomersEdit customer={customer} />);
 
         expect(
             screen.getAllByText('This e-mail already belongs to another customer.').length,
@@ -921,6 +950,18 @@ describe('PropertiesShow', () => {
         expect(role.hasAttribute('disabled')).toBe(false);
         expect(role.getAttribute('aria-readonly')).toBe('true');
     });
+
+    it('does not let the property be deleted while a person is being removed', async () => {
+        render(show());
+        expect(screen.getByRole('button', { name: 'Delete' }).hasAttribute('disabled')).toBe(false);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Remove Bo Chen from this property' }));
+        const dialog = await screen.findByRole('dialog');
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Remove' }));
+
+        const remove = screen.getByRole('button', { name: 'Delete', hidden: true });
+        expect(remove.hasAttribute('disabled')).toBe(true);
+    });
 });
 
 describe('PropertyForm', () => {
@@ -936,11 +977,7 @@ describe('PropertyForm', () => {
         creating.unmount();
 
         const editing = render(
-            <PropertiesEdit
-                property={{ data: property, customers: people }}
-                roles={roles}
-                googleMapsApiKey=""
-            />,
+            <PropertiesEdit property={property} roles={roles} googleMapsApiKey="" />,
         );
 
         expect(await a11yViolations(editing.container)).toEqual([]);
@@ -990,11 +1027,7 @@ describe('PropertyForm', () => {
 
     it('updates the address only, with a PUT', () => {
         const { container } = render(
-            <PropertiesEdit
-                property={{ data: property, customers: people }}
-                roles={roles}
-                googleMapsApiKey=""
-            />,
+            <PropertiesEdit property={property} roles={roles} googleMapsApiKey="" />,
         );
 
         expect(screen.queryByText('People on this property')).toBeNull();
@@ -1009,6 +1042,28 @@ describe('PropertyForm', () => {
         });
         expect(sent).not.toHaveProperty('customers');
         expect(sent).toMatchObject({ address: '123 Main St', address_2: 'Apt 4' });
+    });
+
+    it('does not send the form while a picked address is still being looked up', async () => {
+        fetchAddressSuggestions.mockResolvedValue([
+            { id: 'a', main_text: '123 Main St', secondary_text: '', prediction: {} },
+        ]);
+        toAddressSelection.mockReturnValue(new Promise(() => undefined));
+        const { container } = render(
+            create({ initialCustomer: ana, googleMapsApiKey: 'test-key' }),
+        );
+        const input = screen.getByRole('combobox', { name: /Street address/ });
+        act(() => input.focus());
+        fireEvent.change(input, { target: { value: '123 Ma' } });
+        fireEvent.click(await screen.findByRole('option', { name: /123 Main St/ }));
+
+        submitForm(container);
+
+        expect(formPost).not.toHaveBeenCalled();
+        const save = screen.getByRole('button', { name: 'Looking up the address…' });
+        expect(save.hasAttribute('disabled') || save.getAttribute('aria-disabled') === 'true').toBe(
+            true,
+        );
     });
 
     it('tells the user the search is off when no key is configured', () => {
@@ -1056,7 +1111,7 @@ describe('PropertyForm', () => {
             toAddressSelection.mockReset().mockResolvedValue(selection);
         });
 
-        it('fills city, state, ZIP, country and the pin, and leaves address_2 exactly as typed', async () => {
+        it('fills city, state, ZIP, country and the pin, and empties the old address_2', async () => {
             render(create({ googleMapsApiKey: 'browser-key', initialCustomer: ana }));
 
             type(/^Apartment, suite or unit/, 'Suite 12');
@@ -1073,7 +1128,7 @@ describe('PropertyForm', () => {
             expect(field(/^State/)).toBe('TX');
             expect(field(/^ZIP code/)).toBe('75201');
             expect(field(/^Country/)).toBe('US');
-            expect(field(/^Apartment, suite or unit/)).toBe('Suite 12');
+            expect(field(/^Apartment, suite or unit/)).toBe('');
             expect(screen.getByText('Pinned on the map (32.7767, -96.7970).')).toBeTruthy();
         });
 
@@ -1105,5 +1160,200 @@ describe('PropertyForm', () => {
                 ).value,
             ).toBe('Unit 9');
         });
+    });
+});
+
+describe('keyboard, messages and permissions', () => {
+    const create = (extra: Partial<Record<string, unknown>> = {}) => (
+        <PropertiesCreate roles={roles} initialCustomer={null} googleMapsApiKey="" {...extra} />
+    );
+    const addPerson = (): void => {
+        fireEvent.click(screen.getByRole('button', { name: 'Add another person' }));
+    };
+    const summary = (): HTMLElement => {
+        const heading = screen.getByText(/Please fix the following/);
+
+        return heading.parentElement as HTMLElement;
+    };
+
+    it('moves focus to a neighbouring person when a row is removed', () => {
+        render(create());
+        addPerson();
+        addPerson();
+
+        for (const [removed, expected] of [
+            ['Remove person 3', 'Person 2'],
+            ['Remove person 1', 'Person 1'],
+        ] as const) {
+            const button = screen.getByRole('button', { name: removed });
+            button.focus();
+            fireEvent.click(button);
+
+            expect(document.activeElement).toBe(screen.getByRole('group', { name: expected }));
+        }
+    });
+
+    it('prints a row problem once, on the row, and names the row in the summary', async () => {
+        const { container } = render(create());
+        submitForm(container);
+
+        await screen.findByRole('button', { name: 'Person 1: customer' });
+        expect(screen.getAllByText('Choose a customer')).toHaveLength(1);
+        expect(within(summary()).queryByRole('button', { name: /^People/ })).toBeNull();
+    });
+
+    it('names the row of a nested server error', () => {
+        formStore.set({
+            errors: { 'customers.0.customer_uuid': 'The selected customer is invalid.' },
+        });
+        render(create());
+
+        expect(within(summary()).getByRole('button', { name: 'Person 1: customer' })).toBeTruthy();
+        expect(screen.getAllByText('The selected customer is invalid.')).toHaveLength(1);
+    });
+
+    it('prints a problem with the list as a whole once, under the list', () => {
+        formStore.set({ errors: { customers: 'A property needs at least one owner.' } });
+        render(create());
+
+        expect(screen.getAllByText('A property needs at least one owner.')).toHaveLength(1);
+        expect(within(summary()).getByRole('button', { name: 'People' })).toBeTruthy();
+    });
+
+    it('keeps the add button focusable at the limit and says why it stopped', () => {
+        render(create());
+
+        for (let added = 1; added < 10; added += 1) {
+            addPerson();
+        }
+
+        const button = screen.getByRole('button', { name: 'Add another person' });
+        expect(button.hasAttribute('disabled')).toBe(false);
+        expect(button.getAttribute('aria-disabled')).toBe('true');
+        expect(screen.getByText(/at most 10 people/)).toBeTruthy();
+    });
+
+    it('offers the way back to a list only to someone who may open it', () => {
+        const show = (
+            <CustomersShow
+                customer={{ data: customer, properties: [] }}
+                canUpdate
+                canDelete
+                canRestore={false}
+                canCreateProperty
+            />
+        );
+        const without = render(show);
+        expect(screen.queryByRole('button', { name: 'Customers' })).toBeNull();
+        without.unmount();
+
+        page.props.authPermissions = ['VIEW_ANY_CUSTOMER'];
+        render(show);
+        expect(screen.getByRole('button', { name: 'Customers' }).getAttribute('href')).toBe(
+            '/customers',
+        );
+    });
+
+    it.each([
+        [['VIEW_CUSTOMER'], `/customers/${UUID}`],
+        [['VIEW_ANY_CUSTOMER'], '/customers'],
+        [[], '/dashboard'],
+    ])('cancels to a page the user may open (%j)', (permissions, expected) => {
+        page.props.authPermissions = permissions;
+        render(<CustomersEdit customer={customer} />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+        expect(router.visit).toHaveBeenCalledWith(expected);
+    });
+
+    it('keeps an e-mail from adding recipients to the mail link', () => {
+        const odd = { ...customer, email: 'ana?bcc=eve&x=@example.com' };
+        render(<CustomersIndex customers={list([odd])} filters={customerFilters} {...can} />);
+
+        expect(screen.getByRole('link', { name: odd.email }).getAttribute('href')).toBe(
+            'mailto:ana%3Fbcc%3Deve%26x%3D@example.com',
+        );
+    });
+
+    it('keeps the city with the street where the city column is hidden', () => {
+        render(
+            <PropertiesIndex properties={list([property])} filters={propertyFilters} {...can} />,
+        );
+
+        expect(screen.getByText('Houston, TX 77002').className).toContain('sm:hidden');
+    });
+
+    it('drops a refused write once the view changes, but not an interrupted one', () => {
+        const restorable = list([deletedCustomer]);
+        const view = () => (
+            <CustomersIndex customers={restorable} filters={customerFilters} {...can} />
+        );
+        const restore = (): VisitOptions & Record<string, (value?: unknown) => void> => {
+            fireEvent.click(screen.getByRole('button', { name: 'Actions for Ana Ruiz' }));
+            fireEvent.click(screen.getByRole('menuitem', { name: 'Restore' }));
+
+            return patch.mock.lastCall?.[2] as VisitOptions &
+                Record<string, (value?: unknown) => void>;
+        };
+        const rendered = render(view());
+
+        let options = restore();
+        act(() => {
+            options.onError?.({ uuids: 'That e-mail is taken.' });
+            options.onFinish?.();
+        });
+        expect(screen.getByText('That e-mail is taken.')).toBeTruthy();
+
+        page.url = '/customers?page=2';
+        rendered.rerender(view());
+        expect(screen.queryByText('That e-mail is taken.')).toBeNull();
+
+        options = restore();
+        act(() => {
+            options.onCancel?.();
+            options.onFinish?.();
+        });
+        page.url = '/customers?page=3';
+        rendered.rerender(view());
+        expect(screen.getByText(/interrupted before the server confirmed it/)).toBeTruthy();
+    });
+});
+
+describe('profile headers', () => {
+    const customerShow = (data = customer) => (
+        <CustomersShow
+            customer={{ data, properties: [] }}
+            canUpdate
+            canDelete
+            canRestore={false}
+            canCreateProperty
+        />
+    );
+    const hrefOf = (name: string): string | null | undefined =>
+        screen.queryByRole('link', { name })?.getAttribute('href');
+
+    it('puts calling and writing to the customer at the top of the file', () => {
+        render(customerShow());
+
+        expect(hrefOf('Call Ana Ruiz')).toBe('tel:+17135550001');
+        expect(hrefOf('Email Ana Ruiz')).toBe('mailto:ana@example.com');
+    });
+
+    it('calls the home phone without a cell phone, and offers no call without either', () => {
+        const home = render(
+            customerShow({ ...customer, cell_phone: null, home_phone: '+17135550009' }),
+        );
+        expect(hrefOf('Call Ana Ruiz')).toBe('tel:+17135550009');
+        home.unmount();
+
+        render(customerShow({ ...customer, cell_phone: null, home_phone: null }));
+        expect(screen.queryByRole('link', { name: 'Call Ana Ruiz' })).toBeNull();
+    });
+
+    it('offers no quick contact on a deleted customer', () => {
+        render(customerShow(deletedCustomer));
+
+        expect(screen.queryByRole('link', { name: /^(Call|Email) Ana Ruiz/ })).toBeNull();
     });
 });

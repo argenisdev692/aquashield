@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Storage;
 use Modules\TaxDocuments\Actions\SignW9Action;
 use Modules\TaxDocuments\Enums\PayeeKind;
 use Modules\TaxDocuments\Enums\TaxClassification;
+use Modules\TaxDocuments\Enums\TinType;
 use Modules\TaxDocuments\Models\TaxPayee;
 use Modules\TaxDocuments\Models\W9Certification;
 use Modules\TaxDocuments\Models\W9Form;
@@ -46,9 +47,14 @@ function completeDraft(TaxPayee $payee, array $fields = []): W9Form
 }
 
 /** @return array<string, mixed> */
-function acceptance(): array
+function acceptance(W9Form $form): array
 {
-    return ['signature_image' => SIGNING_IMAGE, 'certification' => true, 'certification_sha256' => W9CertificationWording::sha256()];
+    return [
+        'signature_image' => SIGNING_IMAGE,
+        'certification' => true,
+        'certification_sha256' => W9CertificationWording::sha256(),
+        'draft_sha256' => TaxDocumentFixtures::reviewed($form),
+    ];
 }
 
 it('lets no role sign or read the certification for a vendor or an individual', function (PayeeKind $kind): void {
@@ -56,10 +62,10 @@ it('lets no role sign or read the certification for a vendor or an individual', 
     $superAdmin = TaxDocumentFixtures::user('SUPER_ADMIN');
 
     $this->actingAs($superAdmin, 'web')->getJson("/api/w9-forms/{$form->uuid}/certification")->assertForbidden();
-    $this->postJson("/api/w9-forms/{$form->uuid}/sign", acceptance())->assertForbidden();
+    $this->postJson("/api/w9-forms/{$form->uuid}/sign", acceptance($form))->assertForbidden();
 
     // Not only the route: the action refuses whoever calls it.
-    expect(fn () => app(SignW9Action::class)->electronically($form, SIGNING_IMAGE, $superAdmin, null, null))
+    expect(fn () => app(SignW9Action::class)->electronically($form, SIGNING_IMAGE, TaxDocumentFixtures::reviewed($form), $superAdmin, null, null))
         ->toThrow(AuthorizationException::class)
         ->and(W9Certification::query()->count())->toBe(0)
         ->and(TaxDocumentFixtures::signedFiles())->toBe([]);
@@ -72,11 +78,11 @@ it('takes its own permission to sign for the company', function (): void {
     $form = completeDraft(TaxDocumentFixtures::companyPayee());
     $admin = TaxDocumentFixtures::user('ADMIN');
 
-    $this->actingAs($admin, 'web')->postJson("/api/w9-forms/{$form->uuid}/sign", acceptance())->assertForbidden();
+    $this->actingAs($admin, 'web')->postJson("/api/w9-forms/{$form->uuid}/sign", acceptance($form))->assertForbidden();
 
     $admin->givePermissionTo(Permission::SignTaxDocument->value);
 
-    $this->actingAs($admin->fresh(), 'web')->postJson("/api/w9-forms/{$form->uuid}/sign", acceptance())->assertOk();
+    $this->actingAs($admin->fresh(), 'web')->postJson("/api/w9-forms/{$form->uuid}/sign", acceptance($form))->assertOk();
 });
 
 it('shows the wording to accept and refuses any other', function (): void {
@@ -89,15 +95,38 @@ it('shows the wording to accept and refuses any other', function (): void {
         ->assertJsonPath('data.sha256', W9CertificationWording::sha256())
         ->assertJsonPath('data.item2_struck', true);
 
-    $this->postJson("/api/w9-forms/{$form->uuid}/sign", [...acceptance(), 'certification_sha256' => hash('sha256', 'other words')])
+    $this->postJson("/api/w9-forms/{$form->uuid}/sign", [...acceptance($form), 'certification_sha256' => hash('sha256', 'other words')])
         ->assertJsonValidationErrors('certification_sha256');
-    $this->postJson("/api/w9-forms/{$form->uuid}/sign", [...acceptance(), 'certification' => false])
+    $this->postJson("/api/w9-forms/{$form->uuid}/sign", [...acceptance($form), 'certification' => false])
         ->assertJsonValidationErrors('certification');
-    $this->postJson("/api/w9-forms/{$form->uuid}/sign", [...acceptance(), 'signed_by_name' => 'Somebody Else'])
+    $this->postJson("/api/w9-forms/{$form->uuid}/sign", [...acceptance($form), 'signed_by_name' => 'Somebody Else'])
         ->assertJsonValidationErrors('signed_by_name');
 
     expect(W9Certification::query()->count())->toBe(0);
 });
+
+it('does not sign a draft that changed after the signer reviewed it', function (array $change): void {
+    $form = completeDraft(TaxDocumentFixtures::companyPayee(), ['tin_type' => TinType::Ein, 'tin' => '000004321']);
+    $this->actingAs(TaxDocumentFixtures::user('SUPER_ADMIN'), 'web');
+
+    $reviewed = $this->getJson("/api/w9-forms/{$form->uuid}/certification")->assertOk()->json('data.draft_sha256');
+    W9Form::query()->findOrFail($form->id)->update($change);
+
+    $this->postJson("/api/w9-forms/{$form->uuid}/sign", [...acceptance($form), 'draft_sha256' => $reviewed])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('draft_sha256');
+
+    expect($form->refresh()->status->value)->toBe('draft')
+        ->and(W9Certification::query()->count())->toBe(0)
+        ->and(TaxDocumentFixtures::signedFiles())->toBe([]);
+
+    // Reviewed again, the changed draft can be signed.
+    $this->postJson("/api/w9-forms/{$form->uuid}/sign", acceptance($form))->assertOk();
+})->with([
+    'the address' => [['address' => '200 Changed Street']],
+    'the number' => [['tin' => '000009999']],
+    'backup withholding' => [['backup_withholding' => true]],
+]);
 
 it('records who accepted what, from where, and keeps the record as written', function (): void {
     $form = completeDraft(TaxDocumentFixtures::companyPayee());
@@ -106,7 +135,7 @@ it('records who accepted what, from where, and keeps the record as written', fun
     $this->actingAs($signer, 'web')
         ->withServerVariables(['REMOTE_ADDR' => '203.0.113.7'])
         ->withHeader('User-Agent', 'ExampleBrowser/1.0')
-        ->postJson("/api/w9-forms/{$form->uuid}/sign", acceptance())
+        ->postJson("/api/w9-forms/{$form->uuid}/sign", acceptance($form))
         ->assertOk()
         ->assertJsonPath('data.signed_by_name', $signer->name);
 
@@ -166,7 +195,7 @@ it('prints nothing, and signs nothing, while the bucket has no form', function (
     Storage::disk('r2_private')->delete(W9Template::STORAGE_KEY);
 
     $this->actingAs(TaxDocumentFixtures::user('SUPER_ADMIN'), 'web')
-        ->postJson("/api/w9-forms/{$form->uuid}/sign", acceptance())
+        ->postJson("/api/w9-forms/{$form->uuid}/sign", acceptance($form))
         ->assertServerError();
 
     expect($form->refresh()->status->value)->toBe('draft')

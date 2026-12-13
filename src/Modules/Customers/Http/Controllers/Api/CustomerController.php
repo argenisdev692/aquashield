@@ -32,8 +32,9 @@ use Shared\Domain\Enums\Permission;
 final readonly class CustomerController
 {
     #[Parameter('query', 'search', type: 'string', description: 'Every word must match a name, the e-mail or the occupation; a word made only of digits and phone punctuation also matches a phone number, in any digit run.')]
-    #[Parameter('query', 'created_from', type: 'string', format: 'date', description: 'First day, UTC, inclusive.')]
-    #[Parameter('query', 'created_to', type: 'string', format: 'date', description: 'Last day, UTC, inclusive; not before created_from.')]
+    #[Parameter('query', 'created_from', type: 'string', format: 'date', description: 'First day in `timezone`, inclusive.')]
+    #[Parameter('query', 'created_to', type: 'string', format: 'date', description: 'Last day in `timezone`, inclusive; not before created_from.')]
+    #[Parameter('query', 'timezone', type: 'string', description: 'IANA zone of the two dates; UTC when omitted.', example: 'America/Chicago')]
     #[Parameter('query', 'trashed', type: 'boolean', default: false)]
     #[Parameter('query', 'sort', type: 'string', default: 'last_name', description: 'One of: last_name, first_name, email, created_at, updated_at; prefix - for descending.')]
     #[Parameter('query', 'page', type: 'integer', default: 1)]
@@ -79,15 +80,15 @@ final readonly class CustomerController
         $actor = $request->user();
         $customer = $save->execute($request->validated(), actorId: $actor instanceof User ? $actor->id : null);
 
-        return response()->json($this->detail($customer->uuid), 201);
+        return response()->json($this->detail($request, $customer->uuid), 201);
     }
 
     #[PathParameter('uuid', description: 'Customer UUID.', type: 'string', format: 'uuid')]
     #[OpenApiResponse(403, 'Forbidden', type: 'array{message: string}')]
     #[OpenApiResponse(404, 'Not found', type: 'array{message: string}')]
-    public function show(string $uuid): JsonResponse
+    public function show(Request $request, string $uuid): JsonResponse
     {
-        return response()->json($this->detail($uuid));
+        return response()->json($this->detail($request, $uuid));
     }
 
     #[PathParameter('uuid', description: 'Customer UUID.', type: 'string', format: 'uuid')]
@@ -98,7 +99,7 @@ final readonly class CustomerController
     {
         $save->execute($request->validated(), $uuid);
 
-        return response()->json($this->detail($uuid));
+        return response()->json($this->detail($request, $uuid));
     }
 
     #[PathParameter('uuid', description: 'Customer UUID.', type: 'string', format: 'uuid')]
@@ -118,13 +119,13 @@ final readonly class CustomerController
     #[OpenApiResponse(403, 'Forbidden', type: 'array{message: string}')]
     #[OpenApiResponse(404, 'Not found', type: 'array{message: string}')]
     #[OpenApiResponse(422, 'The e-mail is taken by another customer', type: 'array{message: string, errors: array<string, list<string>>}')]
-    public function restore(RestoreCustomersAction $restore, string $uuid): JsonResponse
+    public function restore(Request $request, RestoreCustomersAction $restore, string $uuid): JsonResponse
     {
         if ($restore->execute([$uuid]) === 0) {
             abort(404);
         }
 
-        return response()->json($this->detail($uuid));
+        return response()->json($this->detail($request, $uuid));
     }
 
     #[OpenApiResponse(403, 'Forbidden', type: 'array{message: string}')]
@@ -145,13 +146,19 @@ final readonly class CustomerController
         return response()->json(new CatalogBulkResultData($affected));
     }
 
-    /** Deleted records are readable, so a client can offer to restore them. */
-    private function detail(string $uuid): CustomerDetailData
+    /**
+     * Deleted records are readable, so a client can offer to restore them. The
+     * property addresses need `VIEW_PROPERTY`, as on the web screen.
+     */
+    private function detail(Request $request, string $uuid): CustomerDetailData
     {
-        return CustomerDetailData::fromModel(Customer::query()
-            ->withProperties()
-            ->withoutGlobalScope(SoftDeletingScope::class)
-            ->where('uuid', $uuid)
-            ->firstOrFail());
+        $viewsProperties = $request->user()?->can(Permission::ViewProperty->value) ?? false;
+        $query = Customer::query()->withoutGlobalScope(SoftDeletingScope::class)->where('uuid', $uuid);
+
+        if ($viewsProperties) {
+            $query->withProperties();
+        }
+
+        return CustomerDetailData::fromModel($query->firstOrFail(), $viewsProperties);
     }
 }

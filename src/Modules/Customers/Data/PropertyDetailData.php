@@ -9,7 +9,7 @@ use Spatie\LaravelData\Attributes\MapOutputName;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 
-/** The `property` prop of the show and edit screens, and the API detail body. */
+/** The `property` prop of the show screen, and the API detail body. */
 #[MapOutputName(SnakeCaseMapper::class)]
 final class PropertyDetailData extends Data
 {

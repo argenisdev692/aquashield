@@ -8,7 +8,14 @@
  */
 import { X } from 'lucide-react';
 import { useState } from 'react';
-import { DateField, FileDropzone, FormAlert, FormDialog, TextField } from '@/Components/Forms';
+import {
+    DateField,
+    FileDropzone,
+    FormAlert,
+    FormDialog,
+    TextField,
+    type FormOverlayProps,
+} from '@/Components/Forms';
 import { Button } from '@/Components/ui/button';
 import { formatBytes } from '@/lib/files';
 import { useZodForm } from '@/lib/forms';
@@ -31,6 +38,9 @@ const LABELS: Record<string, string> = {
 interface SignedCopyDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
+    /** The copy is filed: the control that opened this is about to be gone. */
+    onFiled: () => void;
+    finalFocus?: FormOverlayProps['finalFocus'];
     form: W9Form;
     /** The zone the server counts the date signed in. */
     timeZone: string;
@@ -39,6 +49,8 @@ interface SignedCopyDialogProps {
 export default function SignedCopyDialog({
     open,
     onOpenChange,
+    onFiled,
+    finalFocus,
     form: draft,
     timeZone,
 }: SignedCopyDialogProps) {
@@ -64,8 +76,11 @@ export default function SignedCopyDialog({
             form.post(formUrl(draft.uuid, '/signed-copy'), {
                 forceFormData: true,
                 preserveScroll: true,
-                preserveState: 'errors',
-                onSuccess: () => onOpenChange(false),
+                preserveState: true,
+                onSuccess: () => {
+                    onFiled();
+                    onOpenChange(false);
+                },
                 onHttpException,
                 onNetworkError,
             });
@@ -82,6 +97,7 @@ export default function SignedCopyDialog({
             errors={errors}
             onSubmit={onSubmit}
             submitLabel="File signed copy"
+            finalFocus={finalFocus}
             contentClassName="sm:max-w-lg"
         >
             <FormAlert message={submitError} />

@@ -22,7 +22,7 @@ final class CustomerPropertyData extends Data
         public ?string $address2,
         public ?string $city,
         public ?string $state,
-        public ?string $postalCode,
+        public ?string $zipCode,
         public string $role,
         public string $roleLabel,
     ) {}
@@ -38,7 +38,7 @@ final class CustomerPropertyData extends Data
             address2: $property->address_2,
             city: $property->city,
             state: $property->state,
-            postalCode: $property->postal_code,
+            zipCode: $property->zip_code,
             role: $role->value,
             roleLabel: $role->label(),
         );

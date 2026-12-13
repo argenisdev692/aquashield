@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { useState } from 'react';
 import FormErrorSummary from './FormErrorSummary';
 
 /**
@@ -90,5 +91,43 @@ describe('FormErrorSummary', () => {
         rerender(<Harness errors={{ starts_at: SLOT_ERROR }} submitAttempts={1} />);
 
         expect(document.activeElement).toBe(screen.getByLabelText('Name'));
+    });
+});
+
+/** A tab: its field mounts and leaves without the summary being rendered again. */
+const TAB_ERRORS = { name: NAME_ERROR };
+
+function Tab() {
+    const [open, setOpen] = useState(true);
+
+    return (
+        <>
+            <button type="button" onClick={() => setOpen((value) => !value)}>
+                Switch tab
+            </button>
+            {open ? <p data-error-for="name">{NAME_ERROR}</p> : null}
+        </>
+    );
+}
+
+const SUMMARY = <FormErrorSummary errors={TAB_ERRORS} labels={{ name: 'Name' }} />;
+
+describe('FormErrorSummary when fields come and go', () => {
+    it('takes the message over when its field leaves, and hands it back', async () => {
+        render(
+            <form>
+                {SUMMARY}
+                <Tab />
+            </form>,
+        );
+        const summary = () => within(screen.getAllByRole('alert')[0] as HTMLElement);
+
+        expect(summary().queryByText(NAME_ERROR)).toBeNull();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Switch tab' }));
+        await waitFor(() => expect(summary().getByText(NAME_ERROR)).toBeTruthy());
+
+        fireEvent.click(screen.getByRole('button', { name: 'Switch tab' }));
+        await waitFor(() => expect(summary().queryByText(NAME_ERROR)).toBeNull());
     });
 });

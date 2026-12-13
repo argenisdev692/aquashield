@@ -4,21 +4,21 @@ import PropertyForm from '@/Modules/Customers/components/PropertyForm';
 import type { Option } from '@/Modules/Customers/definitions';
 
 interface PropertiesEditProps {
-    property: Modules.Customers.Data.PropertyDetailData;
+    property: Modules.Customers.Data.PropertyData;
     roles: Option[];
     googleMapsApiKey: string;
 }
 
 export default function PropertiesEdit({ property, roles, googleMapsApiKey }: PropertiesEditProps) {
-    const title = `Edit ${property.data.address}`;
+    const title = `Edit ${property.address}`;
 
     return (
         <AppLayout title={title}>
             <Head title={title} />
             {/* Keyed: another property must never inherit this one's draft. */}
             <PropertyForm
-                key={property.data.uuid}
-                property={property.data}
+                key={property.uuid}
+                property={property}
                 roles={roles}
                 googleMapsApiKey={googleMapsApiKey}
             />

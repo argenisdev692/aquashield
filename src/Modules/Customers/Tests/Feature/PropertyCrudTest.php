@@ -131,7 +131,7 @@ it('creates a property with its people, in canonical form, ignoring server-owned
         'address_2' => 'Unit 4',
         'city' => 'Houston',
         'state' => 'TX',
-        'postal_code' => '77002',
+        'zip_code' => '77002',
         'country' => 'us',
         'latitude' => '29.7604267',
         'longitude' => '-95.3698028',
@@ -195,7 +195,7 @@ it('keeps one active property per address, ignoring case, and lets a deleted one
     $owner = Customer::factory()->create();
     $payload = static fn (array $extra = []): array => [
         'address' => '10 Oak Ave',
-        'postal_code' => '77002',
+        'zip_code' => '77002',
         'customers' => [['customer_uuid' => $owner->uuid, 'role' => 'owner']],
         ...$extra,
     ];
@@ -205,11 +205,11 @@ it('keeps one active property per address, ignoring case, and lets a deleted one
         ->assertUnprocessable()
         ->assertJsonValidationErrors('address');
 
-    // Another unit of the same building, and the same street in another postal code, are other properties.
+    // Another unit of the same building, and the same street in another ZIP code, are other properties.
     $this->post('/properties', $payload(['address_2' => 'Unit 2']))->assertRedirect();
-    $this->post('/properties', $payload(['postal_code' => '77003']))->assertRedirect();
+    $this->post('/properties', $payload(['zip_code' => '77003']))->assertRedirect();
 
-    $first = Property::query()->where('address', '10 Oak Ave')->whereNull('address_2')->where('postal_code', '77002')->sole();
+    $first = Property::query()->where('address', '10 Oak Ave')->whereNull('address_2')->where('zip_code', '77002')->sole();
     $this->delete("/properties/{$first->uuid}")->assertRedirect();
     $this->post('/properties', $payload())->assertRedirect();
 
@@ -217,14 +217,14 @@ it('keeps one active property per address, ignoring case, and lets a deleted one
 });
 
 it('lets the database refuse a duplicate address that slipped past the action', function (): void {
-    $address = ['address' => '5 Elm St', 'city' => 'Houston', 'state' => 'TX', 'postal_code' => '77002'];
+    $address = ['address' => '5 Elm St', 'city' => 'Houston', 'state' => 'TX', 'zip_code' => '77002'];
     Property::factory()->create($address);
 
     expect(fn () => Property::factory()->create([...$address, 'address' => '5 ELM ST', 'city' => 'HOUSTON']))
         ->toThrow(UniqueConstraintViolationException::class);
 });
 
-it('keeps the same street in two cities apart when no postal code was given', function (): void {
+it('keeps the same street in two cities apart when no ZIP code was given', function (): void {
     $actor = propertyActor();
     $owner = Customer::factory()->create();
     $payload = static fn (array $extra = []): array => [
@@ -262,8 +262,8 @@ it('updates the address fields only and never touches who is on the property', f
         ->and($property->links()->count())->toBe(1);
 
     // The edited property is now in Dallas (CA), so the clash needs the same city and state.
-    $other = propertyWithOwner(['address' => '9 Taken St', 'postal_code' => '1', 'country' => 'CA', 'city' => 'Dallas', 'state' => $property->state]);
-    $this->putJson("/properties/{$property->uuid}", ['address' => '9 Taken St', 'postal_code' => '1'])
+    $other = propertyWithOwner(['address' => '9 Taken St', 'zip_code' => '1', 'country' => 'CA', 'city' => 'Dallas', 'state' => $property->state]);
+    $this->putJson("/properties/{$property->uuid}", ['address' => '9 Taken St', 'zip_code' => '1'])
         ->assertUnprocessable()
         ->assertJsonValidationErrors('address');
     expect($other->refresh()->address)->toBe('9 Taken St');
@@ -271,7 +271,7 @@ it('updates the address fields only and never touches who is on the property', f
 
 it('deletes and restores a property, and refuses to restore onto an address now in use', function (): void {
     $this->actingAs(propertyActor());
-    $property = propertyWithOwner(['address' => '7 Pine Ct', 'city' => 'Houston', 'state' => 'TX', 'postal_code' => '77004']);
+    $property = propertyWithOwner(['address' => '7 Pine Ct', 'city' => 'Houston', 'state' => 'TX', 'zip_code' => '77004']);
 
     $this->delete("/properties/{$property->uuid}")->assertRedirect();
     expect(Property::query()->count())->toBe(0);
@@ -280,7 +280,7 @@ it('deletes and restores a property, and refuses to restore onto an address now 
     expect(Property::query()->count())->toBe(1);
 
     $this->delete("/properties/{$property->uuid}")->assertRedirect();
-    propertyWithOwner(['address' => '7 pine ct', 'city' => 'Houston', 'state' => 'TX', 'postal_code' => '77004']);
+    propertyWithOwner(['address' => '7 pine ct', 'city' => 'Houston', 'state' => 'TX', 'zip_code' => '77004']);
 
     $this->patchJson("/properties/{$property->uuid}/restore")->assertUnprocessable()->assertJsonValidationErrors('uuids');
     expect(Property::onlyTrashed()->count())->toBe(1);
@@ -304,8 +304,8 @@ it('bulk deletes and restores, skipping unknown ids', function (): void {
 
 it('lists with every filter combined, and rejects a bad one', function (): void {
     $this->actingAs(propertyActor());
-    $austin = propertyWithOwner(['address' => '1 Alpha St', 'city' => 'Austin', 'state' => 'TX', 'postal_code' => '78701']);
-    $miami = propertyWithOwner(['address' => '2 Bravo St', 'city' => 'Miami', 'state' => 'FL', 'postal_code' => '33101']);
+    $austin = propertyWithOwner(['address' => '1 Alpha St', 'city' => 'Austin', 'state' => 'TX', 'zip_code' => '78701']);
+    $miami = propertyWithOwner(['address' => '2 Bravo St', 'city' => 'Miami', 'state' => 'FL', 'zip_code' => '33101']);
     $miami->forceFill(['created_at' => '2026-01-10 15:00:00'])->save();
     $gone = propertyWithOwner(['address' => '3 Gone St']);
     $gone->delete();
@@ -456,4 +456,37 @@ it('audits an export when it starts, so a download dropped before the end still 
     Activity::query()->delete();
     $this->getJson('/properties/export/csv?created_from=bad')->assertUnprocessable();
     expect(Activity::query()->where('description', 'property.export_started')->exists())->toBeFalse();
+});
+
+it('reads a date range as days in the zone sent with it, in the list and the export', function (): void {
+    $this->actingAs(propertyActor());
+    // 02:00 UTC on the 11th is still the evening of the 10th in Chicago.
+    propertyWithOwner(['address' => '5 Evening Way'])->forceFill(['created_at' => '2026-01-11 02:00:00'])->save();
+    $day = '?filter[created_from]=2026-01-10&filter[created_to]=2026-01-10';
+
+    expect(propertyAddresses($day.'&filter[timezone]=America/Chicago'))->toBe(['5 Evening Way'])
+        ->and(propertyAddresses($day))->toBe([])
+        ->and(propertyAddresses($day.'&filter[timezone]=Asia/Calcutta'))->toBe([]);
+
+    expect($this->get('/properties/export/csv'.$day.'&filter[timezone]=America/Chicago')->assertOk()->streamedContent())
+        ->toContain('5 Evening Way');
+    expect($this->get('/properties/export/csv'.$day)->assertOk()->streamedContent())
+        ->not->toContain('5 Evening Way');
+
+    $this->getJson('/properties'.$day.'&filter[timezone]=Mars/Olympus')
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('timezone');
+});
+
+it('sends each edit screen the record only, never the related people or addresses', function (): void {
+    $this->actingAs(propertyActor([...propertyPermissions(), PermissionName::UpdateCustomer]));
+    $property = propertyWithOwner(['address' => '8 Private Rd']);
+    $owner = $property->customers()->sole();
+
+    $this->get("/properties/{$property->uuid}/edit")->assertOk()->assertInertia(
+        fn (Assert $page) => $page->where('property.address', '8 Private Rd')->missing('property.data')->missing('property.customers'),
+    );
+    $this->get("/customers/{$owner->uuid}/edit")->assertOk()->assertInertia(
+        fn (Assert $page) => $page->where('customer.email', $owner->email)->missing('customer.data')->missing('customer.properties'),
+    );
 });

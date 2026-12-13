@@ -5,8 +5,8 @@
  * suggestion fills city / state / ZIP / country and the coordinates, then locks
  * those derived fields so a stray keystroke cannot silently de-sync them from
  * the verified place. Each locked field has a pencil button for a deliberate
- * manual override; `address_2` is always manual and is never touched by
- * autocomplete.
+ * manual override. `address_2` is typed by hand; choosing a suggestion empties
+ * it, because the previous suite does not belong to the new place.
  */
 import { useId, useState } from 'react';
 import type { InertiaForm } from '@inertiajs/react';
@@ -143,6 +143,7 @@ export default function AddressSection({ apiKey, form, errors, onBlur }: Address
         form.setData((previous) => ({
             ...previous,
             address: selection.address,
+            address_2: '',
             zip_code: selection.zip_code,
             city: selection.city,
             state: selection.state,
@@ -200,8 +201,8 @@ export default function AddressSection({ apiKey, form, errors, onBlur }: Address
                         className="mt-0.5 size-4 shrink-0 text-aq-success"
                         aria-hidden="true"
                     />
-                    Address details filled from Google. Apartment or suite stays manual in address
-                    line 2.
+                    Address details filled from Google. Add the apartment or suite in address line
+                    2, if there is one.
                 </p>
             )}
 
@@ -212,7 +213,7 @@ export default function AddressSection({ apiKey, form, errors, onBlur }: Address
                 onChange={(value) => form.setData('address_2', value)}
                 onBlur={() => onBlur('address_2')}
                 error={errors.address_2}
-                hint="Apartment, suite, unit or building. This field is never overwritten by autocomplete."
+                hint="Apartment, suite, unit or building. Cleared when you choose a suggested address."
                 autocomplete="address-line2"
                 placeholder="Apt 4B"
             />

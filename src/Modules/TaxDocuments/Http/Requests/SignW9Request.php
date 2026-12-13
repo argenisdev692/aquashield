@@ -13,7 +13,8 @@ use Shared\Domain\Enums\Permission;
 
 /**
  * AquaShield signing its own form on screen. `certification` is the signer
- * accepting Part II, and `certification_sha256` says which wording they read.
+ * accepting Part II, `certification_sha256` says which wording they read and
+ * `draft_sha256` which content.
  * The signer is the account, never a typed name.
  */
 final class SignW9Request extends FormRequest
@@ -43,6 +44,7 @@ final class SignW9Request extends FormRequest
             'signed_by_name' => ['prohibited'],
             'certification' => ['required', 'accepted'],
             'certification_sha256' => ['required', 'string', Rule::in([W9CertificationWording::sha256()])],
+            'draft_sha256' => ['required', 'string', 'size:64'],
         ];
     }
 

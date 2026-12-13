@@ -8,7 +8,7 @@
  * its customer to the second row's picker, which would then show a raw id.
  */
 import { Plus, Trash2 } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { FilterSelectField, SelectField, type SelectOption } from '@/Components/Forms';
 import { Button } from '@/Components/ui/button';
 import { searchCustomers } from '../hooks/searchCustomers';
@@ -46,6 +46,29 @@ export default function PropertyPeopleFields({
         people.map((person) => person.customer_uuid).filter((uuid) => uuid !== ''),
     );
     const full = people.length >= MAX_PEOPLE_ON_CREATE;
+    const limitId = `${groupId}-limit`;
+    const listRef = useRef<HTMLUListElement>(null);
+    // A removed row takes the focused button with it: land on a neighbouring row.
+    const focusRow = useRef<number | null>(null);
+
+    useEffect(() => {
+        if (focusRow.current === null) {
+            return;
+        }
+
+        const rowGroups = listRef.current?.querySelectorAll<HTMLElement>('li > [role="group"]');
+        rowGroups?.[focusRow.current]?.focus();
+        focusRow.current = null;
+    }, [people.length]);
+
+    // A row prints its own problem, so the roll-up of it is not repeated under the list.
+    const listError = errorFor('customers');
+    const onARow = people.some((_, index) =>
+        [
+            errorFor(`customers.${index}.customer_uuid`),
+            errorFor(`customers.${index}.role`),
+        ].includes(listError),
+    );
     const roleOptions = roles.map((role) => ({ value: role.value, label: role.label }));
 
     const update = (index: number, patch: Partial<PropertyPerson>): void => {
@@ -67,6 +90,7 @@ export default function PropertyPeopleFields({
             return;
         }
 
+        focusRow.current = Math.max(0, index - 1);
         onChange(people.filter((_, at) => at !== index));
         setRows((current) => ({ ...current, keys: current.keys.filter((_, at) => at !== index) }));
     };
@@ -83,7 +107,7 @@ export default function PropertyPeopleFields({
 
     return (
         <div className="flex flex-col gap-4">
-            <ul className="flex flex-col gap-3">
+            <ul ref={listRef} className="flex flex-col gap-3">
                 {people.map((person, index) => {
                     const key = rows.keys[index] ?? index;
                     const titleId = `${groupId}-person-${key}`;
@@ -93,7 +117,8 @@ export default function PropertyPeopleFields({
                             <div
                                 role="group"
                                 aria-labelledby={titleId}
-                                className="flex flex-col gap-3 rounded-xl border border-aq-shell-line p-3 sm:p-4"
+                                tabIndex={-1}
+                                className="flex flex-col gap-3 rounded-xl border border-aq-shell-line p-3 transition-shadow duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none sm:p-4"
                             >
                                 <div className="flex items-center justify-between gap-2">
                                     <span
@@ -165,15 +190,19 @@ export default function PropertyPeopleFields({
             </ul>
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-xs text-surface-600 dark:text-surface-300">
-                    At least one owner is required. Co-owners and additional signers can be added
-                    now or later from the property.
+                <p id={limitId} className="text-xs text-surface-600 dark:text-surface-300">
+                    {full
+                        ? `A new property starts with at most ${MAX_PEOPLE_ON_CREATE} people. Add more from the property once it is created.`
+                        : 'At least one owner is required. Co-owners and additional signers can be added now or later from the property.'}
                 </p>
                 <Button
                     type="button"
                     variant="outline"
                     size="lg"
                     disabled={disabled || full}
+                    // The button just pressed keeps the focus when it reaches the limit.
+                    focusableWhenDisabled
+                    aria-describedby={limitId}
                     onClick={add}
                 >
                     <Plus className="size-4" aria-hidden="true" />
@@ -181,9 +210,13 @@ export default function PropertyPeopleFields({
                 </Button>
             </div>
 
-            {errorFor('customers') === undefined ? null : (
-                <p role="alert" className="text-sm text-aq-danger-strong">
-                    {errorFor('customers')}
+            {listError === undefined || onARow ? null : (
+                <p
+                    data-error-for="customers"
+                    role="alert"
+                    className="text-sm text-aq-danger-strong"
+                >
+                    {listError}
                 </p>
             )}
         </div>

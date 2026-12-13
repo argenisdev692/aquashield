@@ -3,7 +3,12 @@
  * masked one the server sends; the whole number is never on a screen.
  */
 import NotSet from '@/Components/NotSet';
-import { TAX_CLASSIFICATION_LABEL, TIN_TYPE_LABEL, type W9Form } from '../definitions';
+import {
+    TAX_CLASSIFICATION_LABEL,
+    TIN_TYPE_LABEL,
+    W9_FIELD_LABEL,
+    type W9Form,
+} from '../definitions';
 
 function Detail({
     label,
@@ -61,26 +66,32 @@ function addressOf(form: W9Form): string | null {
 export default function W9Summary({ form }: { form: W9Form }) {
     return (
         <dl className="grid gap-5 sm:grid-cols-2">
-            <Detail label="Name">{filled(form.name) ?? <NotSet />}</Detail>
-            <Detail label="Business name">{filled(form.business_name) ?? <NotSet />}</Detail>
-            <Detail label="Tax classification">{classificationOf(form) ?? <NotSet />}</Detail>
-            <Detail label="Foreign partners, owners or beneficiaries">
+            <Detail label={W9_FIELD_LABEL.name}>{filled(form.name) ?? <NotSet />}</Detail>
+            <Detail label={W9_FIELD_LABEL.business_name}>
+                {filled(form.business_name) ?? <NotSet />}
+            </Detail>
+            <Detail label={W9_FIELD_LABEL.tax_classification}>
+                {classificationOf(form) ?? <NotSet />}
+            </Detail>
+            <Detail label={W9_FIELD_LABEL.has_foreign_partners}>
                 {form.has_foreign_partners ? 'Yes' : 'No'}
             </Detail>
-            <Detail label="Address" wide>
+            <Detail label={W9_FIELD_LABEL.address} wide>
                 {addressOf(form) ?? <NotSet />}
             </Detail>
-            <Detail label="Exempt payee code">
+            <Detail label={W9_FIELD_LABEL.exempt_payee_code}>
                 {filled(form.exempt_payee_code) ?? <NotSet />}
             </Detail>
-            <Detail label="FATCA exemption code">{filled(form.fatca_code) ?? <NotSet />}</Detail>
-            <Detail label="Requester’s name and address" wide>
+            <Detail label={W9_FIELD_LABEL.fatca_code}>
+                {filled(form.fatca_code) ?? <NotSet />}
+            </Detail>
+            <Detail label={W9_FIELD_LABEL.requester_name_address} wide>
                 {filled(form.requester_name_address) ?? <NotSet />}
             </Detail>
-            <Detail label="Account numbers" wide>
+            <Detail label={W9_FIELD_LABEL.account_numbers} wide>
                 {filled(form.account_numbers) ?? <NotSet />}
             </Detail>
-            <Detail label="Taxpayer identification number">
+            <Detail label={W9_FIELD_LABEL.tin}>
                 {form.masked_tin === null ? (
                     <NotSet />
                 ) : (
@@ -94,7 +105,9 @@ export default function W9Summary({ form }: { form: W9Form }) {
                     </span>
                 )}
             </Detail>
-            <Detail label="Backup withholding">{form.backup_withholding ? 'Yes' : 'No'}</Detail>
+            <Detail label={W9_FIELD_LABEL.backup_withholding}>
+                {form.backup_withholding ? 'Yes' : 'No'}
+            </Detail>
         </dl>
     );
 }

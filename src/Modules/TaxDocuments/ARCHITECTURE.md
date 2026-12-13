@@ -5,9 +5,13 @@ mode: FLAT
 Federal tax forms of AquaShield, individuals and vendors. Separate from `DocumentTemplates`: a W-9 is a tax record
 with its own number, history and access rules, not a contract template.
 
-Triggers (2 are needed for PROGRESSIVE): invariants, yes (closed forms are immutable, one draft and one signed form
-per payee). Models with rules, 2 of 3. Substituted persistence or service, no (tests fake the disk, not a port).
-Extraction, no.
+Triggers (2 are needed for PROGRESSIVE): three are met. Invariants, yes (closed forms are immutable, one draft and
+one signed form per payee). Models with rules, yes (`TaxPayee`, `W9Form`, `W9Certification`). Substituted service,
+yes (`W9ConcurrencyTest` swaps `HtmlPdfPort` and `TransactionPort`). Extraction, no.
+
+**Declared deviation, 2026-12-12.** The module stays FLAT: the rules live on the models and in two actions, and the
+ports the tests swap are already in `Shared`, so layers would move files without adding a boundary. Review by
+2027-06-12, or earlier if the vendor signing link or the review step is built.
 
 ## Model
 
@@ -15,6 +19,10 @@ Extraction, no.
   `vendor` (stands alone). It cannot be deleted while it has forms. A vendor or an individual can be renamed; the
   company cannot, because its name is the company data's (`RenameTaxPayeeAction` refuses it, and the screen sends
   `canRename: false`).
+- `TaxDocuments` updates the company payee's name when `company_data` is renamed (its provider listens).
+- Relations to `users` are declared on both sides and keep a soft-deleted account: `TaxPayee::user` /
+  `User::taxPayee`, `W9Form::creator` / `User::createdW9Forms`, `W9Form::verifier` / `User::verifiedW9Forms`,
+  `W9Certification::signer` / `User::w9Certifications`.
 - `W9Form`: one row per version of Form W-9 Rev. March 2024. `draft → signed → superseded`, or `draft → rejected`.
   Only a draft can be edited or deleted. A correction is a new version.
 
@@ -28,7 +36,9 @@ Extraction, no.
 - **Signing on screen is the company certifying under penalties of perjury.** It needs `SIGN_TAX_DOCUMENT`, which the
   seeder gives only to `SUPER_ADMIN`, and the company payee. No role may do it for a vendor or an individual:
   the policy and `SignW9Action` both refuse. The signer's name is the account's, never typed.
-- The signer reads `GET /api/w9-forms/{uuid}/certification` and sends its `sha256` back. `w9_certifications` keeps
+- The signer reads `GET /api/w9-forms/{uuid}/certification` and sends back its `sha256` (the wording) and
+  `draft_sha256` (`W9Form::contentSha256()`, the content). A draft edited in between is refused. A client reads the
+  certification before the draft it shows. `w9_certifications` keeps
   who, when, IP address, user agent, the exact wording and the hashes of the blank and signed forms. Rows are never
   updated or deleted. The address and browser stay out of the activity log.
 - A scan is a paper signature by its payee. Filing it records who filed it and certifies nothing for that user. It
@@ -37,6 +47,7 @@ Extraction, no.
   individual's scan needs only the rights to update and to take that file.
 - The guards are model events and partial unique indexes. A query-builder `update()` skips the events, so writes go
   through the models.
+- A text field that looks like an image data URI is refused (`W9DraftRequest`): the renderer would draw it.
 - The events only see the instance in memory. Every write to a draft therefore reads it again with
   `W9Form::lockDraft()` inside a transaction.
 - The model's log names no personal data, so `w9_draft_updated` and `tax_payee_renamed` record which fields changed,

@@ -884,6 +884,8 @@ export default function CrudFilters({
                             variant="outline"
                             size="toolbar"
                             disabled={disabled}
+                            // Focus returns here after Apply, while the table loads.
+                            focusableWhenDisabled
                             aria-label={
                                 activeCount > 0 ? `Filters, ${activeCount} active` : 'Filters'
                             }

@@ -49,6 +49,8 @@ use Modules\Post\Infrastructure\Persistence\Eloquent\Models\PostEloquentModel;
 use Modules\PublicCompanies\Models\PublicCompany;
 use Modules\ServiceCategories\Models\ServiceCategory;
 use Modules\TaxDocuments\Models\TaxPayee;
+use Modules\TaxDocuments\Models\W9Certification;
+use Modules\TaxDocuments\Models\W9Form;
 use Modules\Users\Enums\UserStatus;
 use Modules\Zones\Models\Zone;
 use Shared\Domain\Enums\Role as RoleName;
@@ -223,6 +225,12 @@ use Spatie\Permission\Traits\HasRoles;
  * @property-read int|null $created_customers_count
  * @property-read Collection<int, Property> $createdProperties
  * @property-read int|null $created_properties_count
+ * @property-read Collection<int, W9Form> $createdW9Forms
+ * @property-read int|null $created_w9_forms_count
+ * @property-read Collection<int, W9Form> $verifiedW9Forms
+ * @property-read int|null $verified_w9_forms_count
+ * @property-read Collection<int, W9Certification> $w9Certifications
+ * @property-read int|null $w9_certifications_count
  *
  * @mixin \Eloquent
  */
@@ -613,5 +621,35 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function taxPayee(): HasOne
     {
         return $this->hasOne(TaxPayee::class);
+    }
+
+    /**
+     * W-9 versions this user drafted.
+     *
+     * @return HasMany<W9Form, $this>
+     */
+    public function createdW9Forms(): HasMany
+    {
+        return $this->hasMany(W9Form::class, 'created_by');
+    }
+
+    /**
+     * W-9 forms this user reviewed.
+     *
+     * @return HasMany<W9Form, $this>
+     */
+    public function verifiedW9Forms(): HasMany
+    {
+        return $this->hasMany(W9Form::class, 'verified_by');
+    }
+
+    /**
+     * Certifications this user accepted under penalties of perjury.
+     *
+     * @return HasMany<W9Certification, $this>
+     */
+    public function w9Certifications(): HasMany
+    {
+        return $this->hasMany(W9Certification::class);
     }
 }

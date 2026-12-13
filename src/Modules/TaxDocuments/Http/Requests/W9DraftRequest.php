@@ -6,9 +6,11 @@ namespace Modules\TaxDocuments\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Modules\TaxDocuments\Enums\LlcClassification;
 use Modules\TaxDocuments\Enums\TaxClassification;
 use Modules\TaxDocuments\Enums\TinType;
 use Shared\Domain\Enums\Permission;
+use Shared\Domain\Ports\HtmlPdfPort;
 
 /**
  * The fields of a draft. All are optional until signing. The number and its type
@@ -50,13 +52,14 @@ final class W9DraftRequest extends FormRequest
     /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
-        $text = static fn (int $max): array => ['sometimes', 'nullable', 'string', "max:{$max}"];
+        // The renderer draws a picture for a value shaped like one. That is for the signature alone.
+        $text = static fn (int $max): array => ['sometimes', 'nullable', 'string', "max:{$max}", 'not_regex:'.HtmlPdfPort::IMAGE_VALUE];
 
         return [
             'name' => $text(255),
             'business_name' => $text(255),
             'tax_classification' => ['sometimes', 'nullable', Rule::enum(TaxClassification::class)],
-            'llc_classification' => ['sometimes', 'nullable', Rule::in(['C', 'S', 'P'])],
+            'llc_classification' => ['sometimes', 'nullable', Rule::enum(LlcClassification::class)],
             'other_classification' => $text(255),
             'has_foreign_partners' => ['sometimes', 'boolean'],
             'exempt_payee_code' => $text(10),
@@ -77,7 +80,10 @@ final class W9DraftRequest extends FormRequest
     /** @return array<string, string> */
     public function messages(): array
     {
-        return ['tin.regex' => 'The taxpayer number has nine digits.'];
+        return [
+            'tin.regex' => 'The taxpayer number has nine digits.',
+            '*.not_regex' => 'The :attribute must be text, not a picture.',
+        ];
     }
 
     protected function prepareForValidation(): void

@@ -191,6 +191,54 @@ describe('DataTableKit pagination', () => {
 
         expect(setPage).toHaveBeenCalledWith(1);
     });
+
+    it('locks paging while a write is in flight: leaving the page would cancel it', () => {
+        const props = createProps();
+        render(<DataTableKit {...props} total={45} page={2} busy />);
+
+        for (const name of ['Previous page', 'Next page']) {
+            const button = screen.getByRole('button', { name });
+            fireEvent.click(button);
+            expect(button.getAttribute('aria-disabled')).toBe('true');
+        }
+
+        expect(props.setPage).not.toHaveBeenCalled();
+    });
+});
+
+/*
+ * A browser drops focus to <body> when the focused control gets the native
+ * `disabled` attribute (jsdom does not), so a control that locks while the
+ * table loads must stay focusable and merely refuse to act.
+ */
+describe('DataTableKit keeps focus while it is locked', () => {
+    it.each(['loading', 'busy'] as const)('leaves every control focusable while %s', (flag) => {
+        const props = createProps();
+        render(
+            <DataTableKit
+                {...props}
+                total={45}
+                page={2}
+                exportHref={() => '/export'}
+                {...{ [flag]: true }}
+            />,
+        );
+
+        for (const name of ['Previous page', 'Next page', 'Name', /Export/]) {
+            const button = screen.getByRole('button', { name });
+            expect(button.hasAttribute('disabled')).toBe(false);
+            expect(button.getAttribute('aria-disabled')).toBe('true');
+            fireEvent.mouseDown(button);
+            fireEvent.click(button);
+        }
+
+        const size = screen.getByRole('combobox', { name: 'Rows per page' });
+        expect(size.hasAttribute('disabled')).toBe(false);
+        expect(size.getAttribute('aria-readonly')).toBe('true');
+        expect(screen.queryByRole('menu')).toBeNull();
+        expect(props.setPage).not.toHaveBeenCalled();
+        expect(props.setSort).not.toHaveBeenCalled();
+    });
 });
 
 describe('DataTableKit selection', () => {

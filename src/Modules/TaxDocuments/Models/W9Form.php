@@ -121,6 +121,24 @@ final class W9Form extends Model
         return $form;
     }
 
+    /**
+     * Identifies the content a signature would be put on. The signer is given it
+     * and sends it back, so a draft edited in between is never signed unseen. The
+     * number goes in as ciphertext, so the value says nothing about it.
+     *
+     * It reads the stored values: call it on a record read from the database.
+     */
+    public function contentSha256(): string
+    {
+        $content = [];
+
+        foreach ([...$this->getFillable(), 'form_revision'] as $column) {
+            $content[$column] = $this->getRawOriginal($column);
+        }
+
+        return hash('sha256', json_encode($content, JSON_THROW_ON_ERROR));
+    }
+
     /** The only form of the number meant for a screen. */
     public function maskedTin(): ?string
     {
@@ -139,16 +157,16 @@ final class W9Form extends Model
         return $this->belongsTo(TaxPayee::class, 'tax_payee_id');
     }
 
-    /** @return BelongsTo<User, $this> */
+    /** @return BelongsTo<User, $this> kept after the account is deleted */
     public function creator(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'created_by');
+        return $this->belongsTo(User::class, 'created_by')->withTrashed();
     }
 
-    /** @return BelongsTo<User, $this> */
+    /** @return BelongsTo<User, $this> kept after the account is deleted */
     public function verifier(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'verified_by');
+        return $this->belongsTo(User::class, 'verified_by')->withTrashed();
     }
 
     public function getActivitylogOptions(): LogOptions

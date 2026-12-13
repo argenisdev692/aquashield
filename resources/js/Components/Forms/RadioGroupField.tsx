@@ -136,7 +136,12 @@ export default function RadioGroupField({
             )}
 
             {error && (
-                <p id={errorId} role="alert" className="text-xs font-medium text-aq-danger-strong">
+                <p
+                    data-error-for={name}
+                    id={errorId}
+                    role="alert"
+                    className="text-xs font-medium text-aq-danger-strong"
+                >
                     {error}
                 </p>
             )}

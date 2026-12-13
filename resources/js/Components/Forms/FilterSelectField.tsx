@@ -7,8 +7,11 @@
  * keeps a label cache for values that leave the current result set, and skips
  * the client filter so the server remains the only filter. That cache is the
  * difference between an edit form showing "Acme Corp" and showing "42".
+ *
+ * A remote list that fails to load says so and offers a retry: showing the empty
+ * text instead would claim the record does not exist.
  */
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { ChevronsUpDown, Loader2, X } from 'lucide-react';
 import FieldShell from './FieldShell';
 import {
@@ -21,6 +24,8 @@ import {
 } from '@/Components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/Components/ui/popover';
 import { useDebouncedValue } from '@/lib/debounce';
+import { HttpRequestError } from '@/lib/http';
+import { httpErrorCopy } from '@/lib/inertia-errors';
 import { OPTION_PREVIEW_LIMIT, previewOptions } from '@/lib/options';
 import { cn } from '@/lib/utils';
 import type { SelectOption } from './types';
@@ -71,6 +76,8 @@ export type FilterSelectFieldProps = SingleProps | MultiProps;
 
 const keyOf = (value: FilterSelectValue): string => String(value);
 
+const LOAD_FAILED = 'The list could not be loaded. Check your connection and try again.';
+
 export default function FilterSelectField(props: FilterSelectFieldProps) {
     const {
         label,
@@ -106,6 +113,9 @@ export default function FilterSelectField(props: FilterSelectFieldProps) {
     const [remoteOptions, setRemoteOptions] = useState<SelectOption[]>([]);
     const [loading, setLoading] = useState(false);
     const [labelCache, setLabelCache] = useState<Record<string, string>>({});
+    const [failure, setFailure] = useState<string | null>(null);
+    const [attempt, setAttempt] = useState(0);
+    const commandRef = useRef<HTMLDivElement>(null);
 
     const resolvedOptions = hasFetcher ? remoteOptions : (options ?? []);
 
@@ -146,6 +156,7 @@ export default function FilterSelectField(props: FilterSelectFieldProps) {
 
         if (debounced.length < minQueryLength) {
             setRemoteOptions([]);
+            setFailure(null);
             setLoading(false);
 
             return;
@@ -155,6 +166,7 @@ export default function FilterSelectField(props: FilterSelectFieldProps) {
         let active = true;
 
         setLoading(true);
+        setFailure(null);
 
         runFetcher(debounced, controller.signal)
             .then((results) => {
@@ -175,6 +187,11 @@ export default function FilterSelectField(props: FilterSelectFieldProps) {
                 }
 
                 setRemoteOptions([]);
+                setFailure(
+                    reason instanceof HttpRequestError && reason.status > 0
+                        ? httpErrorCopy(reason.status)
+                        : LOAD_FAILED,
+                );
             })
             .finally(() => {
                 if (active) {
@@ -186,7 +203,7 @@ export default function FilterSelectField(props: FilterSelectFieldProps) {
             active = false;
             controller.abort();
         };
-    }, [open, debounced, hasFetcher, minQueryLength]);
+    }, [open, debounced, hasFetcher, minQueryLength, attempt]);
 
     const emit = (next: FilterSelectValue[]): void => {
         if (props.multiple) {
@@ -259,6 +276,7 @@ export default function FilterSelectField(props: FilterSelectFieldProps) {
                     >
                         <PopoverTrigger
                             id={id}
+                            data-field={name}
                             /*
                              * Base UI injects `aria-expanded` and `aria-controls`
                              * on its trigger at runtime (PopoverTrigger.js), so
@@ -318,10 +336,14 @@ export default function FilterSelectField(props: FilterSelectFieldProps) {
                         </PopoverTrigger>
 
                         <PopoverContent className="w-(--anchor-width) min-w-64 p-0" align="start">
-                            <Command shouldFilter={!hasFetcher}>
+                            <Command
+                                ref={commandRef}
+                                // Names the search box: cmdk overrides an `aria-label` on it.
+                                label={`Search ${label}`}
+                                shouldFilter={!hasFetcher}
+                            >
                                 <CommandInput
                                     placeholder={searchPlaceholder}
-                                    aria-label={`Search ${label}`}
                                     value={search}
                                     onValueChange={setSearch}
                                 />
@@ -335,7 +357,7 @@ export default function FilterSelectField(props: FilterSelectFieldProps) {
                                             />
                                             {loadingText}
                                         </div>
-                                    ) : waitingForQuery ? (
+                                    ) : failure !== null ? null : waitingForQuery ? (
                                         <p className="px-3 py-6 text-center text-sm text-surface-500 dark:text-surface-300">
                                             Type at least {minQueryLength} characters to search.
                                         </p>
@@ -377,6 +399,27 @@ export default function FilterSelectField(props: FilterSelectFieldProps) {
                                     )}
                                 </CommandList>
                             </Command>
+
+                            {/* Outside the command list: cmdk claims Enter inside it. */}
+                            {failure !== null && !loading && (
+                                <div
+                                    role="alert"
+                                    className="flex flex-col items-start gap-2 px-3 py-3 text-sm text-aq-danger-strong"
+                                >
+                                    <p>{failure}</p>
+                                    <button
+                                        type="button"
+                                        className="rounded-sm text-xs font-semibold underline underline-offset-2 transition-colors duration-150 hover:text-aq-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none"
+                                        onClick={() => {
+                                            // This button leaves with the message: keep focus inside.
+                                            commandRef.current?.querySelector('input')?.focus();
+                                            setAttempt((count) => count + 1);
+                                        }}
+                                    >
+                                        Try again
+                                    </button>
+                                </div>
+                            )}
 
                             {clearable && hasSelection && !disabled && (
                                 <div className="border-t border-surface-200 p-1 dark:border-surface-700">

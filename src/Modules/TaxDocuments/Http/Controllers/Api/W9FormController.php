@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Modules\TaxDocuments\Http\Controllers\Api;
 
 use App\Models\User;
-use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -87,6 +86,7 @@ final readonly class W9FormController
         return $this->json($sign->electronically(
             $form,
             $request->string('signature_image')->value(),
+            $request->string('draft_sha256')->value(),
             $this->actor($request),
             $request->ip(),
             $request->userAgent(),
@@ -109,7 +109,7 @@ final readonly class W9FormController
             $form,
             $scan,
             $request->string('signed_by_name')->value(),
-            CarbonImmutable::parse($request->string('signed_on')->value(), W9Form::timezone())->startOfDay()->utc(),
+            $request->signedOn(),
             $this->actor($request),
         ));
     }

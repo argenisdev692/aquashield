@@ -5,18 +5,25 @@
  * The field owns only the street line. When the user picks a suggestion it
  * hands the full `AddressSelection` to `onAddressSelect` so the parent can
  * fill city / state / ZIP / country / coordinates. `address_2` is never part
- * of the selection: apartment and suite numbers stay manual.
+ * of the selection: apartment and suite numbers are typed by hand, and the
+ * parent empties that field in the same write, so an old one is not carried over.
  *
  * Keyboard contract: ArrowUp/Down move the active option, Enter selects it,
  * Escape closes the listbox. The input exposes the combobox pattern
- * (`role`, `aria-expanded`, `aria-controls`, `aria-activedescendant`).
+ * (`role`, `aria-expanded`, `aria-controls`, `aria-activedescendant`). The
+ * listbox holds options only; how many there are is announced beside it.
+ *
+ * While a picked suggestion is being looked up the field reports it through
+ * `onLookupChange`, so a form can wait instead of saving half an address.
  */
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import FieldShell from './FieldShell';
 import { Input } from '@/Components/ui/input';
 import { cn } from '@/lib/utils';
 import { Loader2, MapPin, Search } from 'lucide-react';
+import { reportClientError } from '@/lib/client-log';
 import {
+    AddressOutsideUsError,
     createAutocompleteSessionToken,
     fetchAddressSuggestions,
     PlacesConfigurationError,
@@ -30,6 +37,8 @@ interface AddressAutocompleteFieldProps {
     value: string;
     onChange: (value: string) => void;
     onAddressSelect?: (selection: AddressSelection) => void;
+    /** True while a picked suggestion's details are on their way. */
+    onLookupChange?: (pending: boolean) => void;
     /** Browser key from the server page props. Public by design. */
     apiKey: string;
     onBlur?: () => void;
@@ -43,16 +52,18 @@ interface AddressAutocompleteFieldProps {
 const MIN_QUERY_LENGTH = 3;
 const DEBOUNCE_MS = 280;
 
+const UNAVAILABLE =
+    'Address search is unavailable right now. Type the address manually or try again.';
+
+/** Only this app's own errors carry copy for a person; an SDK message stays off screen. */
 const messageFrom = (error: unknown): string => {
-    if (error instanceof PlacesConfigurationError) {
+    if (error instanceof PlacesConfigurationError || error instanceof AddressOutsideUsError) {
         return error.message;
     }
 
-    if (error instanceof Error && error.message !== '') {
-        return error.message;
-    }
+    reportClientError('network', error, 'address lookup');
 
-    return 'Address search is unavailable right now. Type the address manually or try again.';
+    return UNAVAILABLE;
 };
 
 export default function AddressAutocompleteField({
@@ -61,6 +72,7 @@ export default function AddressAutocompleteField({
     value,
     onChange,
     onAddressSelect,
+    onLookupChange,
     apiKey,
     onBlur,
     error,
@@ -83,6 +95,27 @@ export default function AddressAutocompleteField({
     const [loading, setLoading] = useState(false);
     const [activeIndex, setActiveIndex] = useState(-1);
     const [suggestionError, setSuggestionError] = useState<string | null>(null);
+    /* The text the field held when a suggestion was picked, until its details land. */
+    const [lookupValue, setLookupValue] = useState<string | null>(null);
+
+    // A locked field drops the lookup (see the effect below), so nothing is pending.
+    if (disabled && lookupValue !== null) {
+        setLookupValue(null);
+    }
+
+    const lookingUp = !disabled && lookupValue !== null && lookupValue === value;
+    const reportLookup = useEffectEvent((pending: boolean) => onLookupChange?.(pending));
+
+    useEffect(() => {
+        reportLookup(lookingUp);
+    }, [lookingUp]);
+
+    useEffect(() => {
+        // The form may already have been sent: a late result must not change it.
+        if (disabled) {
+            selectionSequence.current += 1;
+        }
+    }, [disabled]);
 
     const listboxId = `${name.replace(/[^a-zA-Z0-9_-]/g, '-')}-${uid}-listbox`;
 
@@ -174,6 +207,7 @@ export default function AddressAutocompleteField({
         selectionSequence.current += 1;
         setActiveIndex(-1);
         setLoading(false);
+        setLookupValue(null);
         onChange(next);
     };
 
@@ -184,6 +218,7 @@ export default function AddressAutocompleteField({
         setActiveIndex(-1);
         setLoading(true);
         setSuggestionError(null);
+        setLookupValue(value);
 
         try {
             const selection = await toAddressSelection(suggestion);
@@ -206,6 +241,7 @@ export default function AddressAutocompleteField({
         } finally {
             if (selectionSequence.current === sequence) {
                 setLoading(false);
+                setLookupValue(null);
             }
         }
     };
@@ -267,6 +303,14 @@ export default function AddressAutocompleteField({
             suggestionError !== null ||
             suggestions.length > 0 ||
             value.trim().length >= MIN_QUERY_LENGTH);
+    const hasOptions = hasPanel && !loading && suggestionError === null && suggestions.length > 0;
+    const nothingFound =
+        hasPanel && !loading && suggestionError === null && suggestions.length === 0;
+    const announcement = nothingFound
+        ? 'No US addresses found.'
+        : hasOptions
+          ? `${suggestions.length} address ${suggestions.length === 1 ? 'suggestion' : 'suggestions'} available.`
+          : '';
 
     return (
         <FieldShell
@@ -312,8 +356,8 @@ export default function AddressAutocompleteField({
                         autoComplete="off"
                         role="combobox"
                         aria-autocomplete="list"
-                        aria-expanded={hasPanel}
-                        aria-controls={hasPanel ? listboxId : undefined}
+                        aria-expanded={hasOptions}
+                        aria-controls={hasOptions ? listboxId : undefined}
                         aria-activedescendant={
                             open && activeIndex >= 0
                                 ? `${listboxId}-option-${activeIndex}`
@@ -338,17 +382,9 @@ export default function AddressAutocompleteField({
                     )}
 
                     {hasPanel && (
-                        <div
-                            id={listboxId}
-                            role="listbox"
-                            aria-label={`${label} suggestions`}
-                            className="absolute inset-x-0 top-full z-50 mt-1.5 overflow-hidden rounded-xl border border-aq-shell-line bg-surface-0 shadow-lg dark:bg-surface-900"
-                        >
+                        <div className="absolute inset-x-0 top-full z-50 mt-1.5 overflow-hidden rounded-xl border border-aq-shell-line bg-surface-0 shadow-lg dark:bg-surface-900">
                             {loading && (
-                                <div
-                                    role="status"
-                                    className="flex items-center gap-2 px-3 py-2.5 text-sm text-surface-600 dark:text-surface-300"
-                                >
+                                <div className="flex items-center gap-2 px-3 py-2.5 text-sm text-surface-600 dark:text-surface-300">
                                     <Search className="size-3.5" aria-hidden="true" />
                                     Searching US addresses…
                                 </div>
@@ -363,58 +399,66 @@ export default function AddressAutocompleteField({
                                 </div>
                             )}
 
-                            {!loading &&
-                                !suggestionError &&
-                                suggestions.length === 0 &&
-                                value.trim().length >= MIN_QUERY_LENGTH && (
-                                    <div className="px-3 py-2.5 text-sm text-surface-600 dark:text-surface-300">
-                                        No US addresses found. Keep typing or enter the address
-                                        manually.
-                                    </div>
-                                )}
+                            {nothingFound && (
+                                <div className="px-3 py-2.5 text-sm text-surface-600 dark:text-surface-300">
+                                    No US addresses found. Keep typing or enter the address
+                                    manually.
+                                </div>
+                            )}
 
-                            {!loading &&
-                                !suggestionError &&
-                                suggestions.map((suggestion, index) => (
-                                    <button
-                                        key={suggestion.id}
-                                        id={`${listboxId}-option-${index}`}
-                                        type="button"
-                                        role="option"
-                                        aria-selected={index === activeIndex}
-                                        tabIndex={-1}
-                                        onMouseDown={(event) => event.preventDefault()}
-                                        onMouseEnter={() => setActiveIndex(index)}
-                                        onClick={() => void selectSuggestion(suggestion)}
-                                        className={cn(
-                                            'flex w-full items-start gap-2.5 px-3 py-2.5 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none',
-                                            index === activeIndex
-                                                ? 'bg-surface-100 dark:bg-surface-800'
-                                                : 'hover:bg-surface-100 dark:hover:bg-surface-800',
-                                        )}
-                                    >
-                                        <MapPin
-                                            className="mt-0.5 size-4 shrink-0 text-aq-accent"
-                                            aria-hidden="true"
-                                        />
-                                        <span className="min-w-0">
-                                            <span className="block truncate text-sm font-medium text-surface-800 dark:text-surface-100">
-                                                {suggestion.main_text}
-                                            </span>
-                                            {suggestion.secondary_text !== '' && (
-                                                <span className="mt-0.5 block truncate text-xs text-surface-600 dark:text-surface-300">
-                                                    {suggestion.secondary_text}
-                                                </span>
+                            {hasOptions && (
+                                <div
+                                    id={listboxId}
+                                    role="listbox"
+                                    aria-label={`${label} suggestions`}
+                                >
+                                    {suggestions.map((suggestion, index) => (
+                                        <button
+                                            key={suggestion.id}
+                                            id={`${listboxId}-option-${index}`}
+                                            type="button"
+                                            role="option"
+                                            aria-selected={index === activeIndex}
+                                            tabIndex={-1}
+                                            onMouseDown={(event) => event.preventDefault()}
+                                            onMouseEnter={() => setActiveIndex(index)}
+                                            onClick={() => void selectSuggestion(suggestion)}
+                                            className={cn(
+                                                'flex w-full items-start gap-2.5 px-3 py-2.5 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none',
+                                                index === activeIndex
+                                                    ? 'bg-surface-100 dark:bg-surface-800'
+                                                    : 'hover:bg-surface-100 dark:hover:bg-surface-800',
                                             )}
-                                        </span>
-                                    </button>
-                                ))}
+                                        >
+                                            <MapPin
+                                                className="mt-0.5 size-4 shrink-0 text-aq-accent"
+                                                aria-hidden="true"
+                                            />
+                                            <span className="min-w-0">
+                                                <span className="block truncate text-sm font-medium text-surface-800 dark:text-surface-100">
+                                                    {suggestion.main_text}
+                                                </span>
+                                                {suggestion.secondary_text !== '' && (
+                                                    <span className="mt-0.5 block truncate text-xs text-surface-600 dark:text-surface-300">
+                                                        {suggestion.secondary_text}
+                                                    </span>
+                                                )}
+                                            </span>
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
 
                             <div className="border-t border-aq-shell-line px-3 py-1.5 text-end text-xs font-medium tracking-wide text-surface-500 dark:text-surface-300">
                                 Powered by Google
                             </div>
                         </div>
                     )}
+
+                    {/* Always mounted: a live region added with its text is often not read. */}
+                    <p role="status" className="sr-only">
+                        {announcement}
+                    </p>
                 </div>
             )}
         </FieldShell>
