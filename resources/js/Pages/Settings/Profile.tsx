@@ -232,7 +232,7 @@ export default function Profile() {
         <AppLayout title="Settings">
             <Head title="Settings" />
 
-            <div className="mx-auto w-full max-w-5xl space-y-6">
+            <div className="w-full space-y-6">
                 <section className="relative overflow-hidden rounded-2xl border border-aq-shell-line bg-gradient-to-br from-surface-0 via-surface-0 to-aq-accent/5 p-5 shadow-sm sm:p-6 dark:from-surface-900 dark:via-surface-900 dark:to-aq-accent/10">
                     <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
                         <Avatar className="size-16 border border-aq-shell-line shadow-sm">

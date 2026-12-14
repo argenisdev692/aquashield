@@ -276,7 +276,7 @@ export default function TaxDocumentsSign({ payee, form, certification, signerNam
         >
             <Head title={title} />
 
-            <div className="mx-auto flex max-w-4xl flex-col gap-6">
+            <div className="flex w-full flex-col gap-6">
                 <Card>
                     <CardHeader>
                         <CardTitle>What you are signing</CardTitle>

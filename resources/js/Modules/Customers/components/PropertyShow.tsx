@@ -80,7 +80,7 @@ export default function PropertyShow({
     const line = cityLine(property);
 
     return (
-        <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+        <div className="flex w-full flex-col gap-6">
             <div className="flex flex-wrap items-center gap-2">
                 {authPermissions.includes('VIEW_ANY_PROPERTY') ? (
                     <Button

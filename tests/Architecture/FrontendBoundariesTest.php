@@ -466,3 +466,22 @@ it('every internal anchor link resolves to an id', function () use ($appTsx, $pr
 
     expect($dead)->toBe([], "Anchor with no matching id — either add the section or remove the link:\n  ".implode("\n  ", $dead));
 });
+
+/* -------------------------------------------------------------- form width */
+
+it('lets every form and detail screen fill the layout column', function () use ($projectPath) {
+    // AppLayout puts the page title at the left edge of the main column. A capped or centred screen
+    // under it is narrower than the list screens and no longer lines up with its own title.
+    $files = array_values(preg_grep(
+        '~(?:/(?:Create|Edit|Sign|Profile)|Form|Editor|Show)\.tsx$~',
+        tsxFilesIn("$projectPath/resources/js", $projectPath),
+    ));
+    // The article view caps the line length of its title and excerpt, not the screen.
+    $files = array_values(array_diff($files, ['resources/js/Pages/Posts/Show.tsx']));
+
+    expect($files)->not->toBe([], 'No screen files under resources/js — the width check is vacuous.');
+
+    $hits = tsxFilesMatching($files, $projectPath, '~(?<![\w:-])max-w-(?:[2-7]xl)\b~');
+
+    expect($hits)->toBe([], "Width cap on a screen — use `flex w-full flex-col` so it lines up with the title:\n  ".implode("\n  ", $hits));
+});

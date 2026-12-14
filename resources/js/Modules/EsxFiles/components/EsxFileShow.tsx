@@ -138,7 +138,7 @@ export default function EsxFileShow({
     };
 
     return (
-        <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
+        <div className="flex w-full flex-col gap-6">
             <div className="flex flex-wrap items-center gap-2">
                 <Button
                     render={<Link href={esxFileUrl()} />}

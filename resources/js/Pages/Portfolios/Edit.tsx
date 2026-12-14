@@ -25,7 +25,7 @@ export default function PortfoliosEdit({
                     statuses={statuses}
                     portfolio={portfolio.data}
                 />
-                <div className="mx-auto w-full max-w-5xl pb-6">
+                <div className="w-full pb-6">
                     <PortfolioGalleryManager
                         key={portfolio.data.uuid}
                         portfolioUuid={portfolio.data.uuid}

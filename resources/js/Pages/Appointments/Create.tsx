@@ -59,7 +59,7 @@ export default function AppointmentsCreate({ options, defaults }: CreateProps) {
         <AppLayout title="New appointment">
             <Head title="New appointment" />
 
-            <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+            <div className="flex w-full flex-col gap-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <h2 className="text-xl font-semibold tracking-tight text-surface-900 dark:text-surface-0">

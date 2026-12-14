@@ -138,7 +138,7 @@ export default function CustomerShow({
     const phone = customer.cell_phone || customer.home_phone || null;
 
     return (
-        <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+        <div className="flex w-full flex-col gap-6">
             <div className="flex flex-wrap items-center gap-2">
                 {canList ? (
                     <Button

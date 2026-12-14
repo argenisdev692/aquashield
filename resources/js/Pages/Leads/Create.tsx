@@ -45,7 +45,7 @@ export default function LeadsCreate({
         <AppLayout title="New lead">
             <Head title="New lead" />
 
-            <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
+            <div className="flex w-full flex-col gap-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <h2 className="text-xl font-semibold tracking-tight text-surface-900 dark:text-surface-0">

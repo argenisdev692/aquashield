@@ -91,7 +91,7 @@ export default function EsxFileForm({ file }: EsxFileFormProps) {
         <>
             <form
                 onSubmit={onSubmit}
-                className="mx-auto flex max-w-3xl flex-col gap-6"
+                className="flex w-full flex-col gap-6"
                 noValidate
                 inert={form.processing}
             >

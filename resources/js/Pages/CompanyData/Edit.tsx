@@ -187,7 +187,7 @@ export default function CompanyDataEdit({
         <AppLayout title="Company profile">
             <Head title="Company profile" />
 
-            <div className="mx-auto w-full max-w-6xl space-y-6">
+            <div className="w-full space-y-6">
                 <CompanyHeader
                     company={company}
                     assets={companyAssets.assets}

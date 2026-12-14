@@ -60,7 +60,7 @@ export default function RoleForm({ role, catalog, returnTo = null }: RoleFormPro
 
     return (
         <>
-            <form onSubmit={onSubmit} className="mx-auto flex max-w-6xl flex-col gap-6" noValidate>
+            <form onSubmit={onSubmit} className="flex w-full flex-col gap-6" noValidate>
                 <FormErrorSummary
                     errors={errors}
                     labels={{ name: 'Role name', permissions: 'Permissions' }}

@@ -114,8 +114,8 @@ export default function UsersShow({
         <AppLayout title="User profile">
             <Head title={`${user.name} · User`} />
 
-            {/* No `mx-auto`: same left-edge alignment as the "User profile" title. */}
-            <div className="flex max-w-4xl flex-col gap-6">
+            {/* Full width: the screen shares both edges with the AppLayout title. */}
+            <div className="flex w-full flex-col gap-6">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="flex flex-col gap-2">
                         <div className="flex flex-wrap items-center gap-2">

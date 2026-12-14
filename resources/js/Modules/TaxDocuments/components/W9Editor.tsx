@@ -133,7 +133,7 @@ export default function W9Editor({ payee, draft }: W9EditorProps) {
 
             <form
                 onSubmit={onSubmit}
-                className="mx-auto flex max-w-5xl flex-col gap-6"
+                className="flex w-full flex-col gap-6"
                 noValidate
                 inert={form.processing}
                 aria-label={editing ? `Edit version ${draft.version}` : 'New W-9 draft'}

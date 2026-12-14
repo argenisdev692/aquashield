@@ -74,7 +74,7 @@ export default function ProjectTypeForm({ categories, projectType }: ProjectType
         <>
             <form
                 onSubmit={onSubmit}
-                className="mx-auto flex max-w-5xl flex-col gap-6"
+                className="flex w-full flex-col gap-6"
                 noValidate
                 inert={form.processing}
             >
