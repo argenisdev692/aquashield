@@ -95,6 +95,11 @@ RUN npm run build
 
 EXPOSE 8080
 
+# A permission cache in Redis or the database outlives a deploy, so it is reset
+# on boot: a permission written from outside this container would
+# otherwise show in the sidebar and still be refused with a 403. `|| true`:
+# an empty cache must not stop the start.
+#
 # Single-service Railway deploy: migrations run before the caches so a fresh
 # database never serves 500s on missing tables; supervisord then keeps the HTTP
 # server, the default/emails/heavy queue workers and the scheduler alive in the
@@ -103,4 +108,4 @@ EXPOSE 8080
 # supervisord restarts it in a crash loop. The scheduler is what actually runs
 # backup:run, backup:clean, backups:purge-quarantine, backup:monitor and
 # activitylog:clean; without it those tasks never execute on Railway.
-CMD ["sh", "-c", "php artisan migrate --force && php artisan config:cache && php artisan route:cache && php artisan view:cache && exec supervisord -c docker/supervisord.conf"]
+CMD ["sh", "-c", "php artisan migrate --force && php artisan config:cache && (php artisan permission:cache-reset || true) && php artisan route:cache && php artisan view:cache && exec supervisord -c docker/supervisord.conf"]

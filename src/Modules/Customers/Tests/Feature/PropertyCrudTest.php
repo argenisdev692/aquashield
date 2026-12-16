@@ -6,7 +6,9 @@ use App\Models\Permission;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Modules\Customers\Enums\PropertyRole;
 use Modules\Customers\Models\Customer;
@@ -14,6 +16,7 @@ use Modules\Customers\Models\CustomerProperty;
 use Modules\Customers\Models\Property;
 use Shared\Domain\Enums\Permission as PermissionName;
 use Spatie\Activitylog\Models\Activity;
+use Spatie\Permission\PermissionRegistrar;
 
 uses(RefreshDatabase::class);
 
@@ -489,4 +492,29 @@ it('sends each edit screen the record only, never the related people or addresse
     $this->get("/customers/{$owner->uuid}/edit")->assertOk()->assertInertia(
         fn (Assert $page) => $page->where('customer.email', $owner->email)->missing('customer.data')->missing('customer.properties'),
     );
+});
+
+it('refuses a permission the cache has not seen, although the sidebar list already has it', function (): void {
+    $user = User::factory()->create();
+    app(PermissionRegistrar::class)->getPermissions();
+
+    // Written without model events, so nothing flushes the cache: the state a
+    // seed run against this database from another cache store leaves behind.
+    Permission::query()->insert([
+        'uuid' => (string) Str::uuid7(),
+        'name' => PermissionName::ViewAnyProperty->value,
+        'guard_name' => 'web',
+    ]);
+    DB::table(config('permission.table_names.model_has_permissions'))->insert([
+        'permission_id' => Permission::query()->where('name', PermissionName::ViewAnyProperty->value)->value('id'),
+        config('permission.column_names.model_morph_key') => $user->getKey(),
+        'model_type' => $user->getMorphClass(),
+    ]);
+
+    expect($user->getAllPermissions()->pluck('name'))->toContain(PermissionName::ViewAnyProperty->value);
+    $this->actingAs($user)->get('/properties')->assertForbidden();
+
+    Artisan::call('permission:cache-reset');
+
+    $this->actingAs($user->fresh())->get('/properties')->assertOk();
 });
