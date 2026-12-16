@@ -276,6 +276,14 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     use HasApiTokens, HasFactory, HasOneTimePasswords, HasRoles, HasUuids, MustVerifyEmailTrait, Notifiable, PasskeyAuthenticatable, SoftDeletes, TwoFactorAuthenticatable;
 
     /**
+     * "Remember me" is off for every transport: it would restore a session the
+     * idle timeout had ended. An empty name also voids cookies issued before.
+     *
+     * @var string
+     */
+    protected $rememberTokenName = '';
+
+    /**
      * Get the columns that should receive a unique identifier.
      *
      * @return array<int, string>

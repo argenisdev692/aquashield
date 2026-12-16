@@ -9,12 +9,12 @@ use App\Models\User;
 use App\Support\AccountAccess;
 use App\Support\AccountLockout;
 use GuzzleHttp\Client;
+use Illuminate\Auth\Events\Failed;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use Laravel\Fortify\TwoFactorAuthenticatable;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\AbstractProvider;
 use Laravel\Socialite\Two\User as SocialiteUser;
@@ -117,11 +117,11 @@ class GoogleController extends Controller
         // no auto-provisioning: an unknown Google identity is refused, and a
         // known address linked to a different Google subject is never re-linked.
         if ($user === null) {
-            return $this->signInFailed();
+            return $this->signInFailed(email: $email);
         }
 
         if ($user->google_id !== null && $user->google_id !== $googleId) {
-            return $this->signInFailed();
+            return $this->signInFailed($user, $email);
         }
 
         // Google is a separate credential, but the account lifecycle and the
@@ -130,11 +130,11 @@ class GoogleController extends Controller
         try {
             AccountAccess::assertCanSignIn($user);
         } catch (ValidationException) {
-            return $this->signInFailed();
+            return $this->signInFailed($user, $email);
         }
 
         if (AccountLockout::active($user)) {
-            return $this->signInFailed();
+            return $this->signInFailed($user, $email);
         }
 
         // The local account must already have proved ownership of its address.
@@ -142,7 +142,7 @@ class GoogleController extends Controller
         // the account owner may have registered with an address they do not
         // control. Verification happens through the app's own email flow.
         if (! $user->hasVerifiedEmail()) {
-            return $this->signInFailed();
+            return $this->signInFailed($user, $email);
         }
 
         if ($user->google_id === null) {
@@ -154,8 +154,9 @@ class GoogleController extends Controller
             $this->auditAccountLink($user);
         }
 
-        if ($user->two_factor_secret !== null
-            && in_array(TwoFactorAuthenticatable::class, class_uses_recursive($user), true)) {
+        // Confirmed, not merely started: an abandoned enrolment has no
+        // authenticator that could answer the challenge.
+        if ($user->hasEnabledTwoFactorAuthentication()) {
             $request->session()->put([
                 'login.id' => $user->getKey(),
                 'login.remember' => false,
@@ -203,8 +204,10 @@ class GoogleController extends Controller
      * One neutral message for every failure mode — the visitor retries or
      * falls back to the password form; nothing internal is echoed back.
      */
-    private function signInFailed(): RedirectResponse
+    private function signInFailed(?User $user = null, ?string $email = null): RedirectResponse
     {
+        event(new Failed('web', $user, ['email' => $email]));
+
         return redirect()
             ->route('login')
             ->with('status', 'Google sign-in could not be completed. Please try again or sign in with your email and password.');

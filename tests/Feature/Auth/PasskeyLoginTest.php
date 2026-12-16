@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Models\User;
-use App\Support\AccountLockout;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Laravel\Passkeys\Contracts\PasskeyUser;
@@ -49,11 +48,10 @@ it('implements the passkey user contract', function (): void {
     expect(User::factory()->create())->toBeInstanceOf(PasskeyUser::class);
 });
 
-it('refuses a passkey for a locked account', function (): void {
+it('lets a passkey through a password lock', function (): void {
     $user = User::factory()->create(['locked_until' => now()->addHour()]);
 
-    expect(fn () => Passkeys::allowsLogin(request(), passkeyFor($user)))
-        ->toThrow(ValidationException::class, AccountLockout::message($user));
+    expect(Passkeys::allowsLogin(request(), passkeyFor($user)))->toBeTrue();
 });
 
 it('refuses a passkey for an unverified account', function (): void {

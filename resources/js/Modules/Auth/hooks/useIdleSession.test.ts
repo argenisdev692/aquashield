@@ -32,6 +32,7 @@ beforeEach(() => {
     vi.useFakeTimers();
     performLogout.mockReset();
     fetchMock.mockClear();
+    window.localStorage.clear();
     vi.stubGlobal('fetch', fetchMock);
 });
 
@@ -160,5 +161,132 @@ describe('useIdleSession', () => {
 
         // 4s total, but only 2s since the interaction.
         expect(result.current.visible).toBe(false);
+    });
+
+    it('does not let the countdown sign out while a keep-alive is in flight', async () => {
+        let answer: (response: { status: number; ok: boolean }) => void = () => undefined;
+        fetchMock.mockImplementationOnce(
+            () =>
+                new Promise((resolve) => {
+                    answer = resolve;
+                }),
+        );
+        const { result } = mount();
+
+        act(() => {
+            vi.advanceTimersByTime(3_000);
+        });
+
+        let kept: Promise<void> = Promise.resolve();
+        act(() => {
+            kept = result.current.keepSession();
+        });
+
+        act(() => {
+            vi.advanceTimersByTime(10_000);
+        });
+
+        expect(performLogout).not.toHaveBeenCalled();
+
+        await act(async () => {
+            answer({ status: 204, ok: true });
+            await kept;
+        });
+
+        expect(result.current.visible).toBe(false);
+    });
+});
+
+describe('useIdleSession across tabs', () => {
+    const actInAnotherTab = (): void => {
+        window.localStorage.setItem('app:last-activity', String(Date.now()));
+    };
+
+    it('does not warn a tab while another tab is being used', () => {
+        const { result } = mount();
+
+        act(() => {
+            vi.advanceTimersByTime(2_000);
+            actInAnotherTab();
+            vi.advanceTimersByTime(2_000);
+        });
+
+        expect(result.current.visible).toBe(false);
+    });
+
+    it('withdraws an open warning when the user carries on in another tab', () => {
+        const { result } = mount();
+
+        act(() => {
+            vi.advanceTimersByTime(3_000);
+        });
+
+        expect(result.current.visible).toBe(true);
+
+        act(() => {
+            vi.advanceTimersByTime(500);
+            actInAnotherTab();
+            vi.advanceTimersByTime(1_500);
+        });
+
+        expect(result.current.visible).toBe(false);
+        expect(performLogout).not.toHaveBeenCalled();
+    });
+
+    it('publishes real interaction for the other tabs', () => {
+        mount();
+
+        act(() => {
+            vi.advanceTimersByTime(2_000);
+            window.dispatchEvent(new Event('pointerdown'));
+        });
+
+        expect(window.localStorage.getItem('app:last-activity')).toBe(String(Date.now()));
+    });
+});
+
+describe('useIdleSession heartbeat', () => {
+    const mountLong = () =>
+        renderHook(() => useIdleSession(300, 60, '/auth/keep-alive', '/logout'));
+
+    const idleFor = async (milliseconds: number): Promise<void> => {
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(milliseconds);
+        });
+    };
+
+    const type = (): void => {
+        act(() => {
+            window.dispatchEvent(new Event('keydown'));
+        });
+    };
+
+    it('stays silent when nothing has happened since the page loaded', async () => {
+        mountLong();
+
+        await idleFor(240_000);
+
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('reports each burst of activity once', async () => {
+        mountLong();
+
+        await idleFor(10_000);
+        type();
+        await idleFor(230_000);
+
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('retries a heartbeat the server did not accept', async () => {
+        fetchMock.mockResolvedValueOnce({ status: 500, ok: false });
+        mountLong();
+
+        await idleFor(10_000);
+        type();
+        await idleFor(200_000);
+
+        expect(fetchMock).toHaveBeenCalledTimes(2);
     });
 });

@@ -6,9 +6,11 @@ import { useFocusFirstInvalid, useZodForm } from '@/lib/forms';
 import TextField from '@/Components/Forms/TextField';
 import PasswordField from '@/Components/Forms/PasswordField';
 import AppButton from '@/Components/Forms/AppButton';
+import FormAlert from '@/Components/Forms/FormAlert';
 import AuthLayout from '@/Layouts/AuthLayout';
 import { PASSWORD_HINT, PASSWORD_MAX_LENGTH } from '@/lib/auth';
 import { resetPasswordSchema } from '@/Modules/Auth/schemas/password';
+import { useWriteFailure } from '@/lib/inertia-errors';
 
 interface ResetPasswordPageProps {
     /** Inertia's PageProps requires an index signature. */
@@ -29,7 +31,8 @@ export default function ResetPassword() {
         },
         schema: resetPasswordSchema,
     });
-    useFocusFirstInvalid(submitAttempts, errors);
+    const request = useWriteFailure();
+    useFocusFirstInvalid(submitAttempts, request.focusErrors(errors));
 
     return (
         <AuthLayout title="Reset password" subtitle="Choose a new password" width="sm">
@@ -41,12 +44,15 @@ export default function ResetPassword() {
                     submit(() =>
                         form.post('/reset-password', {
                             onFinish: () => form.reset('password', 'password_confirmation'),
+                            ...request.handlers,
                         }),
                     );
                 }}
                 className="flex flex-col gap-4"
                 noValidate
             >
+                <FormAlert message={request.failure} />
+
                 <TextField
                     label="Email"
                     name="email"

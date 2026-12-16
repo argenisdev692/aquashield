@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { reportClientError } from '@/lib/client-log';
 
 /**
@@ -66,6 +67,25 @@ export const writeFailureHandlers = (
         return false;
     },
 });
+
+/**
+ * The same handlers for a form that keeps its own alert. A 422 stays with the
+ * fields, so only the failures outside validation are reported here.
+ */
+export function useWriteFailure() {
+    const [failure, setFailure] = useState<string | null>(null);
+    const { onHttpException, onNetworkError } = writeFailureHandlers(setFailure);
+    const clear = (): void => setFailure(null);
+
+    return {
+        failure,
+        clear,
+        handlers: { onStart: clear, onHttpException, onNetworkError },
+        /** For `useFocusFirstInvalid`, so that focus reaches the alert too. */
+        focusErrors: (errors: Partial<Record<string, string>>): Partial<Record<string, string>> =>
+            failure === null ? errors : { ...errors, request: failure },
+    };
+}
 
 /**
  * `writeFailureHandlers` plus the race it does not cover. Inertia cancels an

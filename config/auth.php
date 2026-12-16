@@ -166,6 +166,11 @@ return [
             'grace_seconds' => (int) env('AUTH_IDLE_GRACE_SECONDS', 60),
             'server_buffer_seconds' => 15,
         ],
+        'api' => [
+            // Absolute life of a token session, counted from the password
+            // sign-in; refreshing never extends it.
+            'max_session_days' => (int) env('AUTH_API_MAX_SESSION_DAYS', 7),
+        ],
     ],
 
 ];

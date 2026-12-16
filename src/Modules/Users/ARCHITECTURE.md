@@ -182,21 +182,11 @@ PROGRESSIVE".
   `user.email.changed`, and sends `SecurityEvent::EmailChanged` to the **old**
   address before verification is sent to the new one.
 
-### TOTP as a first factor
+### TOTP is only a second factor
 
-`POST /login/authenticator` (`AuthenticatorLoginController`) is a compatibility
-fallback for operators who already enrolled TOTP, **not** a recommended primary
-credential: a TOTP code is a single, phishable factor. It is retained because
-removing it is a product decision, but it:
-
-- enforces the durable `AccountLockout` (parity with the password and passkey
-  transports; without it, the route was a way around a lock),
-- refuses unverified email,
-- is throttled by `authenticator-login`,
-- does not enrol 2FA from the login screen.
-
-Tracked for removal in a future auth cleanup; until then it must not be
-advertised as equivalent to a passkey.
+The passwordless authenticator-code route (`POST /login/authenticator`) was
+removed: one six-digit code was a single, guessable factor. Passkeys and the
+emailed code are the passwordless routes.
 
 ## Accepted debt
 
@@ -270,8 +260,8 @@ advertised as equivalent to a passkey.
 - `tests/Feature/Auth/PasskeyManagementTest.php` — allowlisted passkey props,
   owner-scoped list, server-side prompt dismissal, guest rejection, and the
   audited/queued alert on add/delete.
-- `tests/Feature/Auth/AuthenticatorLoginTest.php` — TOTP-first sign-in, including
-  the durable-lockout refusal.
+- `tests/Feature/Auth/AuthenticatorLoginTest.php` — the removed TOTP-only route
+  stays removed.
 - `tests/Feature/Auth/PasswordPolicyTest.php` — 8–15 boundary on invitation
   activation and reset, self-registration disabled.
 - `tests/Feature/Auth/AuthRateLimitTest.php` — password-confirmation, password

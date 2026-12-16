@@ -18,14 +18,17 @@ import { useFocusFirstInvalid, useZodForm } from '@/lib/forms';
 import AuthLayout from '@/Layouts/AuthLayout';
 import PasswordField from '@/Components/Forms/PasswordField';
 import AppButton from '@/Components/Forms/AppButton';
+import FormAlert from '@/Components/Forms/FormAlert';
 import { confirmPasswordSchema } from '@/Modules/Auth/schemas/password';
+import { useWriteFailure } from '@/lib/inertia-errors';
 
 export default function ConfirmPassword() {
     const { form, errors, submit, submitAttempts, touch, clearError } = useZodForm({
         initial: { password: '' },
         schema: confirmPasswordSchema,
     });
-    useFocusFirstInvalid(submitAttempts, errors);
+    const request = useWriteFailure();
+    useFocusFirstInvalid(submitAttempts, request.focusErrors(errors));
     const logout = useLogout();
 
     const onConfirm = (): void => {
@@ -34,6 +37,7 @@ export default function ConfirmPassword() {
                 preserveScroll: true,
                 // Never leave the credential in the DOM after an attempt.
                 onFinish: () => form.reset('password'),
+                ...request.handlers,
             }),
         );
     };
@@ -54,6 +58,8 @@ export default function ConfirmPassword() {
                 className="flex flex-col gap-4"
                 noValidate
             >
+                <FormAlert message={request.failure} />
+
                 <PasswordField
                     label="Password"
                     name="password"

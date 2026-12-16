@@ -105,7 +105,10 @@ export default function OtpField({
     };
 
     const handlePaste = (index: number, text: string): void => {
-        const pasted = text.replace(/\D/g, '').slice(0, length - index);
+        const code = text.replace(/\D/g, '');
+        // A whole code belongs to the whole field, whichever box received it.
+        const start = code.length >= length ? 0 : index;
+        const pasted = code.slice(0, length - start);
 
         if (pasted === '') {
             return;
@@ -114,11 +117,11 @@ export default function OtpField({
         const next = [...digits];
 
         for (let offset = 0; offset < pasted.length; offset += 1) {
-            next[index + offset] = pasted[offset] ?? '';
+            next[start + offset] = pasted[offset] ?? '';
         }
 
         commit(next);
-        focusAt(index + pasted.length);
+        focusAt(start + pasted.length);
     };
 
     return (

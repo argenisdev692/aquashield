@@ -63,10 +63,6 @@ const describe = (error: unknown): PasskeyError => {
         }
     }
 
-    if (error instanceof Error && error.message !== '') {
-        return new PasskeyError(error.message);
-    }
-
     return new PasskeyError('The passkey request could not be completed. Try again.');
 };
 

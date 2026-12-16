@@ -9,6 +9,7 @@ use App\Http\Requests\Auth\SendOneTimePasswordRequest;
 use App\Http\Requests\Auth\VerifyOneTimePasswordRequest;
 use App\Models\User;
 use App\Support\AccountLockout;
+use Illuminate\Auth\Events\Failed;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -34,6 +35,8 @@ use Throwable;
  */
 final class OneTimePasswordLoginController extends Controller
 {
+    private const string INVALID_CODE = 'That code is invalid or has expired.';
+
     public function create(Request $request): Response
     {
         // `?reset=1` is the "use a different email" escape from the code step.
@@ -103,27 +106,17 @@ final class OneTimePasswordLoginController extends Controller
 
         $user = User::query()->where('email', $email)->first();
 
-        if ($user === null) {
-            return $this->verificationFailed($request, 'That code is invalid or has expired.');
-        }
+        // Unknown, inactive, locked and wrong code all fail alike: the send step
+        // is enumeration-safe, so this one must not give the account away.
+        if (
+            $user === null
+            || ! $user->isActive()
+            || AccountLockout::active($user)
+            || ! $user->consumeOneTimePassword((string) $request->validated('code'))->isOk()
+        ) {
+            event(new Failed('web', $user, ['email' => $email]));
 
-        if (! $user->isActive()) {
-            return $this->verificationFailed(
-                $request,
-                'This account is not active. Activate it from your invitation email or contact an administrator.',
-            );
-        }
-
-        // The durable password lock is account-wide. Use the same neutral
-        // failure as an invalid code so this route is not a status oracle.
-        if (AccountLockout::active($user)) {
-            return $this->verificationFailed($request, 'That code is invalid or has expired.');
-        }
-
-        $result = $user->consumeOneTimePassword((string) $request->validated('code'));
-
-        if (! $result->isOk()) {
-            return $this->verificationFailed($request, $result->validationMessage());
+            return $this->verificationFailed($request);
         }
 
         // Consuming a code delivered to the address proves ownership. This is
@@ -164,14 +157,12 @@ final class OneTimePasswordLoginController extends Controller
         return redirect()->intended('/dashboard');
     }
 
-    private function verificationFailed(
-        VerifyOneTimePasswordRequest $request,
-        string $message,
-    ): RedirectResponse {
+    private function verificationFailed(VerifyOneTimePasswordRequest $request): RedirectResponse
+    {
         if ($request->expectsJson()) {
-            throw ValidationException::withMessages(['code' => $message]);
+            throw ValidationException::withMessages(['code' => self::INVALID_CODE]);
         }
 
-        return back()->withErrors(['code' => $message]);
+        return back()->withErrors(['code' => self::INVALID_CODE]);
     }
 }

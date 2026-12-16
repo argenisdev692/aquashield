@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Listeners;
 
 use App\Actions\Auth\ClearLoginFailuresAction;
+use App\Actions\Auth\RecordFailedLoginAction;
 use App\Enums\SecurityEvent;
 use App\Jobs\SendSecurityAlert;
 use App\Models\User;
+use App\Support\AccountLockout;
 use App\Support\AuthRequestContext;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
@@ -38,6 +40,7 @@ final readonly class AuthEventSubscriber
     public function __construct(
         private AuditPort $auditPort,
         private ClearLoginFailuresAction $clearLoginFailures,
+        private RecordFailedLoginAction $recordFailedLogin,
     ) {}
 
     public function subscribe(Dispatcher $events): void
@@ -124,6 +127,14 @@ final readonly class AuthEventSubscriber
     public function handleTwoFactorFailed(TwoFactorAuthenticationFailed $event): void
     {
         $this->log('auth.2fa.failed', $event->user);
+
+        // A wrong second factor spends the same budget as a wrong password.
+        $this->recordFailedLogin->execute($event->user);
+
+        // The pending challenge must not outlive the lock it just caused.
+        if (AccountLockout::active($event->user)) {
+            session()->forget(['login.id', 'login.remember']);
+        }
     }
 
     public function handleValidTwoFactorCode(ValidTwoFactorAuthenticationCodeProvided $event): void

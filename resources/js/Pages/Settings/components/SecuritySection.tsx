@@ -80,6 +80,8 @@ export default function SecuritySection({
     const [actionError, setActionError] = useState<string | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
     const [copied, setCopied] = useState(false);
+    const [keyVisible, setKeyVisible] = useState(false);
+    const setupKey = keyVisible ? twoFactor.secretKey : null;
 
     const confirmForm = useZodForm({
         initial: { code: '' },
@@ -114,6 +116,20 @@ export default function SecuritySection({
         if (action !== null) {
             void run(action);
         }
+    };
+
+    // One button that stays put, so that revealing the key never drops focus.
+    const toggleSetupKey = (): void => {
+        if (setupKey !== null) {
+            setKeyVisible(false);
+
+            return;
+        }
+
+        void run(async () => {
+            await twoFactor.loadSecretKey();
+            setKeyVisible(true);
+        });
     };
 
     const onConfirmCode = (): void => {
@@ -318,6 +334,28 @@ export default function SecuritySection({
                                 <p className="text-center text-xs text-surface-600 dark:text-surface-300">
                                     Scan with your authenticator app.
                                 </p>
+
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={toggleSetupKey}
+                                >
+                                    {setupKey === null
+                                        ? 'Can’t scan? Show setup key'
+                                        : 'Hide setup key'}
+                                </Button>
+
+                                <div role="status" className="w-full text-center">
+                                    {setupKey !== null && (
+                                        <>
+                                            <span className="sr-only">Setup key: </span>
+                                            <code className="font-mono text-xs break-all text-surface-800 select-all dark:text-surface-100">
+                                                {setupKey}
+                                            </code>
+                                        </>
+                                    )}
+                                </div>
                             </div>
 
                             <form
@@ -529,6 +567,7 @@ export default function SecuritySection({
                             disabled={twoFactor.actionPending}
                             onClick={() => {
                                 setDisableOpen(false);
+                                setKeyVisible(false);
                                 void run(async () => {
                                     await twoFactor.disable();
                                     setNotice('Two-factor authentication disabled.');

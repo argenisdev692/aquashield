@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Actions\Auth\ClearLoginFailuresAction;
+use App\Actions\Auth\ConsumeRecoveryCodeAction;
+use App\Actions\Auth\IssueApiTokenAction;
 use App\Actions\Auth\RecordFailedLoginAction;
+use App\Actions\Auth\RotateApiTokenAction;
 use App\Data\Auth\AuthTokenData;
 use App\Data\Auth\UserData;
 use App\Http\Controllers\Controller;
@@ -16,14 +19,12 @@ use App\Support\AccountLockout;
 use App\Support\AuthRequestContext;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
 use Laravel\Fortify\Fortify;
-use Shared\Domain\Enums\Role as RoleName;
+use Laravel\Sanctum\NewAccessToken;
 use Shared\Domain\Ports\AuditPort;
 use Shared\Domain\Ports\StoragePort;
 use Throwable;
@@ -44,6 +45,9 @@ final class AuthController extends Controller
         private readonly StoragePort $storage,
         private readonly RecordFailedLoginAction $recordFailedLogin,
         private readonly ClearLoginFailuresAction $clearLoginFailures,
+        private readonly IssueApiTokenAction $issueToken,
+        private readonly RotateApiTokenAction $rotateToken,
+        private readonly ConsumeRecoveryCodeAction $consumeRecoveryCode,
     ) {}
 
     public function login(LoginRequest $request): AuthTokenData
@@ -51,22 +55,16 @@ final class AuthController extends Controller
         $email = Str::lower($request->string('email')->toString());
         $user = User::query()->where('email', $email)->first();
 
+        $matches = $this->passwordMatches($user, $request->string('password')->toString());
+
         /*
-         * Same durable lock as the web transport. The API and the web share
-         * one user row, so an attacker cannot reset the budget by switching
-         * from the form to the token endpoint (or back).
+         * Same durable lock as the web transport, over the same user row, and
+         * the same answer as a wrong password so it does not confirm the account.
          */
-        if ($user instanceof User && AccountLockout::active($user)) {
-            $this->auditFailure($email);
+        $locked = $user instanceof User && AccountLockout::active($user);
 
-            throw ValidationException::withMessages([
-                'email' => AccountLockout::message($user),
-            ]);
-        }
-
-        if (! $user instanceof User
-            || ! Hash::check($request->string('password')->toString(), (string) $user->password)) {
-            if ($user instanceof User) {
+        if (! $user instanceof User || ! $matches || $locked) {
+            if ($user instanceof User && ! $locked) {
                 $this->recordFailedLogin->execute($user);
             }
 
@@ -94,27 +92,14 @@ final class AuthController extends Controller
         $this->clearLoginFailures->execute($user);
 
         $device = trim($request->string('device_name')->toString()) ?: 'api';
-        $expiresAt = $this->expiryFor($user);
-
-        $newToken = DB::transaction(function () use ($user, $device, $expiresAt) {
-            // One active token per device name: a second login from the same
-            // device rotates the credential instead of accumulating tokens.
-            $user->tokens()->where('name', $device)->delete();
-
-            return $user->createToken($device, ['*'], $expiresAt);
-        });
+        $newToken = $this->issueToken->execute($user, $device);
 
         $this->audit('auth.api.login', $user, [
             'device_name' => $device,
-            'expires_at' => $expiresAt->toIso8601String(),
+            'expires_at' => $newToken->accessToken->expires_at?->toIso8601String(),
         ]);
 
-        return new AuthTokenData(
-            token: $newToken->plainTextToken,
-            tokenType: 'Bearer',
-            expiresAt: $expiresAt->toIso8601String(),
-            user: UserData::fromModel($user, $this->storage),
-        );
+        return $this->tokenData($user, $newToken);
     }
 
     public function refresh(Request $request): AuthTokenData
@@ -124,28 +109,13 @@ final class AuthController extends Controller
         }
 
         $user = $this->authenticatedUser($request);
-        $current = $user->currentAccessToken();
-        $expiresAt = $this->expiryFor($user);
-
-        $newToken = DB::transaction(function () use ($user, $current, $expiresAt) {
-            $name = (string) $current->name;
-            $abilities = $current->abilities === null ? ['*'] : (array) $current->abilities;
-
-            $current->delete();
-
-            return $user->createToken($name, $abilities, $expiresAt);
-        });
+        $newToken = $this->rotateToken->execute($user, $user->currentAccessToken());
 
         $this->audit('auth.api.refresh', $user, [
-            'expires_at' => $expiresAt->toIso8601String(),
+            'expires_at' => $newToken->accessToken->expires_at?->toIso8601String(),
         ]);
 
-        return new AuthTokenData(
-            token: $newToken->plainTextToken,
-            tokenType: 'Bearer',
-            expiresAt: $expiresAt->toIso8601String(),
-            user: UserData::fromModel($user, $this->storage),
-        );
+        return $this->tokenData($user, $newToken);
     }
 
     public function me(Request $request): UserData
@@ -168,6 +138,21 @@ final class AuthController extends Controller
         return response()->noContent();
     }
 
+    /**
+     * An unknown address costs one hash too, so response time does not say
+     * whether the account exists.
+     */
+    private function passwordMatches(?User $user, string $password): bool
+    {
+        if (! $user instanceof User) {
+            Hash::make($password);
+
+            return false;
+        }
+
+        return Hash::check($password, (string) $user->password);
+    }
+
     private function assertTwoFactor(User $user, LoginRequest $request): void
     {
         if (! $user->hasEnabledTwoFactorAuthentication()) {
@@ -177,11 +162,11 @@ final class AuthController extends Controller
         $recoveryCode = trim($request->string('recovery_code')->toString());
 
         if ($recoveryCode !== '') {
-            if (in_array($recoveryCode, $user->recoveryCodes(), true)) {
-                $user->replaceRecoveryCode($recoveryCode);
-
+            if ($this->consumeRecoveryCode->execute($user, $recoveryCode)) {
                 return;
             }
+
+            $this->rejectSecondFactor($user);
 
             throw ValidationException::withMessages([
                 'recovery_code' => __('The provided two factor recovery code was invalid.'),
@@ -199,19 +184,29 @@ final class AuthController extends Controller
         $secret = Fortify::currentEncrypter()->decrypt((string) $user->two_factor_secret);
 
         if (! $this->twoFactor->verify($secret, $code)) {
+            $this->rejectSecondFactor($user);
+
             throw ValidationException::withMessages([
                 'two_factor_code' => __('The provided two factor authentication code was invalid.'),
             ]);
         }
     }
 
-    private function expiryFor(User $user): Carbon
+    /** A wrong second factor spends the same budget as a wrong password. */
+    private function rejectSecondFactor(User $user): void
     {
-        // The enterprise policy: 1 hour for admin surfaces, 24 hours otherwise.
-        return now()->addHours($user->hasAnyRole([
-            RoleName::SuperAdmin->value,
-            RoleName::Admin->value,
-        ]) ? 1 : 24);
+        $this->recordFailedLogin->execute($user);
+        $this->auditFailure((string) $user->email);
+    }
+
+    private function tokenData(User $user, NewAccessToken $token): AuthTokenData
+    {
+        return new AuthTokenData(
+            token: $token->plainTextToken,
+            tokenType: 'Bearer',
+            expiresAt: (string) $token->accessToken->expires_at?->toIso8601String(),
+            user: UserData::fromModel($user, $this->storage),
+        );
     }
 
     private function auditFailure(string $email): void

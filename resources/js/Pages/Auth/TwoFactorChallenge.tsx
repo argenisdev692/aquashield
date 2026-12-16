@@ -16,7 +16,9 @@ import AuthLayout from '@/Layouts/AuthLayout';
 import OtpField from '@/Components/Forms/OtpField';
 import TextField from '@/Components/Forms/TextField';
 import AppButton from '@/Components/Forms/AppButton';
+import FormAlert from '@/Components/Forms/FormAlert';
 import { recoveryCodeSchema, twoFactorCodeSchema } from '@/Modules/Auth/schemas/twoFactor';
+import { useWriteFailure } from '@/lib/inertia-errors';
 
 type ChallengeMode = 'code' | 'recovery';
 
@@ -41,13 +43,15 @@ export default function TwoFactorChallenge() {
         initial: { recovery_code: '' },
         schema: recoveryCodeSchema,
     });
-    useFocusFirstInvalid(codeForm.submitAttempts, codeForm.errors);
-    useFocusFirstInvalid(recoveryForm.submitAttempts, recoveryForm.errors);
+    const request = useWriteFailure();
+    useFocusFirstInvalid(codeForm.submitAttempts, request.focusErrors(codeForm.errors));
+    useFocusFirstInvalid(recoveryForm.submitAttempts, request.focusErrors(recoveryForm.errors));
 
     const onCodeSubmit = (): void => {
         codeForm.submit(() =>
             codeForm.form.post('/two-factor-challenge', {
                 preserveScroll: true,
+                ...request.handlers,
             }),
         );
     };
@@ -56,14 +60,17 @@ export default function TwoFactorChallenge() {
         recoveryForm.submit(() =>
             recoveryForm.form.post('/two-factor-challenge', {
                 preserveScroll: true,
+                ...request.handlers,
             }),
         );
     };
 
     const switchMode = (next: ChallengeMode): void => {
         // The panel that replaces this one mounts its field with `autoFocus`.
-        codeForm.form.clearErrors();
-        recoveryForm.form.clearErrors();
+        // `clearError` drops the client message as well as the server one.
+        codeForm.clearError('code');
+        recoveryForm.clearError('recovery_code');
+        request.clear();
         setMode(next);
     };
 
@@ -89,6 +96,8 @@ export default function TwoFactorChallenge() {
                     className="flex flex-col gap-4"
                     noValidate
                 >
+                    <FormAlert message={request.failure} />
+
                     <OtpField
                         label="Authentication code"
                         name="code"
@@ -121,6 +130,8 @@ export default function TwoFactorChallenge() {
                     className="flex flex-col gap-4"
                     noValidate
                 >
+                    <FormAlert message={request.failure} />
+
                     <TextField
                         label="Recovery code"
                         name="recovery_code"

@@ -13,7 +13,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Shared\Domain\Ports\StoragePort;
-use Throwable;
 
 final class ProfilePhotoController extends Controller
 {
@@ -39,7 +38,7 @@ final class ProfilePhotoController extends Controller
         $key = $this->updatePhoto->store($user, $file);
 
         if ($request->expectsJson()) {
-            return new ProfilePhotoData($this->publicUrl($key));
+            return new ProfilePhotoData(ProfilePhotoData::urlFor($key, $this->storage));
         }
 
         return back()->with('status', 'profile-photo-updated');
@@ -60,14 +59,5 @@ final class ProfilePhotoController extends Controller
         }
 
         return back()->with('status', 'profile-photo-removed');
-    }
-
-    private function publicUrl(string $key): ?string
-    {
-        try {
-            return $this->storage->publicUrl($key);
-        } catch (Throwable) {
-            return null;
-        }
     }
 }

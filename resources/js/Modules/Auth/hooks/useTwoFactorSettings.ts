@@ -16,7 +16,7 @@ import {
  * that into `password-required`, which the screen turns into a password dialog
  * instead of a dead end.
  *
- * TanStack Query owns the two read panels; Inertia props own the
+ * TanStack Query owns the three read panels; Inertia props own the
  * enabled/confirmed flags. The two never fetch the same endpoint.
  */
 
@@ -59,6 +59,9 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const isQrPayload = (payload: unknown): payload is QrPayload =>
     isRecord(payload) && typeof payload.svg === 'string' && payload.svg !== '';
+
+const isSecretKeyPayload = (payload: unknown): payload is { secretKey: string } =>
+    isRecord(payload) && typeof payload.secretKey === 'string' && payload.secretKey !== '';
 
 const decodeRecoveryCodes = (payload: unknown): string[] => {
     if (!Array.isArray(payload)) {
@@ -109,8 +112,8 @@ const toDataUrl = (svg: string): string => {
 };
 
 /**
- * Sensitive reads get `staleTime: 0` + `gcTime: 0`: the QR code and recovery
- * codes must not sit in a long-lived cache after the panel closes.
+ * Sensitive reads get `staleTime: 0` + `gcTime: 0`: the QR code, setup key and
+ * recovery codes must not sit in a long-lived cache after the panel closes.
  */
 export const twoFactorQrQuery = () =>
     queryOptions({
@@ -123,6 +126,24 @@ export const twoFactorQrQuery = () =>
             }
 
             return toDataUrl(payload.svg);
+        },
+        staleTime: 0,
+        gcTime: 0,
+        retry: false,
+    });
+
+/** The typed alternative to the QR code, for anyone who cannot scan it. */
+export const twoFactorSecretKeyQuery = () =>
+    queryOptions({
+        queryKey: ['auth', 'two-factor', 'secret-key'],
+        queryFn: async ({ signal }) => {
+            const payload = await requestJson('/user/two-factor-secret-key', { signal });
+
+            if (!isSecretKeyPayload(payload)) {
+                throw new TwoFactorError('The setup key response was not valid.');
+            }
+
+            return payload.secretKey;
         },
         staleTime: 0,
         gcTime: 0,
@@ -151,6 +172,8 @@ export interface TwoFactorSettings {
     qrDataUrl: string | null;
     qrLoading: boolean;
     qrError: TwoFactorError | null;
+    secretKey: string | null;
+    loadSecretKey: () => Promise<void>;
     recoveryCodes: string[];
     recoveryLoading: boolean;
     recoveryError: TwoFactorError | null;
@@ -188,6 +211,11 @@ export function useTwoFactorSettings({
     const qr = useQuery({
         ...twoFactorQrQuery(),
         enabled: enabled && !confirmed,
+    });
+
+    const secret = useQuery({
+        ...twoFactorSecretKeyQuery(),
+        enabled: false,
     });
 
     const recovery = useQuery({
@@ -271,6 +299,14 @@ export function useTwoFactorSettings({
         }
     };
 
+    const loadSecretKey = async (): Promise<void> => {
+        const result = await secret.refetch();
+
+        if (result.error !== null) {
+            throw toTwoFactorError(result.error);
+        }
+    };
+
     const reset = (): void => {
         queryClient.removeQueries({ queryKey: ['auth', 'two-factor'] });
     };
@@ -279,6 +315,8 @@ export function useTwoFactorSettings({
         qrDataUrl: qr.data ?? null,
         qrLoading: qr.isFetching,
         qrError: qr.error === null ? null : toTwoFactorError(qr.error),
+        secretKey: secret.data ?? null,
+        loadSecretKey,
         recoveryCodes: recovery.data ?? [],
         recoveryLoading: recovery.isFetching,
         recoveryError: recovery.error === null ? null : toTwoFactorError(recovery.error),

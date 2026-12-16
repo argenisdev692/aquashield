@@ -61,6 +61,8 @@ it('accepts the legacy column aliases and stores the qualification fields', func
 
 it('updates the qualification fields without dropping the existing contract', function (): void {
     $lead = LeadAppointmentFixtures::lead();
+    // Relative: the endpoint refuses a follow-up date in the past.
+    $followUp = now()->addWeek()->toDateString();
 
     $this->actingAs($this->admin)
         ->putJson('/leads/'.$lead->uuid, [
@@ -70,13 +72,13 @@ it('updates the qualification fields without dropping the existing contract', fu
             'region' => 'houston',
             'insurance_property' => true,
             'intent_to_claim' => false,
-            'follow_up_date' => '2026-12-15',
+            'follow_up_date' => $followUp,
             'additional_note' => 'Customer prefers SMS.',
         ])
         ->assertOk()
         ->assertJsonPath('insurance_property', true)
         ->assertJsonPath('intent_to_claim', false)
-        ->assertJsonPath('follow_up_date', '2026-12-15')
+        ->assertJsonPath('follow_up_date', $followUp)
         ->assertJsonPath('additional_note', 'Customer prefers SMS.');
 });
 

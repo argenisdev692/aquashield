@@ -31505,12 +31505,6 @@
                     "terms_and_conditions": {
                         "type": "boolean"
                     },
-                    "registered_by_id": {
-                        "type": [
-                            "integer",
-                            "null"
-                        ]
-                    },
                     "two_factor_enabled": {
                         "type": "boolean"
                     },
@@ -41628,12 +41622,6 @@
                     },
                     "terms_and_conditions": {
                         "type": "boolean"
-                    },
-                    "registered_by_id": {
-                        "type": [
-                            "integer",
-                            "null"
-                        ]
                     },
                     "two_factor_enabled": {
                         "type": "boolean"

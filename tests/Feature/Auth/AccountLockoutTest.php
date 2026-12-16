@@ -59,9 +59,8 @@ it('rejects the correct password while the lock is active', function (): void {
     /** @var ViewErrorBag $errors */
     $errors = session('errors');
 
-    expect($errors->getBag('default')->first('email'))
-        ->toContain('Too many failed sign-in attempts')
-        ->toContain('45 minutes');
+    // Indistinguishable from a wrong password.
+    expect($errors->getBag('default')->first('email'))->toBe(__('auth.failed'));
 
     $this->assertGuest();
 });
@@ -126,5 +125,5 @@ it('applies the same lock to the token endpoint', function (): void {
         'device_name' => 'pest',
     ])->assertUnprocessable();
 
-    expect($locked->json('errors.email.0'))->toContain('Too many failed sign-in attempts');
+    expect($locked->json('errors.email.0'))->toBe(__('auth.failed'));
 });

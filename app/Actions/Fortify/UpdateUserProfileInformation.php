@@ -108,6 +108,8 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
 
         if ($emailChanged) {
             $user->setAttribute('email_verified_at', null);
+            // The Google link was proven against the old address.
+            $user->setAttribute('google_id', null);
         }
 
         try {

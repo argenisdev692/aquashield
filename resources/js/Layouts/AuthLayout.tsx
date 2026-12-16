@@ -3,12 +3,15 @@
  * React port of the Vue AuthLayout.
  * Always dark, with its own .dark scope.
  */
+import { lazy, Suspense } from 'react';
 import { Link, usePage } from '@inertiajs/react';
 import { cn } from '@/lib/utils';
 import AppFooter from '@/Components/AppFooter';
 import CookieConsentBanner from '@/Components/CookieConsentBanner';
 import CursorOrb from '@/Components/CursorOrb';
-import SessionIdleWarning from '@/Components/SessionIdleWarning';
+
+/* Only a signed-in visitor needs the idle dialog, so a guest never downloads it. */
+const SessionIdleWarning = lazy(() => import('@/Components/SessionIdleWarning'));
 
 interface AuthLayoutPageProps {
     /** Inertia's PageProps requires an index signature. */
@@ -117,12 +120,14 @@ export default function AuthLayout({
             <CursorOrb />
 
             {authIdle ? (
-                <SessionIdleWarning
-                    warnAfterSeconds={authIdle.warnAfterSeconds}
-                    graceSeconds={authIdle.graceSeconds}
-                    keepAliveEndpoint={authIdle.keepAliveEndpoint}
-                    logoutEndpoint={authIdle.logoutEndpoint}
-                />
+                <Suspense fallback={null}>
+                    <SessionIdleWarning
+                        warnAfterSeconds={authIdle.warnAfterSeconds}
+                        graceSeconds={authIdle.graceSeconds}
+                        keepAliveEndpoint={authIdle.keepAliveEndpoint}
+                        logoutEndpoint={authIdle.logoutEndpoint}
+                    />
+                </Suspense>
             ) : null}
         </main>
     );

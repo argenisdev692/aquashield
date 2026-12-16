@@ -13,6 +13,7 @@ export { default as FormAlert } from './FormAlert';
 export { default as FilterSelectField } from './FilterSelectField';
 export { default as FormActions } from './FormActions';
 export { default as FormErrorSummary } from './FormErrorSummary';
+export { default as FormStatus } from './FormStatus';
 export { FormDialog, FormSheet } from './FormOverlay';
 export { default as FormSection } from './FormSection';
 export { default as ImageDropzone } from './ImageDropzone';

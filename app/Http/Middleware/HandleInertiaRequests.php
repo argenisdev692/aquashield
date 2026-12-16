@@ -46,30 +46,28 @@ class HandleInertiaRequests extends Middleware
     {
         $user = $request->user();
 
-        /*
-         * The shell filters its destinations by this list. It is a courtesy,
-         * not a control: every route still re-checks its permission. JSON
-         * clients never render the shell, so the permission graph is skipped
-         * for them.
-         */
-        $permissions = $user instanceof User && ! $request->expectsJson()
-            ? $user->getAllPermissions()
-                ->pluck('name')
-                ->map(static fn (mixed $name): string => (string) $name)
-                ->values()
-                ->all()
-            : [];
-
+        // Closures: a JSON data request reaches this middleware too, and must not
+        // pay for props it never renders.
         return [
             ...parent::share($request),
-            'authPermissions' => $permissions,
+            /*
+             * The shell filters its destinations by this list. It is a courtesy,
+             * not a control: every route still re-checks its permission.
+             */
+            'authPermissions' => static fn (): array => $user instanceof User && ! $request->expectsJson()
+                ? $user->getAllPermissions()
+                    ->pluck('name')
+                    ->map(static fn (mixed $name): string => (string) $name)
+                    ->values()
+                    ->all()
+                : [],
             /*
              * Capability, not a role list: the shell hides the Users rail entry
              * unless the account can manage staff. The route group re-checks
              * the same Gate, so hiding the link is defence in depth.
              */
-            'canManageStaff' => $user instanceof User && $user->can('manage-staff'),
-            'canManageAccess' => $user instanceof User && $user->can('manage-access'),
+            'canManageStaff' => static fn (): bool => $user instanceof User && $user->can('manage-staff'),
+            'canManageAccess' => static fn (): bool => $user instanceof User && $user->can('manage-access'),
             'flash' => [
                 // Modules flash success under either key; the screen reads one.
                 'status' => session('status') ?? session('success'),
@@ -90,13 +88,13 @@ class HandleInertiaRequests extends Middleware
                     keepAliveEndpoint: route('auth.keep-alive'),
                     logoutEndpoint: route('logout'),
                 ),
-            'user' => $user instanceof User
+            'user' => static fn (): ?array => $user instanceof User
                 ? UserData::fromModel($user, app(StoragePort::class))->toArray()
                 : null,
 
             /*
              * True only for a signed-in user with no passkey and no recorded
-             * dismissal. One indexed `exists()` per authenticated page; the
+             * dismissal. One indexed `exists()` per rendered page; the
              * dashboard is the only consumer, and the prompt is a courtesy,
              * never a gate.
              *
@@ -104,7 +102,7 @@ class HandleInertiaRequests extends Middleware
              * (`Model::shouldBeStrict`) throws on an attribute a freshly created
              * model never loaded, and `null` is exactly the right answer there.
              */
-            'passkeyPrompt' => $user instanceof User
+            'passkeyPrompt' => static fn (): ?bool => $user instanceof User
                 ? $user->getRawOriginal('passkey_prompt_dismissed_at') === null
                     && $user->passkeys()->doesntExist()
                 : null,

@@ -85,3 +85,28 @@ it('throttles password reset submissions per IP', function (): void {
         'password_confirmation' => 'new-password-1',
     ])->assertStatus(429);
 });
+
+it('gives each address its own code attempts under one IP ceiling', function (): void {
+    $attempt = fn (string $email) => $this->withSession(['otp.email' => $email])
+        ->postJson('/login/otp/verify', ['code' => '000000']);
+
+    foreach (range(1, 4) as $person) {
+        foreach (range(1, 5) as $ignored) {
+            $attempt("person{$person}@example.com")->assertUnprocessable();
+        }
+    }
+
+    // A fifth address has its own budget left; the shared IP does not.
+    $attempt('person5@example.com')->assertTooManyRequests();
+});
+
+it('throttles code attempts for one address', function (): void {
+    $attempt = fn () => $this->withSession(['otp.email' => 'ada@example.com'])
+        ->postJson('/login/otp/verify', ['code' => '000000']);
+
+    foreach (range(1, 5) as $ignored) {
+        $attempt()->assertUnprocessable();
+    }
+
+    $attempt()->assertTooManyRequests();
+});

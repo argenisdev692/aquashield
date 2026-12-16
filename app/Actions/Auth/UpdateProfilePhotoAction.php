@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Actions\Auth;
 
 use App\Models\User;
+use App\Support\AuthRequestContext;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 use Intervention\Image\Drivers\Gd\Driver as GdDriver;
 use Intervention\Image\Format;
 use Intervention\Image\ImageManager;
+use Shared\Domain\Ports\AuditPort;
 use Shared\Domain\Ports\StoragePort;
 use Throwable;
 
@@ -28,6 +30,7 @@ final readonly class UpdateProfilePhotoAction
 
     public function __construct(
         private StoragePort $storage,
+        private AuditPort $audit,
     ) {}
 
     public function store(User $user, UploadedFile $file): string
@@ -43,7 +46,7 @@ final readonly class UpdateProfilePhotoAction
             Str::lower((string) Str::ulid()),
         );
 
-        $stored = $this->storage->put($key, $encoded->toString(), 'public');
+        $stored = $this->storage->put($key, $encoded->toString());
         $old = $user->profile_photo_path;
 
         try {
@@ -58,6 +61,8 @@ final readonly class UpdateProfilePhotoAction
             $this->deleteQuietly($old);
         }
 
+        $this->auditQuietly('user.photo.updated', $user);
+
         return $stored;
     }
 
@@ -69,6 +74,17 @@ final readonly class UpdateProfilePhotoAction
 
         if ($old !== null) {
             $this->deleteQuietly($old);
+            $this->auditQuietly('user.photo.removed', $user);
+        }
+    }
+
+    private function auditQuietly(string $event, User $user): void
+    {
+        try {
+            $this->audit->log($event, $user, AuthRequestContext::properties(), $user, 'auth');
+        } catch (Throwable $exception) {
+            // The photo is already saved; an audit outage must not undo that.
+            report($exception);
         }
     }
 

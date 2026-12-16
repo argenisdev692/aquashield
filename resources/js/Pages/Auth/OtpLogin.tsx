@@ -18,7 +18,10 @@ import AuthLayout from '@/Layouts/AuthLayout';
 import TextField from '@/Components/Forms/TextField';
 import OtpField from '@/Components/Forms/OtpField';
 import AppButton from '@/Components/Forms/AppButton';
+import FormAlert from '@/Components/Forms/FormAlert';
+import FormStatus from '@/Components/Forms/FormStatus';
 import { otpCodeSchema, otpEmailSchema } from '@/Modules/Auth/schemas/otp';
+import { useWriteFailure } from '@/lib/inertia-errors';
 
 interface OtpLoginPageProps {
     /** Inertia's PageProps requires an index signature. */
@@ -53,13 +56,16 @@ export default function OtpLogin() {
         initial: { code: '' },
         schema: otpCodeSchema,
     });
-    useFocusFirstInvalid(emailForm.submitAttempts, emailForm.errors);
-    useFocusFirstInvalid(codeForm.submitAttempts, codeForm.errors);
+    // One alert: only one of the two forms is on screen.
+    const request = useWriteFailure();
+    useFocusFirstInvalid(emailForm.submitAttempts, request.focusErrors(emailForm.errors));
+    useFocusFirstInvalid(codeForm.submitAttempts, request.focusErrors(codeForm.errors));
 
     const onSend = (): void => {
         emailForm.submit(() =>
             emailForm.form.post('/login/otp', {
                 preserveScroll: true,
+                ...request.handlers,
             }),
         );
     };
@@ -68,6 +74,7 @@ export default function OtpLogin() {
         codeForm.submit(() =>
             codeForm.form.post('/login/otp/verify', {
                 preserveScroll: true,
+                ...request.handlers,
             }),
         );
     };
@@ -85,14 +92,7 @@ export default function OtpLogin() {
         >
             <Head title="Sign in with an email code" />
 
-            {status ? (
-                <p
-                    role="status"
-                    className="mb-4 rounded-md border border-aq-accent/40 bg-aq-accent/10 px-3 py-2.5 text-sm font-medium text-aq-ink"
-                >
-                    {status}
-                </p>
-            ) : null}
+            <FormStatus message={status} />
 
             <BackToSignIn />
 
@@ -105,6 +105,8 @@ export default function OtpLogin() {
                     className="flex flex-col gap-4"
                     noValidate
                 >
+                    <FormAlert message={request.failure} />
+
                     <OtpField
                         label="Sign-in code"
                         name="code"
@@ -147,6 +149,8 @@ export default function OtpLogin() {
                     className="flex flex-col gap-4"
                     noValidate
                 >
+                    <FormAlert message={request.failure} />
+
                     <TextField
                         label="Email"
                         name="email"

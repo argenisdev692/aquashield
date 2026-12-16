@@ -9,9 +9,12 @@ use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
 use App\Actions\Fortify\UpdateUserProfileInformation;
+use App\Http\Responses\NeutralPasswordResetFailureResponse;
+use App\Http\Responses\NeutralPasswordResetLinkResponse;
 use App\Models\User;
 use App\Support\AccountAccess;
 use App\Support\AccountLockout;
+use Illuminate\Auth\Events\Failed;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -20,6 +23,9 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Actions\RedirectIfTwoFactorAuthenticatable;
+use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
+use Laravel\Fortify\Contracts\FailedPasswordResetResponse;
+use Laravel\Fortify\Contracts\SuccessfulPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
 use Laravel\Passkeys\Contracts\PasskeyUser;
@@ -46,6 +52,10 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
         Fortify::redirectUserForTwoFactorAuthenticationUsing(RedirectIfTwoFactorAuthenticatable::class);
 
+        $this->app->bind(FailedPasswordResetLinkRequestResponse::class, NeutralPasswordResetLinkResponse::class);
+        $this->app->bind(SuccessfulPasswordResetLinkRequestResponse::class, NeutralPasswordResetLinkResponse::class);
+        $this->app->bind(FailedPasswordResetResponse::class, NeutralPasswordResetFailureResponse::class);
+
         /*
          * Password sign-in is the only transport where Fortify owns the
          * credential check, so this is where the verified-email gate belongs.
@@ -61,22 +71,29 @@ class FortifyServiceProvider extends ServiceProvider
                 return null;
             }
 
+            $matches = Hash::check((string) $request->input('password'), (string) $user->password);
+
             /*
-             * The durable lock is checked before the password: a locked account
-             * rejects even the correct credential for the rest of the hour.
-             * This is deliberately separate from the 5/min route limiter —
-             * the limiter bounds a burst, this bounds the account.
+             * A locked account rejects even the correct credential for the rest
+             * of the hour, with the same answer as a wrong one: a distinct
+             * message would confirm the address exists. The owner learns of the
+             * lock from the alert e-mail. Separate from the route limiter, which
+             * bounds a burst; this bounds the account.
              */
             if (AccountLockout::active($user)) {
-                throw ValidationException::withMessages([
-                    'email' => AccountLockout::message($user),
-                ]);
+                return null;
             }
 
-            if (! Hash::check((string) $request->input('password'), (string) $user->password)) {
+            if (! $matches) {
                 app(RecordFailedLoginAction::class)->execute($user);
 
                 return null;
+            }
+
+            // Past this point Fortify never fires `Failed`, so a refusal is
+            // recorded here.
+            if (! $user->hasVerifiedEmail() || ! $user->status->canSignIn()) {
+                event(new Failed('web', $user, ['email' => $email]));
             }
 
             if (! $user->hasVerifiedEmail()) {
@@ -135,13 +152,11 @@ class FortifyServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by($request->session()->get('login.id'));
         });
 
-        RateLimiter::for('passkeys', function (Request $request) {
-            $credentialId = $request->input('credential.id');
-
-            return Limit::perMinute(10)->by(
-                ($credentialId ?: $request->session()->getId()).'|'.$request->ip()
-            );
-        });
+        // Keyed by caller only: the credential id is client input, so keying on
+        // it would hand every guess a fresh bucket.
+        RateLimiter::for('passkeys', static fn (Request $request): Limit => Limit::perMinute(10)->by(
+            $request->session()->getId().'|'.$request->ip()
+        ));
 
         /*
          * `laravel/passkeys` defaults the post-ceremony redirect to "/", which
@@ -152,20 +167,20 @@ class FortifyServiceProvider extends ServiceProvider
         config(['passkeys.redirect' => '/dashboard']);
 
         /*
-         * Passkey sign-in never reaches `authenticateUsing`, so the two gates
-         * that protect the password transport are repeated here. Without this,
-         * a passkey would be a way around the durable lockout — and around the
-         * verified-email gate, since an unverified account can still enrol one.
+         * Passkey sign-in never reaches `authenticateUsing`, so the account
+         * gates are repeated here: an unverified account can still enrol one.
+         *
+         * The password lockout is deliberately not applied. A passkey cannot be
+         * guessed, and without it anyone who knows an address could lock its
+         * owner out of every way in.
          */
         Passkeys::authorizeLoginUsing(function (Request $request, PasskeyUser $user): bool {
             if (! $user instanceof User) {
                 return false;
             }
 
-            if (AccountLockout::active($user)) {
-                throw ValidationException::withMessages([
-                    'credential' => AccountLockout::message($user),
-                ]);
+            if (! $user->hasVerifiedEmail() || ! $user->status->canSignIn()) {
+                event(new Failed('web', $user, ['email' => $user->email]));
             }
 
             if (! $user->hasVerifiedEmail()) {
@@ -198,25 +213,21 @@ class FortifyServiceProvider extends ServiceProvider
             ];
         });
 
-        RateLimiter::for('otp-verify', function (Request $request) {
-            // IP, not session id: a session id can rotate between the two
-            // steps, and the per-user attempt budget is already enforced by
-            // the package. The route throttle is the outer bound.
-            return Limit::perMinute(5)->by($request->ip());
+        RateLimiter::for('otp-verify', static function (Request $request): array {
+            // The address the code was sent to, held server-side since the send
+            // step. Keyed by IP alone, one office behind NAT shares five tries.
+            $email = (string) $request->session()->get('otp.email');
+
+            return [
+                Limit::perMinute(5)->by($email.'|'.$request->ip()),
+                Limit::perMinute(20)->by('otp-verify-ip:'.$request->ip()),
+            ];
         });
 
         /*
-         * Passwordless TOTP entry (email + authenticator code) and the API
-         * token surface. The web and API credentials are different transports,
-         * so each gets its own bucket; sharing one would let an API client
-         * exhaust a user's web login budget.
+         * The API token surface has its own bucket; sharing the web one would
+         * let an API client exhaust a user's web login budget.
          */
-        RateLimiter::for('authenticator-login', function (Request $request) {
-            $email = Str::lower((string) $request->input('email'));
-
-            return Limit::perMinute(5)->by($email.'|'.$request->ip());
-        });
-
         RateLimiter::for('api-login', function (Request $request) {
             $email = Str::lower((string) $request->input('email'));
 

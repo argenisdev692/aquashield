@@ -25,6 +25,7 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from '@/Components/ui/tabs';
 import { Tag } from '@/Components/ui/tag';
 import AvatarCropperField from '@/Components/Forms/AvatarCropperField';
 import DateField from '@/Components/Forms/DateField';
+import FormAlert from '@/Components/Forms/FormAlert';
 import FormActions from '@/Components/Forms/FormActions';
 import FormErrorSummary from '@/Components/Forms/FormErrorSummary';
 import PhoneField from '@/Components/Forms/PhoneField';
@@ -33,7 +34,8 @@ import TextField from '@/Components/Forms/TextField';
 import UnsavedChangesDialog from '@/Components/Forms/UnsavedChangesDialog';
 import { todayLocalIso } from '@/lib/date';
 import { useHashTab } from '@/lib/hash-tab';
-import { useUnsavedChangesWarning, useZodForm } from '@/lib/forms';
+import { useFocusFirstInvalid, useUnsavedChangesWarning, useZodForm } from '@/lib/forms';
+import { useWriteFailure } from '@/lib/inertia-errors';
 import { useNavigationGuard } from '@/lib/leave-guard';
 import { useProfilePhotoUpload } from '@/Modules/Auth/hooks/useProfilePhotoUpload';
 import { usePasskeys } from '@/Modules/Auth/hooks/usePasskeys';
@@ -110,6 +112,14 @@ export default function Profile() {
         schema: updatePasswordSchema,
     });
 
+    // Validation is the summary's job; these cover every other refused save.
+    const detailsRequest = useWriteFailure();
+    const addressRequest = useWriteFailure();
+    const passwordRequest = useWriteFailure();
+    useFocusFirstInvalid(detailsForm.submitAttempts, detailsRequest.focusErrors({}));
+    useFocusFirstInvalid(addressForm.submitAttempts, addressRequest.focusErrors({}));
+    useFocusFirstInvalid(passwordForm.submitAttempts, passwordRequest.focusErrors({}));
+
     const [photo, setPhoto] = useState<File | null>(null);
     const { uploading, error: photoError, upload, remove } = useProfilePhotoUpload();
     const passkeys = usePasskeys();
@@ -154,6 +164,7 @@ export default function Profile() {
                     detailsForm.form.reset('current_password');
                     detailsForm.form.setDefaults();
                 },
+                ...detailsRequest.handlers,
             });
         });
     };
@@ -182,6 +193,7 @@ export default function Profile() {
             addressForm.form.put('/user/profile-information', {
                 preserveScroll: true,
                 onSuccess: () => addressForm.form.setDefaults(),
+                ...addressRequest.handlers,
             });
         });
     };
@@ -200,6 +212,7 @@ export default function Profile() {
                     );
                     passwordForm.form.setDefaults();
                 },
+                ...passwordRequest.handlers,
             });
         });
     };
@@ -401,6 +414,8 @@ export default function Profile() {
                                     className="flex flex-col gap-4"
                                     noValidate
                                 >
+                                    <FormAlert message={detailsRequest.failure} />
+
                                     <FormErrorSummary
                                         errors={detailsForm.errors}
                                         labels={{
@@ -567,6 +582,8 @@ export default function Profile() {
                                 className="flex flex-col gap-5"
                                 noValidate
                             >
+                                <FormAlert message={addressRequest.failure} />
+
                                 <FormErrorSummary
                                     errors={addressForm.errors}
                                     labels={{
@@ -607,6 +624,8 @@ export default function Profile() {
                                 className="flex flex-col gap-5"
                                 noValidate
                             >
+                                <FormAlert message={passwordRequest.failure} />
+
                                 <PasswordSection
                                     form={passwordForm.form}
                                     errors={passwordForm.errors}

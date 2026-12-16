@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { authenticatorSchema, emailCodeSchema, loginSchema, signInCodeSchema } from './login';
+import { loginSchema } from './login';
 import { otpCodeSchema, otpEmailSchema } from './otp';
 import { passkeyNameSchema } from './passkey';
 import { resetPasswordSchema } from './password';
@@ -7,24 +7,19 @@ import { recoveryCodeSchema, twoFactorCodeSchema } from './twoFactor';
 
 describe('Auth schemas', () => {
     it('accepts a password sign-in with any non-empty password', () => {
-        expect(
-            loginSchema.safeParse({ email: 'ada@example.com', password: 'x', remember: false })
-                .success,
-        ).toBe(true);
+        expect(loginSchema.safeParse({ email: 'ada@example.com', password: 'x' }).success).toBe(
+            true,
+        );
     });
 
     it('rejects an invalid email on every email transport', () => {
-        expect(
-            loginSchema.safeParse({ email: 'ada', password: 'x', remember: false }).success,
-        ).toBe(false);
-        expect(emailCodeSchema.safeParse({ email: 'ada' }).success).toBe(false);
-        expect(authenticatorSchema.safeParse({ email: 'ada', code: '123456' }).success).toBe(false);
+        expect(loginSchema.safeParse({ email: 'ada', password: 'x' }).success).toBe(false);
         expect(otpEmailSchema.safeParse({ email: 'ada' }).success).toBe(false);
     });
 
     it('requires exactly six digits on every code transport', () => {
-        expect(signInCodeSchema.safeParse({ code: '123456' }).success).toBe(true);
-        expect(signInCodeSchema.safeParse({ code: '12345' }).success).toBe(false);
+        expect(otpCodeSchema.safeParse({ code: '123456' }).success).toBe(true);
+        expect(otpCodeSchema.safeParse({ code: '12345' }).success).toBe(false);
         expect(twoFactorCodeSchema.safeParse({ code: '123456' }).success).toBe(true);
         expect(otpCodeSchema.safeParse({ code: '123456a' }).success).toBe(false);
     });

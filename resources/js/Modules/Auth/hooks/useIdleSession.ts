@@ -13,6 +13,10 @@ import { xsrfToken } from '@/lib/http';
  * deliberately ignores activity until the user clicks "Keep me signed in", so
  * an abandoned tab always signs out after the grace period.
  *
+ * The server has one session per browser, so the clock is shared too: each tab
+ * publishes the time of its latest interaction in `localStorage`, and a tab
+ * nobody is touching never signs out someone who is working in another one.
+ *
  * The interval and window listeners are registered once. `tick` is an Effect
  * Event, so the timer reads the latest grace/heartbeat/logout values without
  * putting them in the effect dependency list.
@@ -31,6 +35,29 @@ export interface IdleSession {
 const ACTIVITY_EVENTS = ['pointerdown', 'keydown', 'touchstart', 'scroll'] as const;
 const TICK_MS = 1_000;
 const HEARTBEAT_MS = 60_000;
+/* A timestamp and nothing else. */
+const SHARED_ACTIVITY_KEY = 'app:last-activity';
+const PUBLISH_MS = 1_000;
+
+/* Storage can be blocked or full. The tab then falls back to its own clock. */
+const publishActivity = (at: number): void => {
+    try {
+        window.localStorage.setItem(SHARED_ACTIVITY_KEY, String(at));
+    } catch {
+        // Nothing to do: the other tabs simply do not hear about this one.
+    }
+};
+
+/* A time in the future is a tampered or skewed value and is ignored. */
+const sharedActivity = (now: number): number => {
+    try {
+        const stored = Number(window.localStorage.getItem(SHARED_ACTIVITY_KEY));
+
+        return Number.isFinite(stored) && stored <= now ? stored : 0;
+    } catch {
+        return 0;
+    }
+};
 
 export function useIdleSession(
     warnAfterSeconds: number,
@@ -52,7 +79,12 @@ export function useIdleSession(
      */
     const lastActivityRef = useRef(0);
     const lastHeartbeatRef = useRef(0);
+    /* The latest interaction the server has been told about. */
+    const syncedActivityRef = useRef(0);
+    const publishedAtRef = useRef(0);
     const deadlineRef = useRef(0);
+    const warnedAtRef = useRef(0);
+    const keepingRef = useRef(false);
     const logoutStartedRef = useRef(false);
     const performLogout = useLogout(logoutEndpoint);
 
@@ -88,13 +120,15 @@ export function useIdleSession(
     };
 
     const heartbeat = async (): Promise<void> => {
+        const activity = lastActivityRef.current;
         lastHeartbeatRef.current = Date.now();
 
         try {
             await post(keepAliveEndpoint);
+            syncedActivityRef.current = activity;
         } catch {
             // A transient network failure is not a reason to sign out; the
-            // next tick retries while the user remains active.
+            // activity stays unreported, so the next interval retries it.
         }
     };
 
@@ -107,10 +141,9 @@ export function useIdleSession(
         performLogout();
     };
 
-    const reset = (): void => {
-        const now = Date.now();
-        lastActivityRef.current = now;
-        lastHeartbeatRef.current = now;
+    const dismiss = (activityAt: number): void => {
+        lastActivityRef.current = activityAt;
+        syncedActivityRef.current = activityAt;
         deadlineRef.current = 0;
         setRemainingSeconds(graceSeconds);
         setKeepError(null);
@@ -119,12 +152,22 @@ export function useIdleSession(
     };
 
     const keepSession = async (): Promise<void> => {
+        const clickedAt = Date.now();
+        keepingRef.current = true;
         setKeeping(true);
         setKeepError(null);
+        /*
+         * The click is consent, so the other tabs hear it at once instead of
+         * signing out while the request travels. Moving `warnedAt` stops this
+         * tab from reading its own message as activity elsewhere.
+         */
+        warnedAtRef.current = clickedAt;
+        publishActivity(clickedAt);
 
         try {
             await post(keepAliveEndpoint);
-            reset();
+            lastHeartbeatRef.current = Date.now();
+            dismiss(lastHeartbeatRef.current);
         } catch {
             /*
              * Keep the dialog open and re-arm the grace window. Closing it on
@@ -137,20 +180,44 @@ export function useIdleSession(
                 'The session could not be kept alive. Check your connection and try again.',
             );
         } finally {
+            keepingRef.current = false;
             setKeeping(false);
         }
     };
 
     const tick = useEffectEvent((): void => {
-        if (logoutStartedRef.current) {
+        // The countdown waits for an answer the user has already asked for.
+        if (logoutStartedRef.current || keepingRef.current) {
             return;
         }
 
         const now = Date.now();
-        const idleSeconds = Math.floor((now - lastActivityRef.current) / 1_000);
+        const elsewhere = sharedActivity(now);
 
-        if (!visibleRef.current && idleSeconds >= warnAfterSeconds) {
+        if (visibleRef.current) {
+            // Work in another tab is work in this session. Activity in this
+            // tab still is not consent while its warning is open.
+            if (elsewhere > warnedAtRef.current) {
+                dismiss(elsewhere);
+
+                return;
+            }
+
+            const remaining = Math.max(0, Math.ceil((deadlineRef.current - now) / 1_000));
+            setRemainingSeconds(remaining);
+
+            if (remaining === 0) {
+                logout();
+            }
+
+            return;
+        }
+
+        const lastSeen = Math.max(lastActivityRef.current, elsewhere);
+
+        if (Math.floor((now - lastSeen) / 1_000) >= warnAfterSeconds) {
             visibleRef.current = true;
+            warnedAtRef.current = now;
             deadlineRef.current = now + graceSeconds * 1_000;
             setVisible(true);
             setRemainingSeconds(graceSeconds);
@@ -166,18 +233,15 @@ export function useIdleSession(
             return;
         }
 
-        if (visibleRef.current) {
-            const remaining = Math.max(0, Math.ceil((deadlineRef.current - now) / 1_000));
-            setRemainingSeconds(remaining);
-
-            if (remaining === 0) {
-                logout();
-            }
-
-            return;
-        }
-
-        if (idleSeconds < warnAfterSeconds && now - lastHeartbeatRef.current >= HEARTBEAT_MS) {
+        /*
+         * Report only activity the server has not heard of. A heartbeat on a
+         * timer alone would stretch the server window long past the last thing
+         * the user did.
+         */
+        if (
+            lastActivityRef.current > syncedActivityRef.current &&
+            now - lastHeartbeatRef.current >= HEARTBEAT_MS
+        ) {
             void heartbeat();
         }
     });
@@ -186,6 +250,13 @@ export function useIdleSession(
         const mountedAt = Date.now();
         lastActivityRef.current = mountedAt;
         lastHeartbeatRef.current = mountedAt;
+        syncedActivityRef.current = mountedAt;
+
+        // A page loaded in front of the user is activity; one a background tab
+        // loaded by itself must not speak for the other tabs.
+        if (document.visibilityState === 'visible') {
+            publishActivity(mountedAt);
+        }
 
         const handleActivity = (): void => {
             // Activity while the warning is visible is not consent; only the
@@ -194,7 +265,14 @@ export function useIdleSession(
                 return;
             }
 
-            lastActivityRef.current = Date.now();
+            const now = Date.now();
+            lastActivityRef.current = now;
+
+            // `scroll` fires many times a second; the other tabs need only one.
+            if (now - publishedAtRef.current >= PUBLISH_MS) {
+                publishedAtRef.current = now;
+                publishActivity(now);
+            }
         };
 
         for (const event of ACTIVITY_EVENTS) {

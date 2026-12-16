@@ -604,7 +604,7 @@ flashes.
 
 ## 15. Checklist before merging a page
 
-- [ ] `<Head title>` present and the page renders `<AppLayout>`
+- [ ] `<Head title>` present and the page renders `<AppLayout>` (`<AuthLayout>` for auth screens)
 - [ ] No `any`, no `@ts-ignore`, types generated not hand-written
 - [ ] React 19 APIs used correctly (`useId`, `ref` as prop, `useEffectEvent`, `<Activity>`, `use()`)
 - [ ] React Compiler is not fought: no reflexive `useMemo` / `useCallback`, no mutation after render

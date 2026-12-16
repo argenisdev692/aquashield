@@ -54,7 +54,6 @@ declare namespace App {
                 readonly latitude: number | null;
                 readonly longitude: number | null;
                 readonly terms_and_conditions: boolean;
-                readonly registered_by_id: number | null;
                 readonly two_factor_enabled: boolean;
                 readonly permissions: string[];
             };

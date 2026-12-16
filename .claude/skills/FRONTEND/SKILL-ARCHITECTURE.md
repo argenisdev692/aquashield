@@ -45,7 +45,7 @@ resources/
 │   │   ├── schemas/         Zod schemas + z.infer<> types
 │   │   └── components/      optional module-private UI, including screen bodies
 │   ├── Pages/               Inertia pages — usePage() + useZodForm()
-│   │   ├── Auth/            Login, Register, ForgotPassword, ResetPassword,
+│   │   ├── Auth/            Login, OtpLogin, ForgotPassword, ResetPassword,
 │   │   │                    VerifyEmail, ConfirmPassword, TwoFactorChallenge
 │   │   ├── Dashboard/
 │   │   └── {Context}/       Index, Show, Create, Edit (+ page-private components/)
@@ -206,7 +206,8 @@ that produces the params, and the browser never sorts or paginates.
 ## 7. Inertia conventions
 
 - Page folders `PascalCase`; page files `Index|Show|Create|Edit.tsx`.
-- Every page renders `<AppLayout>` explicitly (the current repo convention) and a `<Head title>`.
+- Every page renders its layout explicitly (the current repo convention) — `<AppLayout>`, or
+  `<AuthLayout>` for the `Pages/Auth` screens — and a `<Head title>`.
   Inertia v3's `Page.layout` API exists but is not used here; switching is a repo-wide migration.
 - Optimistic updates: `router.optimistic(...)` or `form.optimistic(...)` before the visit.
 - The root blade is `resources/views/app.blade.php`. Fortify views point at Inertia pages via

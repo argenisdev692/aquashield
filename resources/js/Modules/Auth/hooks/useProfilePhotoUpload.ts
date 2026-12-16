@@ -114,7 +114,7 @@ export function useProfilePhotoUpload() {
             setError(
                 isTimeout(exception)
                     ? 'The upload timed out. Try again.'
-                    : exception instanceof Error
+                    : exception instanceof ProfilePhotoUploadError
                       ? exception.message
                       : 'The profile photo could not be saved. Try again.',
             );
@@ -147,7 +147,7 @@ export function useProfilePhotoUpload() {
             setError(
                 isTimeout(exception)
                     ? 'The request timed out. Try again.'
-                    : exception instanceof Error
+                    : exception instanceof ProfilePhotoUploadError
                       ? exception.message
                       : 'The profile photo could not be removed. Try again.',
             );

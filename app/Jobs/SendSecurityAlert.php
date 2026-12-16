@@ -9,6 +9,7 @@ use App\Mail\SecurityAlertMail;
 use App\Models\User;
 use App\Support\ClientLocation;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
@@ -23,7 +24,7 @@ use Shared\Infrastructure\Mail\MailInterface;
  * with the queue's normal failed-job bookkeeping; the request that changed the
  * credential never waits for Resend.
  */
-final class SendSecurityAlert implements ShouldQueue
+final class SendSecurityAlert implements ShouldBeEncrypted, ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 

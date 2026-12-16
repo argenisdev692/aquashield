@@ -12,15 +12,9 @@ import { useState } from 'react';
 import { useHttp, usePage } from '@inertiajs/react';
 import { Button } from '@/Components/ui/button';
 
-interface CookieConsentData {
-    message: string;
-    acceptLabel: string;
-    endpoint: string;
-}
-
 export default function CookieConsentBanner() {
     const page = usePage<{
-        cookieConsent?: CookieConsentData | null;
+        cookieConsent?: Shared.Application.DTOs.CookieConsentData | null;
     }>();
 
     const consent = page.props.cookieConsent ?? null;

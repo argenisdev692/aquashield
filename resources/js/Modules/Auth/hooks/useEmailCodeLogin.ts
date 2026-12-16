@@ -16,7 +16,9 @@ const isTimeout = (value: unknown): boolean =>
     value instanceof DOMException && value.name === 'TimeoutError';
 
 const errorMessage = (payload: unknown, status: number): string => {
-    if (isRecord(payload)) {
+    // A 5xx body may carry an exception message; never surface it (same rule
+    // as lib/http.ts).
+    if (status < 500 && isRecord(payload)) {
         const errors = payload.errors;
 
         if (isRecord(errors)) {
@@ -191,5 +193,7 @@ export function useEmailCodeLogin() {
         setVerifying(false);
     };
 
-    return { step, email, error, sending, verifying, send, verify, reset };
+    const dismissError = (): void => setError(null);
+
+    return { step, email, error, sending, verifying, send, verify, reset, dismissError };
 }

@@ -9,7 +9,6 @@ use Shared\Domain\Ports\StoragePort;
 use Spatie\LaravelData\Attributes\MapOutputName;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
-use Throwable;
 
 /**
  * Allowlisted user payload for Inertia and the API.
@@ -46,28 +45,16 @@ final class UserData extends Data
         public readonly ?float $latitude,
         public readonly ?float $longitude,
         public readonly bool $termsAndConditions,
-        public readonly ?int $registeredById,
         public readonly bool $twoFactorEnabled,
         public readonly array $permissions,
     ) {}
 
     public static function fromModel(User $user, StoragePort $storage): self
     {
-        $profilePhotoUrl = null;
-
+        // Strict mode throws on an attribute a freshly created model never loaded.
         $profilePhotoPath = array_key_exists('profile_photo_path', $user->getAttributes())
             ? $user->profile_photo_path
             : null;
-
-        if ($profilePhotoPath !== null && $profilePhotoPath !== '') {
-            try {
-                $profilePhotoUrl = $storage->publicUrl($profilePhotoPath);
-            } catch (Throwable) {
-                // A storage outage must not turn the profile page into a 500;
-                // the shell falls back to initials.
-                $profilePhotoUrl = null;
-            }
-        }
 
         /** @var list<string> $permissions */
         $permissions = $user->getAllPermissions()
@@ -93,11 +80,10 @@ final class UserData extends Data
             state: $user->state,
             country: $user->country,
             gender: $user->gender,
-            profilePhotoUrl: $profilePhotoUrl,
+            profilePhotoUrl: ProfilePhotoData::urlFor($profilePhotoPath, $storage),
             latitude: $user->latitude !== null ? (float) $user->latitude : null,
             longitude: $user->longitude !== null ? (float) $user->longitude : null,
             termsAndConditions: (bool) $user->terms_and_conditions,
-            registeredById: $user->registered_by_id,
             twoFactorEnabled: $user->hasEnabledTwoFactorAuthentication(),
             permissions: $permissions,
         );

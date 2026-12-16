@@ -5,8 +5,11 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { useFocusFirstInvalid, useZodForm } from '@/lib/forms';
 import TextField from '@/Components/Forms/TextField';
 import AppButton from '@/Components/Forms/AppButton';
+import FormAlert from '@/Components/Forms/FormAlert';
+import FormStatus from '@/Components/Forms/FormStatus';
 import AuthLayout from '@/Layouts/AuthLayout';
 import { forgotPasswordSchema } from '@/Modules/Auth/schemas/password';
+import { useWriteFailure } from '@/lib/inertia-errors';
 
 interface ForgotPasswordPageProps {
     /** Inertia's PageProps requires an index signature. */
@@ -21,29 +24,25 @@ export default function ForgotPassword() {
         initial: { email: '' },
         schema: forgotPasswordSchema,
     });
-    useFocusFirstInvalid(submitAttempts, errors);
+    const request = useWriteFailure();
+    useFocusFirstInvalid(submitAttempts, request.focusErrors(errors));
 
     return (
         <AuthLayout title="Reset password" subtitle="We'll email you a reset link" width="sm">
             <Head title="Forgot password" />
 
-            {status ? (
-                <p
-                    role="status"
-                    className="mb-4 rounded-lg border border-aq-accent/40 bg-aq-accent/10 px-3 py-2.5 text-sm text-aq-ink"
-                >
-                    {status}
-                </p>
-            ) : null}
+            <FormStatus message={status} />
 
             <form
                 onSubmit={(event) => {
                     event.preventDefault();
-                    submit(() => form.post('/forgot-password'));
+                    submit(() => form.post('/forgot-password', request.handlers));
                 }}
                 className="flex flex-col gap-4"
                 noValidate
             >
+                <FormAlert message={request.failure} />
+
                 <TextField
                     label="Email"
                     name="email"

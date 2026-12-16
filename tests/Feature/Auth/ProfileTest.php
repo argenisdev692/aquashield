@@ -35,7 +35,7 @@ it('renders the account screen with an allowlisted user shape', function (): voi
             ->where('user.name', 'Ada Lovelace')
             ->where('user.email', 'ada@example.com')
             ->where('user.email_verified', true)
-            ->where('user.registered_by_id', null)
+            ->missing('user.registered_by_id')
             ->where('user.profile_photo_url', null)
             ->where('twoFactorEnabled', false)
             ->where('twoFactorConfirmed', false)

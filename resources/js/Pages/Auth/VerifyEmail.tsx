@@ -16,6 +16,9 @@ import { Head, router, usePage } from '@inertiajs/react';
 import { useLogout } from '@/lib/auth';
 import AuthLayout from '@/Layouts/AuthLayout';
 import AppButton from '@/Components/Forms/AppButton';
+import FormAlert from '@/Components/Forms/FormAlert';
+import FormStatus from '@/Components/Forms/FormStatus';
+import { useWriteFailure } from '@/lib/inertia-errors';
 
 interface VerifyEmailPageProps {
     /** Inertia's PageProps requires an index signature. */
@@ -30,6 +33,7 @@ export default function VerifyEmail() {
     const { status, email } = usePage<VerifyEmailPageProps>().props;
     const [resending, setResending] = useState(false);
     const logout = useLogout();
+    const request = useWriteFailure();
 
     const resend = (): void => {
         router.post(
@@ -37,7 +41,11 @@ export default function VerifyEmail() {
             {},
             {
                 preserveScroll: true,
-                onStart: () => setResending(true),
+                ...request.handlers,
+                onStart: () => {
+                    request.clear();
+                    setResending(true);
+                },
                 onFinish: () => setResending(false),
             },
         );
@@ -51,14 +59,13 @@ export default function VerifyEmail() {
         >
             <Head title="Verify your email" />
 
-            {status === 'verification-link-sent' ? (
-                <p
-                    role="status"
-                    className="mb-4 rounded-md border border-aq-accent/40 bg-aq-accent/10 px-3 py-2.5 text-sm font-medium text-aq-ink"
-                >
-                    A new verification link is on its way.
-                </p>
-            ) : null}
+            <FormStatus
+                message={
+                    status === 'verification-link-sent'
+                        ? 'A new verification link is on its way.'
+                        : null
+                }
+            />
 
             <p className="text-sm leading-relaxed text-aq-ink-muted">
                 We sent a verification link to{' '}
@@ -71,8 +78,10 @@ export default function VerifyEmail() {
                     event.preventDefault();
                     resend();
                 }}
-                className="mt-5"
+                className="mt-5 flex flex-col gap-3"
             >
+                <FormAlert message={request.failure} />
+
                 <AppButton type="submit" shine loading={resending} className="h-11 w-full">
                     Resend verification email
                 </AppButton>

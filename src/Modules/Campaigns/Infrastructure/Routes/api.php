@@ -13,7 +13,7 @@ use Modules\Campaigns\Infrastructure\Http\Controllers\Api\CampaignApiController;
 | static segments so "ai" is never captured as a UUID (whereUuid rejects it
 | anyway, but static-before-wildcard is the project convention regardless).
 */
-Route::middleware(['auth:sanctum', 'throttle:60,1'])
+Route::middleware(['auth:sanctum', 'account.active', 'throttle:60,1'])
     ->prefix('campaigns')
     ->name('api.campaigns.')
     ->group(function (): void {

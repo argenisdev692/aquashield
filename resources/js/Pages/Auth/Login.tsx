@@ -5,44 +5,39 @@
  * the passkey sits directly under the primary action as a full-width
  * secondary button — same geometry as the Google CTA — because it is the
  * strongest and fastest way in, and it also reaches the visitor through the
- * browser's autofill (WebAuthn conditional UI on the email field). The two
- * one-time-code transports — emailed code and authenticator code — are
- * alternatives to the password, not peers of it, so they live behind a single
- * "Sign-in options" disclosure instead of three permanently visible rows.
+ * browser's autofill (WebAuthn conditional UI on the email field). The
+ * emailed code is an alternative to the password, not a peer of it, so it is a
+ * quiet row under the passkey.
  *
- * The label "Other ways to sign in" is deliberately absent here: it is
- * Microsoft's escape hatch inside a second-factor challenge, and using it on
- * the first screen reads as "something already went wrong".
+ * There is no "remember me" and no authenticator-code sign-in: the first would
+ * outlive the idle timeout, the second would turn the second factor into the
+ * only one.
  *
- * The code transports open as steps of the same card — their own heading, the
+ * The email code opens as a step of the same card — its own heading, the
  * email carried across, and a back affordance — while the passkey runs in
  * place and follows the redirect the server returns. Google sits above the
  * divider because it is a different account space, not another way to use
  * this one.
  */
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useFocusFirstInvalid, useZodForm } from '@/lib/forms';
-import { ArrowLeft, ChevronDown, ChevronRight, KeyRound, Mail, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, ChevronRight, KeyRound, Mail } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import TextField from '@/Components/Forms/TextField';
 import OtpField from '@/Components/Forms/OtpField';
 import PasswordField from '@/Components/Forms/PasswordField';
-import CheckboxField from '@/Components/Forms/CheckboxField';
 import AppButton from '@/Components/Forms/AppButton';
 import FormAlert from '@/Components/Forms/FormAlert';
+import FormStatus from '@/Components/Forms/FormStatus';
 import AuthLayout from '@/Layouts/AuthLayout';
 import { useEmailCodeLogin } from '@/Modules/Auth/hooks/useEmailCodeLogin';
+import { useWriteFailure } from '@/lib/inertia-errors';
 import { usePasskeyLogin } from '@/Modules/Auth/hooks/usePasskeyLogin';
-import {
-    authenticatorSchema,
-    emailCodeSchema,
-    loginSchema,
-    signInCodeSchema,
-} from '@/Modules/Auth/schemas/login';
+import { loginSchema } from '@/Modules/Auth/schemas/login';
+import { otpCodeSchema, otpEmailSchema } from '@/Modules/Auth/schemas/otp';
 
-type AuthStep = 'password' | 'email-code' | 'authenticator';
+type AuthStep = 'password' | 'email-code';
 
 interface DemoCredentials {
     email: string;
@@ -110,9 +105,7 @@ interface MethodOptionProps {
 }
 
 /**
- * A row inside "Sign-in options". Rows rather than a tab strip: each one names
- * the task and keeps the whole list on one axis under the disclosure trigger.
- * The icon sits in a tinted tile so the row keeps a stable leading edge and the
+ * A secondary sign-in row. The icon sits in a tinted tile so the row keeps a stable leading edge and the
  * transport is recognisable before the label is read.
  */
 function MethodOption({ icon: Icon, label, onClick }: MethodOptionProps) {
@@ -137,21 +130,12 @@ function MethodOption({ icon: Icon, label, onClick }: MethodOptionProps) {
 export default function Login() {
     const { canResetPassword, status, demoCredentials } = usePage<LoginPageProps>().props;
     const [step, setStep] = useState<AuthStep>('password');
-    const [optionsOpen, setOptionsOpen] = useState(false);
-
-    /*
-     * The disclosure needs an id for `aria-controls`. `useId()` output carries
-     * characters that are legal in HTML but awkward in a selector, so it is
-     * normalised the same way the field kit does it.
-     */
-    const disclosureUid = useId();
-    const optionsId = `sign-in-options-${disclosureUid.replace(/[^a-zA-Z0-9_-]/g, '')}`;
 
     /*
      * One address for every transport. The old tabs each owned their own copy,
      * so typing an email and then choosing "Email code" presented an empty
-     * field and made the visitor type it twice. The value is pushed into all
-     * three forms on every keystroke: the active form is not the only one that
+     * field and made the visitor type it twice. The value is pushed into both
+     * forms on every keystroke: the active form is not the only one that
      * can submit — a step switch re-mounts a form that must already be valid.
      */
     const [email, setEmail] = useState(demoCredentials?.email ?? '');
@@ -171,7 +155,6 @@ export default function Login() {
         initial: {
             email: demoCredentials?.email ?? '',
             password: demoCredentials?.password ?? '',
-            remember: false,
         },
         schema: loginSchema,
     });
@@ -186,6 +169,7 @@ export default function Login() {
         send: sendEmailCode,
         verify: verifyEmailCode,
         reset: resetEmailCode,
+        dismissError: dismissEmailCodeError,
     } = useEmailCodeLogin();
 
     const {
@@ -197,7 +181,7 @@ export default function Login() {
         clearError: clearEmailCodeError,
     } = useZodForm({
         initial: { email: demoCredentials?.email ?? '' },
-        schema: emailCodeSchema,
+        schema: otpEmailSchema,
     });
 
     const {
@@ -209,25 +193,24 @@ export default function Login() {
         clearError: clearCodeError,
     } = useZodForm({
         initial: { code: '' },
-        schema: signInCodeSchema,
+        schema: otpCodeSchema,
     });
 
-    /* Authenticator transport — passwordless TOTP from an enrolled secret. */
-    const {
-        form: authenticatorForm,
-        errors: authenticatorErrors,
-        submit: submitAuthenticator,
-        submitAttempts: authenticatorSubmitAttempts,
-        touch: touchAuthenticator,
-        clearError: clearAuthenticatorError,
-    } = useZodForm({
-        initial: { email: demoCredentials?.email ?? '', code: '' },
-        schema: authenticatorSchema,
-    });
-    useFocusFirstInvalid(loginSubmitAttempts, loginErrors);
-    useFocusFirstInvalid(emailCodeSubmitAttempts, emailCodeErrors);
-    useFocusFirstInvalid(codeSubmitAttempts, codeErrors);
-    useFocusFirstInvalid(authenticatorSubmitAttempts, authenticatorErrors);
+    const loginRequest = useWriteFailure();
+
+    /* What the email-code server refuses belongs to the field on screen. */
+    const emailStepError = emailCodeErrors.email ?? emailCodeError ?? undefined;
+    const codeStepError = codeErrors.code ?? emailCodeError ?? undefined;
+
+    useFocusFirstInvalid(loginSubmitAttempts, loginRequest.focusErrors(loginErrors));
+    useFocusFirstInvalid(
+        emailCodeSubmitAttempts,
+        emailCodeStep === 'email' && emailStepError ? { email: emailStepError } : {},
+    );
+    useFocusFirstInvalid(
+        codeSubmitAttempts,
+        emailCodeStep === 'code' && codeStepError ? { code: codeStepError } : {},
+    );
 
     /* Passkey transport — the WebAuthn ceremony lives in the module hook. */
     const passkey = usePasskeyLogin();
@@ -254,18 +237,13 @@ export default function Login() {
      * looking for — and cancelled on unmount so the pending WebAuthn request
      * dies with the component.
      *
-     * `step` is the only dependency on purpose: the two hook functions hold a
-     * ref and a state setter, so their identity changing must not restart the
-     * ceremony.
+     * The passkey button and the password form both end that request, so a
+     * refused attempt starts a new round.
      */
-    /* oxlint-disable react-hooks/exhaustive-deps -- `passkey` is deliberately
-       excluded: its functions are recreated per render, and re-running would
-       restart the WebAuthn conditional-UI ceremony on every keystroke. */
-    useEffect(() => {
-        if (step !== 'password') {
-            return;
-        }
+    const [autofillRound, setAutofillRound] = useState(0);
+    const restartAutofill = (): void => setAutofillRound((round) => round + 1);
 
+    const offerAutofill = useEffectEvent(() => {
         let active = true;
 
         void passkey.startAutofill().then((result) => {
@@ -278,14 +256,29 @@ export default function Login() {
             active = false;
             passkey.cancelAutofill();
         };
-    }, [step]);
-    /* oxlint-enable react-hooks/exhaustive-deps */
+    });
+
+    useEffect(() => {
+        if (step !== 'password') {
+            return;
+        }
+
+        return offerAutofill();
+    }, [step, autofillRound]);
 
     const onPasskeySignIn = (): void => {
         void passkey.signIn().then((result) => {
-            if (mounted.current && result !== null) {
-                router.visit(result.redirect);
+            if (!mounted.current) {
+                return;
             }
+
+            if (result === null) {
+                restartAutofill();
+
+                return;
+            }
+
+            router.visit(result.redirect);
         });
     };
 
@@ -293,10 +286,9 @@ export default function Login() {
         setEmail(value);
         loginForm.setData('email', value);
         emailCodeForm.setData('email', value);
-        authenticatorForm.setData('email', value);
         clearLoginError('email');
         clearEmailCodeError('email');
-        clearAuthenticatorError('email');
+        dismissEmailCodeError();
     };
 
     const onLogin = (): void => {
@@ -308,6 +300,13 @@ export default function Login() {
             loginForm.post('/login', {
                 preserveScroll: true,
                 onFinish: () => loginForm.reset('password'),
+                ...loginRequest.handlers,
+                onError: restartAutofill,
+                onHttpException: (response: { status: number }) => {
+                    restartAutofill();
+
+                    return loginRequest.handlers.onHttpException(response);
+                },
             }),
         );
     };
@@ -337,22 +336,14 @@ export default function Login() {
         });
     };
 
-    const onAuthenticatorSubmit = (): void => {
-        submitAuthenticator(() =>
-            authenticatorForm.post('/login/authenticator', {
-                onSuccess: () => authenticatorForm.reset('code'),
-            }),
-        );
-    };
-
     /** Leave a code transport without losing the address. */
     const goTo = (next: AuthStep): void => {
         resetEmailCode();
         codeForm.reset('code');
+        clearCodeError('code');
+        clearEmailCodeError('email');
+        loginRequest.clear();
         passkey.clearError();
-        // A returning visitor should find the card as it first looked, not the
-        // disclosure they opened on the previous step.
-        setOptionsOpen(false);
         setStep(next);
     };
 
@@ -361,16 +352,10 @@ export default function Login() {
         // a manual query.
         resetEmailCode();
         codeForm.reset('code');
+        clearCodeError('code');
     };
 
     const heading = (() => {
-        if (step === 'authenticator') {
-            return {
-                title: 'Use your authenticator app',
-                subtitle: 'Enter the six-digit code it shows for AquaShield',
-            };
-        }
-
         if (step === 'email-code') {
             return emailCodeStep === 'email'
                 ? {
@@ -390,14 +375,7 @@ export default function Login() {
         <AuthLayout title={heading.title} subtitle={heading.subtitle} width="md" align="start">
             <Head title="Sign in" />
 
-            {status ? (
-                <p
-                    role="status"
-                    className="mb-4 rounded-md border border-aq-accent/40 bg-aq-accent/10 px-3 py-2.5 text-sm font-medium text-aq-ink"
-                >
-                    {status}
-                </p>
-            ) : null}
+            <FormStatus message={status} />
 
             {step === 'password' && demoCredentials ? (
                 <div className="mb-4 rounded-xl border border-aq-line bg-aq-elevated/60 p-4">
@@ -448,7 +426,7 @@ export default function Login() {
                         noValidate
                     >
                         {/* Refused credentials are about the attempt, not about the email field. */}
-                        <FormAlert message={loginForm.errors.email} />
+                        <FormAlert message={loginRequest.failure ?? loginForm.errors.email} />
 
                         <TextField
                             label="Email"
@@ -481,21 +459,11 @@ export default function Login() {
                             required
                         />
 
-                        <div className="flex items-center justify-between gap-4">
-                            <CheckboxField
-                                label="Remember me"
-                                name="remember"
-                                checked={Boolean(loginForm.data.remember)}
-                                onChange={(checked) => loginForm.setData('remember', checked)}
-                                error={loginErrors.remember}
-                            />
-
-                            {canResetPassword ? (
-                                <Link href="/forgot-password" className={linkClass}>
-                                    Forgot password?
-                                </Link>
-                            ) : null}
-                        </div>
+                        {canResetPassword ? (
+                            <Link href="/forgot-password" className={`self-end ${linkClass}`}>
+                                Forgot password?
+                            </Link>
+                        ) : null}
 
                         <AppButton
                             type="submit"
@@ -535,46 +503,12 @@ export default function Login() {
                         </p>
                     ) : null}
 
-                    {/* The one-time-code transports are alternatives to the
-                        password, not peers of it. One quiet disclosure keeps
-                        them discoverable without giving three fallbacks the
-                        weight of the primary form. The trigger is a full-width
-                        button with the label on the start edge and the chevron
-                        on the end edge: a centred label floats away from the
-                        rows it opens, and the disclosure is a button, not a
-                        link. */}
                     <div className="mt-2">
-                        <button
-                            type="button"
-                            aria-expanded={optionsOpen}
-                            aria-controls={optionsId}
-                            onClick={() => setOptionsOpen((open) => !open)}
-                            className="flex h-11 w-full items-center justify-between gap-2 rounded-md px-1 text-sm font-medium text-aq-ink-muted transition-colors hover:text-aq-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-accent motion-reduce:transition-none"
-                        >
-                            <span>Sign-in options</span>
-                            <ChevronDown
-                                aria-hidden="true"
-                                className={cn(
-                                    'size-4 shrink-0 transition-transform motion-reduce:transform-none',
-                                    optionsOpen && 'rotate-180',
-                                )}
-                            />
-                        </button>
-
-                        {optionsOpen ? (
-                            <div id={optionsId} className="mt-1 flex flex-col gap-1">
-                                <MethodOption
-                                    icon={Mail}
-                                    label="Email me a sign-in code"
-                                    onClick={() => goTo('email-code')}
-                                />
-                                <MethodOption
-                                    icon={ShieldCheck}
-                                    label="Use an authenticator app"
-                                    onClick={() => goTo('authenticator')}
-                                />
-                            </div>
-                        ) : null}
+                        <MethodOption
+                            icon={Mail}
+                            label="Email me a sign-in code"
+                            onClick={() => goTo('email-code')}
+                        />
                     </div>
                 </>
             ) : null}
@@ -591,12 +525,6 @@ export default function Login() {
                         className="flex flex-col gap-4"
                         noValidate
                     >
-                        {emailCodeError ? (
-                            <p role="alert" className="text-sm font-medium text-aq-danger-strong">
-                                {emailCodeError}
-                            </p>
-                        ) : null}
-
                         <TextField
                             label="Email"
                             name="email"
@@ -604,7 +532,7 @@ export default function Login() {
                             value={email}
                             onChange={updateEmail}
                             onBlur={() => touchEmailCode('email')}
-                            error={emailCodeErrors.email}
+                            error={emailStepError}
                             autocomplete="username"
                             required
                             autoFocus
@@ -634,12 +562,6 @@ export default function Login() {
                         className="flex flex-col gap-4"
                         noValidate
                     >
-                        {emailCodeError ? (
-                            <p role="alert" className="text-sm font-medium text-aq-danger-strong">
-                                {emailCodeError}
-                            </p>
-                        ) : null}
-
                         <OtpField
                             label="Sign-in code"
                             name="code"
@@ -647,9 +569,10 @@ export default function Login() {
                             onChange={(value) => {
                                 codeForm.setData('code', value);
                                 clearCodeError('code');
+                                dismissEmailCodeError();
                             }}
                             onBlur={() => touchCode('code')}
-                            error={codeErrors.code}
+                            error={codeStepError}
                             required
                             autoFocus
                         />
@@ -661,66 +584,6 @@ export default function Login() {
                         <button type="button" onClick={onUseDifferentEmail} className={linkClass}>
                             Use a different email
                         </button>
-                    </form>
-                </>
-            ) : null}
-
-            {step === 'authenticator' ? (
-                <>
-                    <BackToSignIn onClick={() => goTo('password')} />
-
-                    <form
-                        onSubmit={(event) => {
-                            event.preventDefault();
-                            onAuthenticatorSubmit();
-                        }}
-                        className="flex flex-col gap-4"
-                        noValidate
-                    >
-                        <FormAlert message={authenticatorForm.errors.email} />
-
-                        <TextField
-                            label="Email"
-                            name="email"
-                            type="email"
-                            value={email}
-                            onChange={updateEmail}
-                            onBlur={() => touchAuthenticator('email')}
-                            error={
-                                authenticatorForm.errors.email
-                                    ? undefined
-                                    : authenticatorErrors.email
-                            }
-                            autocomplete="username"
-                            required
-                            autoFocus
-                        />
-
-                        <OtpField
-                            label="Authenticator code"
-                            name="code"
-                            value={authenticatorForm.data.code}
-                            onChange={(value) => {
-                                authenticatorForm.setData('code', value);
-                                clearAuthenticatorError('code');
-                            }}
-                            onBlur={() => touchAuthenticator('code')}
-                            error={authenticatorErrors.code}
-                            required
-                        />
-
-                        <AppButton
-                            type="submit"
-                            loading={authenticatorForm.processing}
-                            className="w-full"
-                        >
-                            Sign in with authenticator
-                        </AppButton>
-
-                        <p className="text-xs leading-relaxed text-aq-ink-muted">
-                            No authenticator yet? Sign in with your password, then scan the QR in
-                            Profile &amp; security.
-                        </p>
                     </form>
                 </>
             ) : null}

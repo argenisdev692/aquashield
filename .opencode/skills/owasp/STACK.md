@@ -45,7 +45,9 @@ $middleware->alias([
 - `RateLimiter::for('login', …)` 5/min per IP+email (`FortifyServiceProvider`); `two-factor` + `passkeys` limiters too. The Fortify-owned password-confirm/change/reset/profile routes are limited by route name in `App\Http\Middleware\ThrottleAuthRoutes` (5/min for password checks/reset requests, 10/min for profile/passkey-delete/reset submission); `otp-send` also has a 10/min per-IP ceiling.
 - Production session env: `SESSION_DRIVER=database`, `SESSION_LIFETIME=120`, `SESSION_ENCRYPT=true`, `SESSION_SECURE_COOKIE=true`, `SESSION_HTTP_ONLY=true`, `SESSION_SAME_SITE=lax`, `SESSION_DOMAIN=null`, `SESSION_COOKIE=__Host-{app}_session`. The `__Host-` prefix is rejected by browsers unless the cookie is `Secure`, `Path=/` and has **no** `Domain` attribute — that is the hardening, and it is why `SESSION_DOMAIN` must stay `null` in production.
 - Login: `$request->session()->regenerate()`. Logout: `Auth::logout()` + `invalidate()` + `regenerateToken()`. Frontend logout: `router.visit('/login')` + `queryClient.clear()`.
-- Idle timeout: sliding-expiration middleware (30 min default, `last_activity` in session).
+- Idle timeout: `EnforceIdleSession` (sliding, `auth.last_activity_at` in session; warns at 5 min, ends the session 75 s later by default). "Remember me" is off for every transport (`User::$rememberTokenName` is empty), so nothing outlives the timeout.
+- API tokens: 1 h (admins) or 24 h, refreshable up to `auth.hardening.api.max_session_days` (7) from the password sign-in.
+- Event listeners are wired by hand; discovery is off (`withEvents(discover: false)`), otherwise every subscriber method runs twice.
 
 ## §3 — Validation, mass assignment, output
 
@@ -167,6 +169,23 @@ One `AiClientInterface` implementation enforces: PII redaction, per-user rate li
 | Password-reset factors      | `ResetUserPassword` deletes tokens, revokes all passkeys, disables TOTP and alerts the owner; the account must re-enrol           |
 | Fortify route throttles     | `App\Http\Middleware\ThrottleAuthRoutes` (confirm/change/reset/profile/passkey-delete); OTP per-IP ceiling                        |
 | Company domain accepted     | `AllowedEmailDomain` includes `aquashieldrestorationusa.com` and supports `AUTH_ALLOWED_EMAIL_DOMAINS`                            |
+
+### Auth hardening batch — 2026-12-16
+
+| Control                        | Evidence                                                                                                  |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| No single-factor TOTP sign-in  | `/login/authenticator` removed                                                                            |
+| Second factor shares lockout   | API and web challenge failures go through `RecordFailedLoginAction`                                       |
+| Lockout cannot shut owner out  | Passkeys ignore the password lock; a password reset clears it                                             |
+| Enumeration-safe recovery      | Neutral reset-link, reset-failure and email-code responses; reset mail queued and encrypted              |
+| Silent lockout                 | A locked account answers like a wrong password; the owner is told by the alert e-mail                     |
+| Forced sign-out clears history | Idle and suspended sign-outs call `Inertia::clearHistory()`                                               |
+| Atomic password change         | New password and token revocation commit together                                                         |
+| Email-code attempts            | 5/min per address and IP, 20/min per IP                                                                   |
+| Google link revocation         | Cleared on password reset and on any e-mail change                                                        |
+| Single-use recovery code       | `ConsumeRecoveryCodeAction` (row lock)                                                                    |
+| Account lifecycle on every API | Enforced by `tests/Feature/Auth/SignInHardeningTest.php` over all `auth:sanctum` routes                   |
+| Profile photos                 | Signed 15-minute URLs. R2 ignores object ACLs: keys stay readable through a bucket's public domain        |
 
 ### Open security backlog (2026-11-28)
 

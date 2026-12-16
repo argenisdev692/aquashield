@@ -45,6 +45,16 @@ describe('OtpField', () => {
         expect(slots().map((slot) => slot.value)).toEqual(['6', '5', '4', '3', '2', '1']);
     });
 
+    it('fills the whole field when a full code is pasted into a later slot', () => {
+        render(<Harness />);
+
+        fireEvent.paste(slots()[3]!, {
+            clipboardData: { getData: () => '654321' },
+        });
+
+        expect(slots().map((slot) => slot.value)).toEqual(['6', '5', '4', '3', '2', '1']);
+    });
+
     it('replaces a filled slot when the new digit is typed without selecting', () => {
         render(<Harness initial="123456" />);
 

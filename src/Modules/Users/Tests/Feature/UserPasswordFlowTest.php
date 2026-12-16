@@ -176,6 +176,7 @@ it('clears verification and notifies the old address when an administrator chang
 
     $target = User::factory()->create([
         'email' => 'old@gmail.com',
+        'google_id' => 'google-old',
     ]);
 
     $this->actingAs($this->admin)
@@ -187,7 +188,8 @@ it('clears verification and notifies the old address when an administrator chang
         ->assertJsonPath('email', 'new@gmail.com')
         ->assertJsonPath('email_verified', false);
 
-    expect($target->refresh()->email_verified_at)->toBeNull();
+    expect($target->refresh()->email_verified_at)->toBeNull()
+        ->and($target->google_id)->toBeNull();
 
     Queue::assertPushed(
         SendEmailVerificationJob::class,

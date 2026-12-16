@@ -40,11 +40,16 @@ class ResetUserPassword implements ResetsUserPasswords
         /*
          * A reset is the recovery path for a compromised credential, so every
          * credential issued before it is untrusted: password, API tokens, web
-         * sessions, passkeys and TOTP. The account must re-enrol its factors.
+         * sessions, the linked Google identity, passkeys and TOTP. The account
+         * must re-enrol its factors. A password lock ends here too: the owner
+         * has just proved control of the mailbox.
          */
         [$revokedPasskeys, $hadTwoFactor] = DB::transaction(function () use ($user, $input): array {
             $user->forceFill([
                 'password' => Hash::make($input['password']),
+                'google_id' => null,
+                'failed_login_attempts' => 0,
+                'locked_until' => null,
             ])->save();
 
             $user->tokens()->delete();

@@ -57,7 +57,6 @@ it('issues a Sanctum token and an allowlisted user payload', function (): void {
                 'username',
                 'email',
                 'email_verified',
-                'registered_by_id',
                 'profile_photo_url',
                 'two_factor_enabled',
                 'permissions',
@@ -68,7 +67,7 @@ it('issues a Sanctum token and an allowlisted user payload', function (): void {
 
     expect($response->json('token'))->toBeString()->not->toBe('')
         ->and($response->json('user.email_verified'))->toBeTrue()
-        ->and($response->json('user.registered_by_id'))->toBeNull()
+        ->and($response->json('user'))->not->toHaveKey('registered_by_id')
         ->and($response->json('user.profile_photo_url'))->toBeNull()
         ->and($response->json('user.two_factor_enabled'))->toBeFalse();
 

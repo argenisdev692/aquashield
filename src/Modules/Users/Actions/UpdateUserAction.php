@@ -66,6 +66,7 @@ final readonly class UpdateUserAction
              */
             if ($previousEmail !== $locked->email) {
                 $locked->email_verified_at = null;
+                $locked->google_id = null;
 
                 if ($locked->isInvited()) {
                     $locked->invitation_sent_at = now();

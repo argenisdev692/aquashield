@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Notifications;
 
 use App\Models\User;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -21,9 +24,18 @@ use Illuminate\Notifications\Notification;
  * vulnerability, and an attacker-controlled Host would otherwise produce a
  * link that points at their domain.
  */
-final class ResetPasswordNotification extends Notification
+final class ResetPasswordNotification extends Notification implements ShouldBeEncrypted, ShouldQueue
 {
-    public function __construct(public readonly string $token) {}
+    use Queueable;
+
+    /**
+     * Queued so the public form answers in the same time whether or not there is
+     * mail to send; encrypted because the payload carries the reset token.
+     */
+    public function __construct(public readonly string $token)
+    {
+        $this->onQueue('emails');
+    }
 
     /**
      * @return array<int, string>

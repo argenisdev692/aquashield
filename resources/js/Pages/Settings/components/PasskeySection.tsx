@@ -124,7 +124,23 @@ export default function PasskeySection({
 
         nameForm.submit(() => {
             void run(async () => {
-                await onAdd(name);
+                try {
+                    await onAdd(name);
+                } catch (caught) {
+                    const error = toPasskeyError(caught);
+
+                    if (error.fieldErrors.name === undefined) {
+                        throw error;
+                    }
+
+                    // The field owns this message, even if the password gate
+                    // closed the dialog on the way here.
+                    nameForm.form.setError('name', error.fieldErrors.name);
+                    setAddOpen(true);
+
+                    return;
+                }
+
                 nameForm.form.reset('name');
                 setAddOpen(false);
                 setNotice('Passkey added. You can now use it to sign in.');
@@ -133,6 +149,30 @@ export default function PasskeySection({
     };
 
     const busy = adding || removingId !== null;
+
+    const closeAdd = (): void => {
+        setAddOpen(false);
+        nameForm.form.reset('name');
+        nameForm.clearError('name');
+        setActionError(null);
+    };
+
+    const closeDelete = (): void => {
+        setDeleteTarget(null);
+        setActionError(null);
+    };
+
+    // Rendered in whichever surface is in front: a modal dialog hides the panel.
+    const errorAlert =
+        actionError === null ? null : (
+            <p
+                role="alert"
+                className="flex items-start gap-2 rounded-lg border border-aq-danger/30 bg-aq-danger/10 px-3 py-2 text-sm text-aq-danger-strong"
+            >
+                <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                {actionError}
+            </p>
+        );
 
     return (
         <div className="flex flex-col gap-4">
@@ -149,15 +189,7 @@ export default function PasskeySection({
                 </p>
             )}
 
-            {actionError !== null && (
-                <p
-                    role="alert"
-                    className="flex items-start gap-2 rounded-lg border border-aq-danger/30 bg-aq-danger/10 px-3 py-2 text-sm text-aq-danger-strong"
-                >
-                    <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                    {actionError}
-                </p>
-            )}
+            {!addOpen && deleteTarget === null && errorAlert}
 
             <SettingsCard
                 title="Passkeys"
@@ -215,7 +247,10 @@ export default function PasskeySection({
                                                     variant="ghost"
                                                     size="sm"
                                                     disabled={busy}
-                                                    onClick={() => setDeleteTarget(passkey)}
+                                                    onClick={() => {
+                                                        setActionError(null);
+                                                        setDeleteTarget(passkey);
+                                                    }}
                                                 >
                                                     <Trash2
                                                         className="mr-1.5 size-3.5"
@@ -233,7 +268,10 @@ export default function PasskeySection({
                                 <AppButton
                                     type="button"
                                     loading={adding}
-                                    onClick={() => setAddOpen(true)}
+                                    onClick={() => {
+                                        setActionError(null);
+                                        setAddOpen(true);
+                                    }}
                                 >
                                     <Plus className="mr-2 size-4" aria-hidden="true" />
                                     Add a passkey
@@ -247,13 +285,8 @@ export default function PasskeySection({
             <Dialog
                 open={addOpen}
                 onOpenChange={(open) => {
-                    if (!adding) {
-                        setAddOpen(open);
-
-                        if (!open) {
-                            nameForm.form.reset('name');
-                            setActionError(null);
-                        }
+                    if (!open && !adding) {
+                        closeAdd();
                     }
                 }}
             >
@@ -274,6 +307,8 @@ export default function PasskeySection({
                         className="flex flex-col gap-4"
                         noValidate
                     >
+                        {errorAlert}
+
                         <FormErrorSummary
                             errors={nameForm.errors}
                             labels={{ name: 'Passkey name' }}
@@ -299,7 +334,7 @@ export default function PasskeySection({
                             <Button
                                 type="button"
                                 variant="outline"
-                                onClick={() => setAddOpen(false)}
+                                onClick={closeAdd}
                                 disabled={adding}
                             >
                                 Cancel
@@ -316,7 +351,7 @@ export default function PasskeySection({
                 open={deleteTarget !== null}
                 onOpenChange={(open) => {
                     if (!open && removingId === null) {
-                        setDeleteTarget(null);
+                        closeDelete();
                     }
                 }}
             >
@@ -330,11 +365,13 @@ export default function PasskeySection({
                         </DialogDescription>
                     </DialogHeader>
 
+                    {errorAlert}
+
                     <DialogFooter>
                         <Button
                             type="button"
                             variant="outline"
-                            onClick={() => setDeleteTarget(null)}
+                            onClick={closeDelete}
                             disabled={removingId !== null}
                         >
                             Keep it

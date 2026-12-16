@@ -7,6 +7,7 @@ namespace App\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -22,6 +23,15 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class EnforceIdleSession
 {
+    /**
+     * Requests a tab nobody is using sends by itself: an error report and the
+     * polled header feeds. They must not count as activity, so a new poll route
+     * belongs in this list.
+     *
+     * @var list<string>
+     */
+    private const array UNATTENDED_ROUTES = ['client-errors.store', 'contact-supports.unread', 'leads.new-summary'];
+
     public function handle(Request $request, Closure $next): Response
     {
         if ($request->user() === null) {
@@ -42,6 +52,8 @@ final class EnforceIdleSession
 
             $session->invalidate();
             $session->regenerateToken();
+            // Back must not redraw signed-in pages from encrypted history.
+            Inertia::clearHistory();
 
             if ($request->header('X-Inertia') !== null) {
                 return response()->noContent(409)->header('X-Inertia-Location', route('login'));
@@ -58,11 +70,9 @@ final class EnforceIdleSession
                 ->with('status', 'Your session expired because it was idle. Sign in again to continue.');
         }
 
-        // Any authenticated request is activity: an Inertia visit, a form
-        // submit, or the explicit keep-alive ping the dialog sends. The
-        // exceptions are requests a tab nobody is using sends by itself: an
-        // error report and the polled header feeds (messages and new leads).
-        if (! $request->routeIs('client-errors.store', 'contact-supports.unread', 'leads.new-summary')) {
+        // Any other authenticated request is activity: an Inertia visit, a form
+        // submit, or the explicit keep-alive ping the dialog sends.
+        if (! $request->routeIs(...self::UNATTENDED_ROUTES)) {
             $session->put('auth.last_activity_at', $now);
         }
 
