@@ -295,7 +295,7 @@ export default function ProjectTypesIndex({
                         errors?.trashed ??
                         null
                     }
-                    onRetry={() => router.reload()}
+                    onRetry={table.retry}
                     emptyTitle={
                         table.hasActiveFilters
                             ? 'No project types match your filters'

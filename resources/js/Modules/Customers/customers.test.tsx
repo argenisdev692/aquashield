@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { ReactNode } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { a11yViolations } from '@/test/a11y';
 import type { AddressSelection, AddressSuggestion } from '@/lib/google-maps';
 
@@ -267,6 +267,20 @@ const type = (name: RegExp | string, value: string): void => {
     fireEvent.change(screen.getByRole('textbox', { name }), { target: { value } });
 };
 
+/** The picker's select: its options open in a popover, outside the dialog. */
+const customerSelect = (dialog: HTMLElement): HTMLElement =>
+    within(dialog).getByRole('combobox', { name: /^Customer/ });
+
+beforeAll(() => {
+    // cmdk measures and scrolls its list; jsdom does neither.
+    globalThis.ResizeObserver = class {
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+    };
+    Element.prototype.scrollIntoView = () => undefined;
+});
+
 afterEach(() => {
     cleanup();
 });
@@ -280,13 +294,19 @@ beforeEach(() => {
 });
 
 describe('customer schema', () => {
-    const valid = { ...customerForm(), first_name: 'Ana', email: 'ana@example.com' };
+    const valid = {
+        ...customerForm(),
+        first_name: 'Ana',
+        last_name: 'Ruiz',
+        email: 'ana@example.com',
+    };
     const accepts = (patch: Partial<typeof valid>) =>
         customerSchema.safeParse({ ...valid, ...patch }).success;
 
-    it('needs a first name and an email, and nothing else', () => {
+    it('needs a first name, a last name and an email, and nothing else', () => {
         expect(accepts({})).toBe(true);
         expect(accepts({ first_name: '  ' })).toBe(false);
+        expect(accepts({ last_name: '  ' })).toBe(false);
         expect(accepts({ email: '' })).toBe(false);
         expect(accepts({ email: 'not-an-email' })).toBe(false);
     });
@@ -712,6 +732,7 @@ describe('CustomerForm', () => {
 
         expect(formPost).not.toHaveBeenCalled();
         expect((await screen.findAllByText('Enter a first name')).length).toBeGreaterThan(0);
+        expect((await screen.findAllByText('Enter a last name')).length).toBeGreaterThan(0);
         expect((await screen.findAllByText('Enter an email address')).length).toBeGreaterThan(0);
     });
 
@@ -733,6 +754,7 @@ describe('CustomerForm', () => {
         const { container } = render(<CustomersCreate />);
 
         type(/^First name/, 'Ana');
+        type(/^Last name/, 'Ruiz');
         type(/^Email/, 'not-an-email');
         submitForm(container);
 
@@ -746,6 +768,7 @@ describe('CustomerForm', () => {
         const { container } = render(<CustomersCreate />);
 
         type(/^First name/, 'Ana');
+        type(/^Last name/, 'Ruiz');
         type(/^Email/, 'ana@example.com');
         submitForm(container);
 
@@ -960,6 +983,11 @@ describe('PropertiesShow', () => {
         menu('Bo Chen', 'Move to additional signer');
 
         expect(put.mock.calls[0]?.[1]).toEqual({ role: 'additional-signer' });
+
+        // The row and its menu are rebuilt elsewhere: focus lands on the card's title.
+        const options = put.mock.calls[0]?.[2] as VisitOptions;
+        act(() => options.onSuccess?.());
+        expect(document.activeElement).toBe(screen.getByRole('heading', { name: /People/ }));
     });
 
     it('removes a person only after confirming, and shows a refusal in the dialog', async () => {
@@ -990,8 +1018,19 @@ describe('PropertiesShow', () => {
 
         fireEvent.click(screen.getByRole('button', { name: 'Add additional signer' }));
         const dialog = await screen.findByRole('dialog');
-        fireEvent.click(await within(dialog).findByRole('radio', { name: 'Cy Diaz' }));
-        expect(within(dialog).queryByRole('radio', { name: 'Ana Ruiz' })).toBeNull();
+        // Nothing is listed in the dialog itself until the select is opened.
+        expect(screen.queryByRole('option')).toBeNull();
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }));
+        expect(put).not.toHaveBeenCalled();
+        expect(
+            (await within(dialog).findAllByText('Choose a customer from the list.')).length,
+        ).toBeGreaterThan(0);
+
+        fireEvent.click(customerSelect(dialog));
+        const cy = await screen.findByRole('option', { name: 'Cy Diaz' });
+        expect(screen.queryByRole('option', { name: 'Ana Ruiz' })).toBeNull();
+        fireEvent.click(cy);
+        expect(customerSelect(dialog).textContent).toContain('Cy Diaz');
         expect(await a11yViolations(dialog)).toEqual([]);
         fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }));
 
@@ -1013,11 +1052,11 @@ describe('PropertiesShow', () => {
         const dialog = await screen.findByRole('dialog');
         fireEvent.click(within(dialog).getByRole('button', { name: 'Create new customer' }));
         type(/^First name/, 'Dee');
+        type(/^Last name/, 'New');
         type(/^Email/, 'dee@example.com');
         fireEvent.click(within(dialog).getByRole('button', { name: 'Create and select' }));
 
-        const chosen = await within(dialog).findByRole('radio', { name: 'Dee New' });
-        expect((chosen as HTMLInputElement).checked).toBe(true);
+        await waitFor(() => expect(customerSelect(dialog).textContent).toContain('Dee New'));
         expect(requestJson.mock.calls.find(([, options]) => options?.method === 'POST')?.[0]).toBe(
             '/customers',
         );
@@ -1068,6 +1107,7 @@ describe('PropertiesShow', () => {
         fireEvent.click(within(dialog).getByRole('button', { name: 'Remove' }));
 
         // The mocked visit never finishes, so the card is still pending here.
+        expect(screen.getByText('Saving the change…')).toBeTruthy();
         const change = screen.getByRole('button', { name: 'Change owner', hidden: true });
         expect(change.hasAttribute('disabled')).toBe(false);
         expect(change.getAttribute('aria-disabled')).toBe('true');
@@ -1104,6 +1144,10 @@ describe('PropertyForm', () => {
         expect(formPost).not.toHaveBeenCalled();
         expect((await screen.findAllByText('Enter the street address')).length).toBeGreaterThan(0);
         expect((await screen.findAllByText('Choose an owner')).length).toBeGreaterThan(0);
+
+        // The summary's link leads somewhere.
+        fireEvent.click(screen.getByRole('button', { name: /^People/ }));
+        expect(document.activeElement).toBe(screen.getByRole('list', { name: 'People' }));
     });
 
     it('starts from the customer the form came from, as the first owner', () => {
@@ -1134,8 +1178,10 @@ describe('PropertyForm', () => {
 
         fireEvent.click(screen.getByRole('button', { name: 'Choose co-owner' }));
         const dialog = await screen.findByRole('dialog');
-        fireEvent.click(await within(dialog).findByRole('radio', { name: 'Bo Chen' }));
-        expect(within(dialog).queryByRole('radio', { name: 'Ana Ruiz' })).toBeNull();
+        fireEvent.click(customerSelect(dialog));
+        const bo = await screen.findByRole('option', { name: 'Bo Chen' });
+        expect(screen.queryByRole('option', { name: 'Ana Ruiz' })).toBeNull();
+        fireEvent.click(bo);
         fireEvent.click(within(dialog).getByRole('button', { name: 'Choose' }));
 
         const place = screen.getByRole('group', { name: /^Co-owner/ });

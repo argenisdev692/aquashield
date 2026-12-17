@@ -297,7 +297,7 @@ export default function ProductsIndex({
                         errors?.trashed ??
                         null
                     }
-                    onRetry={() => router.reload()}
+                    onRetry={table.retry}
                     emptyTitle={
                         table.hasActiveFilters
                             ? 'No products match your filters'

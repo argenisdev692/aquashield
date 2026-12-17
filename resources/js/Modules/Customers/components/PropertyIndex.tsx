@@ -1,4 +1,4 @@
-import { Link, router, usePage } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { Eye, MapPin, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import {
@@ -28,6 +28,7 @@ import {
     type Property,
 } from '../definitions';
 import { useRecordWrites } from '../hooks/useRecordWrites';
+import { MUTED, RECORD_LINK } from './styles';
 
 export interface PropertyIndexProps {
     properties: Modules.Customers.Data.PropertyCollectionData;
@@ -42,12 +43,7 @@ export interface PropertyIndexProps {
     canExport: boolean;
 }
 
-const MUTED = 'text-surface-600 dark:text-surface-300';
-
-const ADDRESS_LINK =
-    'rounded-sm font-medium text-surface-900 underline-offset-2 transition-colors duration-150 hover:text-aq-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none dark:text-surface-0';
-
-/** Module-level on purpose: the table treats columns as a model input. */
+/** Module-level: the filters never change. */
 const FILTERS: CrudFilterDef[] = [
     { key: 'state', label: 'State', type: 'text', placeholder: 'For example TX' },
     {
@@ -94,7 +90,7 @@ function columnsFor(canView: boolean): SimpleColumn<Property>[] {
                     <span className="flex min-w-0 flex-col">
                         <span className="flex min-w-0 flex-wrap items-center gap-2">
                             {canView ? (
-                                <Link href={propertyUrl(row.uuid)} className={ADDRESS_LINK}>
+                                <Link href={propertyUrl(row.uuid)} className={RECORD_LINK}>
                                     {row.address}
                                 </Link>
                             ) : (
@@ -322,7 +318,7 @@ export default function PropertyIndex({
                     deleteDescription="Selected properties are soft-deleted and can be restored later, as long as the address is not taken and the property still has an owner."
                     error={table.error}
                     actionError={writes.writeError ?? tableErrorFrom(errors) ?? filterError}
-                    onRetry={() => router.reload()}
+                    onRetry={table.retry}
                     emptyTitle={
                         table.hasActiveFilters
                             ? 'No properties match your filters'

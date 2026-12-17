@@ -67,6 +67,11 @@ final class CustomerValidation
     }
 
     /**
+     * A first name, a last name and an e-mail are required. A partial update may
+     * leave them out and keep the stored ones, but never blank them. The
+     * `last_name` column stays nullable: a row saved before the rule is read as it
+     * is, and asked for a last name on its next edit.
+     *
      * @param string|null $ignoreUuid the customer being updated
      * @return array<string, array<int, mixed>>
      */
@@ -76,7 +81,7 @@ final class CustomerValidation
 
         return [
             'first_name' => [...$required, 'string', 'max:'.PersonName::MAX_LENGTH, new PersonName],
-            'last_name' => ['bail', 'sometimes', 'nullable', 'string', 'max:'.PersonName::MAX_LENGTH, new PersonName],
+            'last_name' => [...$required, 'string', 'max:'.PersonName::MAX_LENGTH, new PersonName],
             'email' => [
                 ...$required,
                 'string',

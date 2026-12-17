@@ -385,10 +385,12 @@ export default function DataTableKit<TData extends RowData>({
      * overwrites what is being typed.
      */
     const [draftSearch, setDraftSearch] = useState(search);
+    const searchRef = useRef<HTMLInputElement>(null);
     const sentSearch = useRef(search);
 
     useEffect(() => {
-        if (search === sentSearch.current) {
+        // Trimmed: the URL drops the space the user has just typed before the next word.
+        if (search.trim() === sentSearch.current.trim()) {
             return;
         }
 
@@ -654,6 +656,7 @@ export default function DataTableKit<TData extends RowData>({
                                 debounced search would blur the input mid-word on
                                 every pause and force the user to click again. */}
                             <Input
+                                ref={searchRef}
                                 id={searchId}
                                 placeholder={searchPlaceholder}
                                 value={draftSearch}
@@ -663,7 +666,11 @@ export default function DataTableKit<TData extends RowData>({
                             {draftSearch !== '' ? (
                                 <button
                                     type="button"
-                                    onClick={() => setDraftSearch('')}
+                                    onClick={() => {
+                                        // This button goes with the text: keep focus in the box.
+                                        searchRef.current?.focus();
+                                        setDraftSearch('');
+                                    }}
                                     aria-label="Clear search"
                                     className="absolute top-1/2 right-2 grid size-7 -translate-y-1/2 place-items-center rounded-md text-surface-500 transition-colors duration-150 hover:bg-surface-100 hover:text-surface-800 motion-reduce:transition-none dark:hover:bg-surface-800 dark:hover:text-surface-100"
                                 >

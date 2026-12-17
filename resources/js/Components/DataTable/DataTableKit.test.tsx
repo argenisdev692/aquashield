@@ -73,6 +73,30 @@ describe('DataTableKit search', () => {
         expect(props.setSearch).toHaveBeenCalledWith('ac');
     });
 
+    it('keeps the space being typed when the server echoes the trimmed search', () => {
+        const props = createProps();
+        const { rerender } = render(<DataTableKit {...props} />);
+
+        fireEvent.change(searchInput(), { target: { value: 'ada ' } });
+        act(() => {
+            vi.advanceTimersByTime(300);
+        });
+        rerender(<DataTableKit {...props} search="ada" />);
+
+        expect((searchInput() as HTMLInputElement).value).toBe('ada ');
+    });
+
+    it('leaves focus in the box after clearing it', () => {
+        render(<DataTableKit {...createProps()} />);
+        fireEvent.change(searchInput(), { target: { value: 'ada' } });
+
+        const clear = screen.getByRole('button', { name: 'Clear search' });
+        clear.focus();
+        fireEvent.click(clear);
+
+        expect(document.activeElement).toBe(searchInput());
+    });
+
     it('waits for the minimum length and never sends a single character', () => {
         const props = createProps();
 

@@ -1,4 +1,4 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { Eye, Plus } from 'lucide-react';
 import { useState } from 'react';
 import {
@@ -157,7 +157,7 @@ export default function TaxDocumentsIndex({
                     onResetFilters={table.reset}
                     error={table.error}
                     actionError={tableErrorFrom(errors) ?? filterError}
-                    onRetry={() => router.reload()}
+                    onRetry={table.retry}
                     emptyTitle={
                         table.hasActiveFilters ? 'No payees match your filters' : 'No payees yet'
                     }

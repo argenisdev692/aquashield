@@ -439,7 +439,7 @@ export default function PostsIndex() {
                     deleteDescription="Selected posts are soft-deleted and can be restored later."
                     error={table.error}
                     actionError={bulkError ?? tableValidationError}
-                    onRetry={() => router.reload()}
+                    onRetry={table.retry}
                     emptyTitle={
                         table.hasActiveFilters ? 'No posts match your filters' : 'No posts yet'
                     }

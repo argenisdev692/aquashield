@@ -36,6 +36,7 @@ export type DataTableRowAction =
           destructive?: boolean;
           onClick: () => void;
           href?: never;
+          disabled?: boolean;
       };
 
 interface DataTableRowActionsProps {
@@ -90,6 +91,7 @@ export default function DataTableRowActions({
                         <DropdownMenuItem
                             key={action.label}
                             onClick={action.onClick}
+                            disabled={action.disabled}
                             className={className}
                         >
                             {content}

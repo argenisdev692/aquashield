@@ -12,9 +12,9 @@
  *   - `manualSorting` + controlled sorting state
  *   - no sorted/paginated/filtered row models
  *
- * TanStack Table v9 is React Compiler compatible. Keep `columns` stable (the
- * pages define them at module scope) so the column model is not rebuilt on
- * every render.
+ * TanStack Table v9 is React Compiler compatible. Keep `columns` stable so the
+ * column model is not rebuilt on every render: define them at module scope, or,
+ * where they depend on a permission, let the compiler reuse the result.
  */
 import { useMemo, useState } from 'react';
 import {

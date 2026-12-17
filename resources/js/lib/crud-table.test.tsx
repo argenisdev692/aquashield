@@ -207,6 +207,34 @@ describe('useCrudTable', () => {
         expect(result.current.pending).toBe(false);
     });
 
+    it('retries the visit that timed out and clears its error', () => {
+        vi.useFakeTimers();
+        const { result } = renderHook(() => useCrudTable({ endpoint: '/users' }));
+
+        act(() => {
+            result.current.setFilter('status', 'active');
+        });
+        const timedOut = String(visit.mock.calls.at(-1)?.[0]);
+        const options = lastOptions();
+
+        act(() => {
+            options.onCancelToken?.({ cancel: () => options.onCancel?.() });
+            vi.advanceTimersByTime(30_000);
+            options.onFinish?.();
+        });
+        expect(result.current.error).toContain('taking too long');
+
+        act(() => {
+            result.current.retry();
+        });
+
+        expect(result.current.error).toBeNull();
+        expect(result.current.pending).toBe(true);
+        expect(visit).toHaveBeenCalledTimes(2);
+        expect(String(visit.mock.calls.at(-1)?.[0])).toBe(timedOut);
+        vi.useRealTimers();
+    });
+
     it('removes a filter when its value is blank', () => {
         page.url = '/users?filter[status]=active';
 

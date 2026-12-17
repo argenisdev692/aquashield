@@ -63,7 +63,13 @@ export default function PropertyPeopleFields({
             <p className="text-xs text-surface-600 dark:text-surface-300">
                 An owner is required. A co-owner and an additional signer can be added now or later.
             </p>
-            <ul data-field="customers" className="flex flex-col gap-3">
+            {/* Focusable: the error summary sends "People" here. */}
+            <ul
+                data-field="customers"
+                tabIndex={-1}
+                aria-label="People"
+                className="flex flex-col gap-3 rounded-xl transition-shadow duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none"
+            >
                 {roles.map((role) => {
                     const index = people.findIndex((person) => person.role === role.value);
                     const person = people[index];

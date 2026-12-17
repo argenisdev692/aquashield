@@ -1,4 +1,4 @@
-import { Link, router, usePage } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { Eye, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import {
@@ -29,6 +29,7 @@ import {
     type Customer,
 } from '../definitions';
 import { useRecordWrites } from '../hooks/useRecordWrites';
+import { CONTACT_LINK, MUTED, RECORD_LINK } from './styles';
 
 export interface CustomerIndexProps {
     customers: Modules.Customers.Data.CustomerCollectionData;
@@ -43,15 +44,7 @@ export interface CustomerIndexProps {
     canExport: boolean;
 }
 
-const MUTED = 'text-surface-600 dark:text-surface-300';
-
-const NAME_LINK =
-    'rounded-sm font-medium text-surface-900 underline-offset-2 transition-colors duration-150 hover:text-aq-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none dark:text-surface-0';
-
-const CONTACT_LINK =
-    'rounded-sm underline-offset-2 transition-colors duration-150 hover:text-aq-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none';
-
-/** Module-level on purpose: the table treats columns as a model input. */
+/** Module-level: the filters never change. */
 const FILTERS: CrudFilterDef[] = [
     {
         key: 'created',
@@ -102,7 +95,7 @@ function columnsFor(canView: boolean): SimpleColumn<Customer>[] {
                     <span className="flex min-w-0 flex-col">
                         <span className="flex min-w-0 flex-wrap items-center gap-2">
                             {canView ? (
-                                <Link href={customerUrl(row.uuid)} className={NAME_LINK}>
+                                <Link href={customerUrl(row.uuid)} className={RECORD_LINK}>
                                     {row.full_name}
                                 </Link>
                             ) : (
@@ -327,7 +320,7 @@ export default function CustomerIndex({
                     deleteDescription="Selected customers are soft-deleted and can be restored later. A customer who is the last owner of a property stays until another owner is added."
                     error={table.error}
                     actionError={writes.writeError ?? tableErrorFrom(errors) ?? filterError}
-                    onRetry={() => router.reload()}
+                    onRetry={table.retry}
                     emptyTitle={
                         table.hasActiveFilters
                             ? 'No customers match your filters'

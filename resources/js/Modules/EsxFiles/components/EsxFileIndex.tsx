@@ -380,7 +380,7 @@ export default function EsxFileIndex({
                     deleteDescription="Selected files are soft-deleted and can be restored later. Only the files you own are affected."
                     error={table.error}
                     actionError={writeError ?? tableErrorFrom(errors) ?? filterError}
-                    onRetry={() => router.reload()}
+                    onRetry={table.retry}
                     emptyTitle={
                         table.hasActiveFilters
                             ? 'No ESX files match your filters'

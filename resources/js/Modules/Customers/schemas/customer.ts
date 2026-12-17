@@ -1,19 +1,20 @@
 import { z } from 'zod';
-import { optionalPersonNameSchema, personNameSchema } from '@/lib/names';
+import { personNameSchema } from '@/lib/names';
 import { phoneField } from '@/lib/phone';
 import type { Customer } from '../definitions';
 
 /**
- * Mirrors `Modules\Customers\Support\CustomerValidation`. The server normalises
- * (squished names, lower-case e-mail, E.164 phones) and checks the one rule a
- * browser cannot: an e-mail belongs to one active customer.
+ * Mirrors `Modules\Customers\Support\CustomerValidation`. A first name, a last
+ * name and an e-mail are required. The server normalises (squished names,
+ * lower-case e-mail, E.164 phones) and checks the one rule a browser cannot: an
+ * e-mail belongs to one active customer.
  */
 export const CUSTOMER_OCCUPATION_MAX = 120;
 export const CUSTOMER_EMAIL_MAX = 255;
 
 export const customerSchema = z.object({
     first_name: personNameSchema('first name'),
-    last_name: optionalPersonNameSchema,
+    last_name: personNameSchema('last name'),
     email: z
         .string()
         .trim()

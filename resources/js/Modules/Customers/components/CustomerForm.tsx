@@ -120,7 +120,7 @@ export default function CustomerForm({ customer }: CustomerFormProps) {
                             Who they are
                         </CardTitle>
                         <CardDescription>
-                            Names as the customer writes them. Only the first name is required.
+                            Names as the customer writes them. First and last name are required.
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="grid gap-4 sm:grid-cols-2">
@@ -145,6 +145,7 @@ export default function CustomerForm({ customer }: CustomerFormProps) {
                             onBlur={() => touch('last_name')}
                             onChange={(value) => setField('last_name', value)}
                             autocomplete="family-name"
+                            required
                         />
                         <div className="sm:col-span-2">
                             <TextField

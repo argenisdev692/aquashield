@@ -179,27 +179,46 @@ it('rejects invalid input with 422', function (array $payload, string $field): v
     expect(Customer::query()->count())->toBe(0);
 })->with([
     'nothing' => [[], 'first_name'],
-    'no e-mail' => [['first_name' => 'Ana'], 'email'],
-    'bad e-mail' => [['first_name' => 'Ana', 'email' => 'not-an-email'], 'email'],
-    'long name' => [['first_name' => str_repeat('ab', 26), 'email' => 'a@example.com'], 'first_name'],
-    'digits in a name' => [['first_name' => 'Ana2', 'email' => 'a@example.com'], 'first_name'],
+    'no first name' => [['last_name' => 'Ruiz', 'email' => 'a@example.com'], 'first_name'],
+    'no last name' => [['first_name' => 'Ana', 'email' => 'a@example.com'], 'last_name'],
+    'blank last name' => [['first_name' => 'Ana', 'last_name' => '   ', 'email' => 'a@example.com'], 'last_name'],
+    'no e-mail' => [['first_name' => 'Ana', 'last_name' => 'Ruiz'], 'email'],
+    'bad e-mail' => [['first_name' => 'Ana', 'last_name' => 'Ruiz', 'email' => 'not-an-email'], 'email'],
+    'long name' => [['first_name' => str_repeat('ab', 26), 'last_name' => 'Ruiz', 'email' => 'a@example.com'], 'first_name'],
+    'digits in a name' => [['first_name' => 'Ana2', 'last_name' => 'Ruiz', 'email' => 'a@example.com'], 'first_name'],
     'punctuation in a last name' => [['first_name' => 'Ana', 'last_name' => 'Ruiz!', 'email' => 'a@example.com'], 'last_name'],
-    'bad phone' => [['first_name' => 'Ana', 'email' => 'a@example.com', 'cell_phone' => 'call me'], 'cell_phone'],
+    'bad phone' => [['first_name' => 'Ana', 'last_name' => 'Ruiz', 'email' => 'a@example.com', 'cell_phone' => 'call me'], 'cell_phone'],
 ]);
 
 it('keeps one active customer per e-mail, ignoring case, and lets a deleted one go', function (): void {
     $this->actingAs(customerActor());
     $first = Customer::factory()->create(['email' => 'dup@example.com']);
 
-    $this->postJson('/customers', ['first_name' => 'Other', 'email' => 'DUP@example.com'])
+    $this->postJson('/customers', ['first_name' => 'Other', 'last_name' => 'Person', 'email' => 'DUP@example.com'])
         ->assertUnprocessable()
         ->assertJsonValidationErrors('email');
 
     $this->delete("/customers/{$first->uuid}")->assertRedirect();
 
-    $this->post('/customers', ['first_name' => 'Other', 'email' => 'dup@example.com'])->assertRedirect();
+    $this->post('/customers', ['first_name' => 'Other', 'last_name' => 'Person', 'email' => 'dup@example.com'])->assertRedirect();
 
     expect(Customer::query()->count())->toBe(1)->and(Customer::onlyTrashed()->count())->toBe(1);
+});
+
+it('never lets a last name be blanked, but keeps a row saved before the rule until it is edited', function (): void {
+    $this->actingAs(customerActor());
+    $legacy = Customer::factory()->create(['first_name' => 'Old', 'last_name' => null, 'email' => 'old@example.com']);
+
+    // A write that does not touch the name leaves it as it was.
+    $this->put("/customers/{$legacy->uuid}", ['occupation' => 'Pilot'])->assertRedirect();
+    expect($legacy->refresh()->last_name)->toBeNull();
+
+    // A write that sends the name must send a real one.
+    $this->putJson("/customers/{$legacy->uuid}", ['last_name' => '  '])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('last_name');
+    $this->put("/customers/{$legacy->uuid}", ['first_name' => 'Old', 'last_name' => 'timer'])->assertRedirect();
+    expect($legacy->refresh()->last_name)->toBe('Timer');
 });
 
 it('lets the database refuse a duplicate e-mail that slipped past validation', function (): void {
@@ -351,7 +370,7 @@ it('counts properties once per page, without a query per customer', function ():
 it('keeps personal data out of the audit log', function (): void {
     $this->actingAs(customerActor());
 
-    $this->post('/customers', ['first_name' => 'Zelda', 'email' => 'zelda@example.com', 'cell_phone' => '7135550000'])->assertRedirect();
+    $this->post('/customers', ['first_name' => 'Zelda', 'last_name' => 'Fitz', 'email' => 'zelda@example.com', 'cell_phone' => '7135550000'])->assertRedirect();
     $customer = Customer::query()->sole();
     $this->put("/customers/{$customer->uuid}", ['first_name' => 'Zora', 'email' => 'zora@example.com'])->assertRedirect();
     $this->delete("/customers/{$customer->uuid}")->assertRedirect();

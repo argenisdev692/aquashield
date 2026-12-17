@@ -54,6 +54,8 @@ export interface CrudTable {
     pending: boolean;
     /** A failed/timed-out table visit the page can surface next to the rows. */
     error: string | null;
+    /** Clears `error` and repeats the visit that failed. */
+    retry: () => void;
     activeFilterCount: number;
     hasActiveFilters: boolean;
     /** Merge one filter; a blank value removes the key. Resets to page 1. */
@@ -116,6 +118,8 @@ export function useCrudTable({ endpoint, defaults }: CrudTableOptions): CrudTabl
      */
     const desiredRef = useRef<TableState | null>(null);
     const pendingCount = useRef(0);
+    /* The visit `error` is about, so a retry asks for it and not for the view before it. */
+    const failedVisit = useRef<{ target: string; next: TableState; replace: boolean } | null>(null);
     const [desired, setDesired] = useState<TableState | null>(null);
     const [pending, setPending] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -189,6 +193,7 @@ export function useCrudTable({ endpoint, defaults }: CrudTableOptions): CrudTabl
                 },
                 onCancel: () => {
                     if (timedOut) {
+                        failedVisit.current = { target, next, replace };
                         setError(
                             'The request is taking too long. Check your connection and try again.',
                         );
@@ -204,6 +209,14 @@ export function useCrudTable({ endpoint, defaults }: CrudTableOptions): CrudTabl
 
     const visit = (next: TableState, replace = false): void => {
         visitUrl(buildTableUrl(endpoint, next), next, replace);
+    };
+
+    const retry = (): void => {
+        const failed = failedVisit.current;
+
+        if (failed !== null) {
+            visitUrl(failed.target, failed.next, failed.replace);
+        }
     };
 
     const commit = (patch: Partial<TableState>, replace = false): void => {
@@ -281,6 +294,7 @@ export function useCrudTable({ endpoint, defaults }: CrudTableOptions): CrudTabl
         state,
         pending,
         error,
+        retry,
         activeFilterCount,
         hasActiveFilters: activeFilterCount > 0 || state.search.trim() !== '',
         setFilter,

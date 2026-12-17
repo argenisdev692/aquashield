@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import { CrudDialog } from '@/Components/DataTable';
+import { FormAlert } from '@/Components/Forms';
 import NotSet from '@/Components/NotSet';
 import { Button, buttonVariants } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
@@ -31,6 +32,7 @@ import {
 } from '../definitions';
 import { useRecordWrites } from '../hooks/useRecordWrites';
 import PropertyPeopleCard from './PropertyPeopleCard';
+import { MUTED } from './styles';
 
 export interface PropertyShowProps {
     property: Property;
@@ -40,8 +42,6 @@ export interface PropertyShowProps {
     canDelete: boolean;
     canRestore: boolean;
 }
-
-const MUTED = 'text-surface-600 dark:text-surface-300';
 
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {
     return (
@@ -141,14 +141,7 @@ export default function PropertyShow({
                 ) : null}
             </div>
 
-            {writes.writeError === null ? null : (
-                <p
-                    role="alert"
-                    className="rounded-lg border border-aq-danger/40 bg-aq-danger/5 px-3 py-2 text-sm text-aq-danger-strong"
-                >
-                    {writes.writeError}
-                </p>
-            )}
+            <FormAlert message={writes.writeError} />
 
             <section
                 ref={detailsRef}

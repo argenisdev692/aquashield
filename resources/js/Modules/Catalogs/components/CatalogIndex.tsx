@@ -320,7 +320,7 @@ export default function CatalogIndex({
                     }
                     error={table.error}
                     actionError={writeError ?? tableErrorFrom(errors) ?? filterError}
-                    onRetry={() => router.reload()}
+                    onRetry={table.retry}
                     emptyTitle={
                         table.hasActiveFilters
                             ? `No ${catalog.plural} match your filters`

@@ -392,7 +392,7 @@ export default function TemplateIndex({
                     deleteDescription="Selected templates are soft-deleted and can be restored later. Their files are kept."
                     error={table.error}
                     actionError={writeError ?? tableErrorFrom(errors) ?? filterError}
-                    onRetry={() => router.reload()}
+                    onRetry={table.retry}
                     emptyTitle={
                         table.hasActiveFilters
                             ? `No ${definition.title.toLowerCase()} match your filters`

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import { CrudDialog } from '@/Components/DataTable';
+import { FormAlert } from '@/Components/Forms';
 import NotSet from '@/Components/NotSet';
 import { Button, buttonVariants } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
@@ -35,6 +36,7 @@ import {
     type CustomerProperty,
 } from '../definitions';
 import { useRecordWrites } from '../hooks/useRecordWrites';
+import { CONTACT_LINK, MUTED } from './styles';
 
 export interface CustomerShowProps {
     customer: Customer;
@@ -45,13 +47,8 @@ export interface CustomerShowProps {
     canCreateProperty: boolean;
 }
 
-const MUTED = 'text-surface-600 dark:text-surface-300';
-
 /* Real links (they leave the app), drawn as buttons. `cn` drops the base classes a variant replaces. */
 const QUICK_ACTION = cn(buttonVariants({ variant: 'outline', size: 'lg' }));
-
-const CONTACT_LINK =
-    'rounded-sm underline-offset-2 transition-colors duration-150 hover:text-aq-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none';
 
 function Detail({
     label,
@@ -208,14 +205,7 @@ export default function CustomerShow({
                 ) : null}
             </div>
 
-            {writes.writeError === null ? null : (
-                <p
-                    role="alert"
-                    className="rounded-lg border border-aq-danger/40 bg-aq-danger/5 px-3 py-2 text-sm text-aq-danger-strong"
-                >
-                    {writes.writeError}
-                </p>
-            )}
+            <FormAlert message={writes.writeError} />
 
             <section
                 ref={detailsRef}

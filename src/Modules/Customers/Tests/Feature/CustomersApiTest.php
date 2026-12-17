@@ -98,7 +98,7 @@ it('forbids a user holding every permission except the one the route requires', 
 it('creates, shows, patches, deletes and restores a customer', function (): void {
     Sanctum::actingAs(customersApiUser());
 
-    $uuid = $this->postJson('/api/customers', ['first_name' => 'Ana', 'email' => 'Ana@Example.com', 'cell_phone' => '713 555 0101'])
+    $uuid = $this->postJson('/api/customers', ['first_name' => 'Ana', 'last_name' => 'Ruiz', 'email' => 'Ana@Example.com', 'cell_phone' => '713 555 0101'])
         ->assertCreated()
         ->assertJsonPath('data.email', 'ana@example.com')
         ->assertJsonPath('data.cell_phone', '+17135550101')
@@ -116,10 +116,26 @@ it('rejects invalid customer input with 422 and a duplicate e-mail with 422', fu
     Sanctum::actingAs(customersApiUser());
     Customer::factory()->create(['email' => 'taken@example.com']);
 
-    $this->postJson('/api/customers', [])->assertUnprocessable()->assertJsonValidationErrors(['first_name', 'email']);
-    $this->postJson('/api/customers', ['first_name' => 'X', 'email' => 'TAKEN@example.com'])
+    $this->postJson('/api/customers', [])->assertUnprocessable()->assertJsonValidationErrors(['first_name', 'last_name', 'email']);
+    $this->postJson('/api/customers', ['first_name' => 'X', 'last_name' => 'Y', 'email' => 'TAKEN@example.com'])
         ->assertUnprocessable()
         ->assertJsonValidationErrors('email');
+});
+
+it('asks for a last name on create and refuses to blank it on PATCH', function (): void {
+    Sanctum::actingAs(customersApiUser());
+
+    $this->postJson('/api/customers', ['first_name' => 'Ana', 'email' => 'ana@example.com'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('last_name');
+
+    $customer = Customer::factory()->create(['last_name' => 'Ruiz']);
+    $this->patchJson("/api/customers/{$customer->uuid}", ['last_name' => ''])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('last_name');
+    $this->patchJson("/api/customers/{$customer->uuid}", ['last_name' => 'Soto'])
+        ->assertOk()
+        ->assertJsonPath('data.last_name', 'Soto');
 });
 
 it('offers PATCH for a partial update and no PUT, which would promise a replacement', function (): void {

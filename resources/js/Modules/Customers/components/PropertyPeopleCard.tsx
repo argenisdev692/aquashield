@@ -10,11 +10,12 @@
  */
 import { Link, router, usePage } from '@inertiajs/react';
 import { ArrowUpRight, Repeat, UserMinus, Users } from 'lucide-react';
-import { useId, useRef, useState } from 'react';
+import { lazy, Suspense, useId, useRef, useState } from 'react';
 import { CrudDialog } from '@/Components/DataTable';
 import DataTableRowActions, {
     type DataTableRowAction,
 } from '@/Components/DataTable/DataTableRowActions';
+import { FormAlert } from '@/Components/Forms';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import { interruptibleWriteHandlers } from '@/lib/inertia-errors';
@@ -28,7 +29,13 @@ import {
     type PropertyRole,
 } from '../definitions';
 import { isPropertyRole } from '../schemas/property';
-import CustomerPickerDialog from './CustomerPickerDialog';
+import { MUTED, RECORD_LINK } from './styles';
+
+/*
+ * Loaded on the first use: most visits only read the page, and the dialog brings
+ * the phone library and the quick-create form with it.
+ */
+const CustomerPickerDialog = lazy(() => import('./CustomerPickerDialog'));
 
 interface PropertyPeopleCardProps {
     propertyUuid: string;
@@ -41,11 +48,6 @@ interface PropertyPeopleCardProps {
     /** Told while a change is in flight, so the page can hold its own writes. */
     onPendingChange?: (pending: boolean) => void;
 }
-
-const MUTED = 'text-surface-600 dark:text-surface-300';
-
-const NAME_LINK =
-    'rounded-sm font-medium text-surface-900 underline-offset-2 transition-colors duration-150 hover:text-aq-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none dark:text-surface-0';
 
 export default function PropertyPeopleCard({
     propertyUuid,
@@ -177,13 +179,17 @@ export default function PropertyPeopleCard({
                       {
                           label: `Move to ${labelOf(role)}`,
                           icon: <Repeat className="size-4" />,
-                          onClick: () => write('put', person.customer_uuid, { role }),
+                          // The row is rebuilt under its new place, menu and all.
+                          onClick: () =>
+                              write('put', person.customer_uuid, { role }, () =>
+                                  headingRef.current?.focus(),
+                              ),
                       },
                   ]
                 : [];
         });
 
-        return [
+        const actions: DataTableRowAction[] = [
             ...(owner
                 ? []
                 : [
@@ -201,6 +207,11 @@ export default function PropertyPeopleCard({
                 onClick: () => ask('remove', person),
             },
         ];
+
+        // One change at a time: a second would cancel the one in flight.
+        return actions.map((action) =>
+            action.href === undefined ? { ...action, disabled: pending } : action,
+        );
     };
 
     const pickerButton = (option: Option, text: string, disabled: boolean) => (
@@ -239,14 +250,7 @@ export default function PropertyPeopleCard({
                 </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
-                {error === null ? null : (
-                    <p
-                        role="alert"
-                        className="rounded-lg border border-aq-danger/40 bg-aq-danger/5 px-3 py-2 text-sm text-aq-danger-strong"
-                    >
-                        {error}
-                    </p>
-                )}
+                <FormAlert message={error} />
 
                 <ul className="flex flex-col gap-3" aria-busy={pending || undefined}>
                     {roles.map((role) => {
@@ -279,7 +283,7 @@ export default function PropertyPeopleCard({
                                                 {canOpenCustomer ? (
                                                     <Link
                                                         href={customerUrl(person.customer_uuid)}
-                                                        className={`${NAME_LINK} min-w-0 wrap-anywhere`}
+                                                        className={`${RECORD_LINK} min-w-0 wrap-anywhere`}
                                                     >
                                                         {person.full_name}
                                                     </Link>
@@ -330,24 +334,36 @@ export default function PropertyPeopleCard({
                         );
                     })}
                 </ul>
+                {/* Always mounted: a live region added with its text is often not read. */}
+                <p role="status" className={pending ? `text-xs ${MUTED}` : 'sr-only'}>
+                    {pending ? 'Saving the change…' : ''}
+                </p>
             </CardContent>
 
             {picking === null ? null : (
-                <CustomerPickerDialog
-                    title={
-                        picking.value === 'owner' && holders('owner').length > 0
-                            ? 'Change owner'
-                            : `Add ${picking.label.toLowerCase()}`
+                <Suspense
+                    fallback={
+                        <p role="status" className={`px-4 text-xs ${MUTED}`}>
+                            Opening the customer search…
+                        </p>
                     }
-                    description={picking.value === 'owner' ? handOver(null) : undefined}
-                    submitLabel={picking.value === 'owner' ? 'Save' : 'Add'}
-                    excluded={people.map((person) => person.customer_uuid)}
-                    processing={pending}
-                    failure={dialogError}
-                    canCreate={authPermissions.includes('CREATE_CUSTOMER')}
-                    onPick={assign}
-                    onClose={() => setPicking(null)}
-                />
+                >
+                    <CustomerPickerDialog
+                        title={
+                            picking.value === 'owner' && holders('owner').length > 0
+                                ? 'Change owner'
+                                : `Add ${picking.label.toLowerCase()}`
+                        }
+                        description={picking.value === 'owner' ? handOver(null) : undefined}
+                        submitLabel={picking.value === 'owner' ? 'Save' : 'Add'}
+                        excluded={people.map((person) => person.customer_uuid)}
+                        processing={pending}
+                        failure={dialogError}
+                        canCreate={authPermissions.includes('CREATE_CUSTOMER')}
+                        onPick={assign}
+                        onClose={() => setPicking(null)}
+                    />
+                </Suspense>
             )}
 
             <CrudDialog

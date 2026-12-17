@@ -353,7 +353,7 @@ export default function PortfoliosIndex({
                         errors?.trashed ??
                         null
                     }
-                    onRetry={() => router.reload()}
+                    onRetry={table.retry}
                     emptyTitle={
                         table.hasActiveFilters
                             ? 'No portfolios match your filters'

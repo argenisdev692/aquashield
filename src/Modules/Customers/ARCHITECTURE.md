@@ -60,20 +60,21 @@ customer's file or from the property list.
 
 ## Rules and where they hold
 
-| Rule                                                                                                | Enforced in                                                                   | Tested in                           |
-| --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ----------------------------------- |
-| A property is created with at least one owner                                                       | `SavePropertyAction`                                                          | `PropertyOwnershipTest`             |
-| One person per role: one owner, one co-owner, one additional signer; the owner place is handed over | `SignerPlaces`: link; `SavePropertyAction`: create                            | `PropertyOwnershipTest`             |
-| Names and occupation are capitalized                                                                | `CustomerValidation::normalize`; `Customer` accessors for older rows          | `CustomerCrudTest`                  |
-| The last active owner cannot be unlinked or demoted                                                 | `UnlinkCustomerFromPropertyAction`, `LinkCustomerToPropertyAction`            | `PropertyOwnershipTest`             |
-| A customer who is the last owner of a property stays                                                | `DeleteCustomersAction` (one such customer refuses the whole request)         | `PropertyOwnershipTest`             |
-| A property returns only with an active owner                                                        | `RestorePropertiesAction`                                                     | `PropertyOwnershipTest`             |
-| One active customer per e-mail, ignoring case                                                       | `CustomerValidation`, partial unique index `customers_email_active_unique`    | `CustomerCrudTest`                  |
-| One active property per address (street, unit, city, state, ZIP code, country)                      | partial unique index `properties_address_active_unique`, `SavePropertyAction` | `PropertyCrudTest`                  |
-| A deleted customer cannot return onto a taken e-mail                                                | `RestoreCustomersAction`                                                      | `CustomerCrudTest`                  |
-| A customer holds one role per property                                                              | unique `(customer_id, property_id)`, `LinkCustomerToPropertyAction` upserts   | `PropertyOwnershipTest`             |
-| The rule holds under concurrent writes                                                              | Row locks, customers then properties, both in key order (see below)           | `OwnerRuleConcurrencyTest` (opt-in) |
-| No personal data in the audit log or in an export formula                                           | `getActivitylogOptions`, `SpreadsheetCell::sanitise`                          | `CustomerCrudTest`                  |
+| Rule                                                                                                | Enforced in                                                                   | Tested in                              |
+| --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------- |
+| A property is created with at least one owner                                                       | `SavePropertyAction`                                                          | `PropertyOwnershipTest`                |
+| One person per role: one owner, one co-owner, one additional signer; the owner place is handed over | `SignerPlaces`: link; `SavePropertyAction`: create                            | `PropertyOwnershipTest`                |
+| Names and occupation are capitalized                                                                | `CustomerValidation::normalize`; `Customer` accessors for older rows          | `CustomerCrudTest`                     |
+| A customer has a first name and a last name (a partial update may omit them, never blank them)      | `CustomerValidation::rules`; the column stays nullable for rows saved before  | `CustomerCrudTest`, `CustomersApiTest` |
+| The last active owner cannot be unlinked or demoted                                                 | `UnlinkCustomerFromPropertyAction`, `LinkCustomerToPropertyAction`            | `PropertyOwnershipTest`                |
+| A customer who is the last owner of a property stays                                                | `DeleteCustomersAction` (one such customer refuses the whole request)         | `PropertyOwnershipTest`                |
+| A property returns only with an active owner                                                        | `RestorePropertiesAction`                                                     | `PropertyOwnershipTest`                |
+| One active customer per e-mail, ignoring case                                                       | `CustomerValidation`, partial unique index `customers_email_active_unique`    | `CustomerCrudTest`                     |
+| One active property per address (street, unit, city, state, ZIP code, country)                      | partial unique index `properties_address_active_unique`, `SavePropertyAction` | `PropertyCrudTest`                     |
+| A deleted customer cannot return onto a taken e-mail                                                | `RestoreCustomersAction`                                                      | `CustomerCrudTest`                     |
+| A customer holds one role per property                                                              | unique `(customer_id, property_id)`, `LinkCustomerToPropertyAction` upserts   | `PropertyOwnershipTest`                |
+| The rule holds under concurrent writes                                                              | Row locks, customers then properties, both in key order (see below)           | `OwnerRuleConcurrencyTest` (opt-in)    |
+| No personal data in the audit log or in an export formula                                           | `getActivitylogOptions`, `SpreadsheetCell::sanitise`                          | `CustomerCrudTest`                     |
 
 ## Security and consistency
 

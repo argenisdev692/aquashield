@@ -1,5 +1,5 @@
 /** The contact form inbox on the shared table kit. The URL owns the table state. */
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import { Eye, Mail, MailOpen, RotateCcw, Trash2 } from 'lucide-react';
 import {
     CrudDialog,
@@ -231,7 +231,7 @@ export default function ContactSupportIndex() {
                     deleteDescription="Selected messages are soft-deleted and can be restored later."
                     error={table.error}
                     actionError={actions.actionError ?? tableErrorFrom(page.props.errors)}
-                    onRetry={() => router.reload()}
+                    onRetry={table.retry}
                     emptyTitle={
                         table.hasActiveFilters
                             ? 'No messages match your filters'

@@ -394,7 +394,7 @@ export default function BlogCategoriesIndex() {
                     deleteDescription="Selected categories are soft-deleted and can be restored later."
                     error={table.error}
                     actionError={bulkError ?? tableValidationError}
-                    onRetry={() => router.reload()}
+                    onRetry={table.retry}
                     emptyTitle={
                         table.hasActiveFilters
                             ? 'No blog categories match your filters'

@@ -121,9 +121,9 @@ export default function CountryPicker({
                 aria-label="Choose a country calling code"
                 className="w-[min(22rem,calc(100vw-2rem))] p-0"
             >
-                <Command>
+                {/* Names the search box: cmdk overrides an `aria-label` on it. */}
+                <Command label="Search country by name, ISO code or calling code">
                     <CommandInput
-                        aria-label="Search country by name, ISO code or calling code"
                         placeholder="Search country, ISO or +351"
                         value={search}
                         onValueChange={setSearch}

@@ -23,7 +23,12 @@ import {
     type AddressSelection,
 } from '@/Components/Forms';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
-import { useFocusOnRejection, useUnsavedChangesWarning, useZodForm } from '@/lib/forms';
+import {
+    focusFieldByName,
+    useFocusOnRejection,
+    useUnsavedChangesWarning,
+    useZodForm,
+} from '@/lib/forms';
 import { writeFailureHandlers } from '@/lib/inertia-errors';
 import { useNavigationGuard } from '@/lib/leave-guard';
 import {
@@ -69,6 +74,15 @@ interface PropertyFormProps {
 }
 
 const NO_SEED: Option[] = [];
+
+/**
+ * The control that answers for an error with none of its own: a role is changed
+ * through its place's person, and the pin through the address search.
+ */
+const focusTarget = (field: string): string =>
+    field === 'latitude' || field === 'longitude'
+        ? 'address'
+        : field.replace(/^(customers\.\d+\.)role$/, '$1customer_uuid');
 
 /** Four decimals is about ten metres: enough to read, never the stored precision. */
 const shortCoordinate = (value: string): string => Number(value).toFixed(4);
@@ -198,6 +212,7 @@ export default function PropertyForm({
                         errors={listed.errors}
                         labels={{ ...LABELS, ...listed.labels }}
                         submitAttempts={submitAttempts}
+                        onFieldFocus={(field) => focusFieldByName(focusTarget(field))}
                     />
                 </div>
 
@@ -283,7 +298,6 @@ export default function PropertyForm({
                             onBlur={() => touch('zip_code')}
                             onChange={(value) => editAddress({ zip_code: value })}
                             maxLength={20}
-                            inputMode="numeric"
                             autocomplete="postal-code"
                         />
                         <TextField

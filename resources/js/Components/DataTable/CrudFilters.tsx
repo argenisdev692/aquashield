@@ -16,7 +16,7 @@
  * "remove the key", and a date range repairs the opposite bound instead of
  * submitting an invalid range.
  */
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Calendar, Check, Filter, X } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import {
@@ -362,6 +362,7 @@ function TextFilter({
 }) {
     const uid = useId();
     const id = `filter-${def.key}-${uid}`;
+    const inputRef = useRef<HTMLInputElement>(null);
 
     return (
         <div className="flex flex-col gap-1.5">
@@ -370,6 +371,7 @@ function TextFilter({
             </label>
             <div className="relative">
                 <Input
+                    ref={inputRef}
                     id={id}
                     name={def.key}
                     type="text"
@@ -382,7 +384,11 @@ function TextFilter({
                 {value !== '' ? (
                     <button
                         type="button"
-                        onClick={() => onChange('')}
+                        onClick={() => {
+                            // This button goes with the text: keep focus in the box.
+                            inputRef.current?.focus();
+                            onChange('');
+                        }}
                         disabled={disabled}
                         aria-label={`Clear ${def.label}`}
                         className="absolute top-1/2 right-1.5 grid size-6 -translate-y-1/2 place-items-center rounded-md text-surface-500 transition-colors duration-150 hover:bg-surface-100 hover:text-surface-800 motion-reduce:transition-none dark:hover:bg-surface-800 dark:hover:text-surface-100"
@@ -455,6 +461,7 @@ function SearchableSelectFilter({
     const selected = def.options.find((option) => option.value === value);
     const allLabel = def.placeholder ?? 'All';
     const [query, setQuery] = useState('');
+    const inputRef = useRef<HTMLInputElement>(null);
     const preview = previewOptions(def.options, value === '' ? [] : [value], query);
 
     return (
@@ -475,7 +482,11 @@ function SearchableSelectFilter({
                 {value !== '' ? (
                     <button
                         type="button"
-                        onClick={() => onChange('')}
+                        onClick={() => {
+                            // This button goes with the value: keep focus in the filter.
+                            inputRef.current?.focus();
+                            onChange('');
+                        }}
                         disabled={disabled}
                         aria-label={`Clear ${def.label}`}
                         className="grid size-6 shrink-0 place-items-center rounded-md text-surface-500 transition-colors duration-150 hover:bg-surface-100 hover:text-surface-800 motion-reduce:transition-none dark:hover:bg-surface-800 dark:hover:text-surface-100"
@@ -486,6 +497,8 @@ function SearchableSelectFilter({
             </div>
 
             <Command
+                // Names the search box: cmdk overrides an `aria-label` on it.
+                label={`Search ${def.label}`}
                 aria-label={def.label}
                 className={cn(
                     'h-auto w-full rounded-lg border border-surface-200 dark:border-surface-700',
@@ -494,7 +507,7 @@ function SearchableSelectFilter({
             >
                 <CommandInput
                     placeholder={`Search ${def.label.toLowerCase()}…`}
-                    aria-label={`Search ${def.label}`}
+                    ref={inputRef}
                     value={query}
                     onValueChange={setQuery}
                     disabled={disabled}
@@ -546,6 +559,7 @@ function MultiSelectFilter({
     const uid = useId();
     const id = `filter-${def.key}-${uid}`;
     const allLabel = def.placeholder ?? 'Any';
+    const inputRef = useRef<HTMLInputElement>(null);
     const toggle = (entry: string): void => {
         onChange(
             value.includes(entry)
@@ -561,6 +575,7 @@ function MultiSelectFilter({
             </span>
 
             <Command
+                label={`Search ${def.label}`}
                 aria-labelledby={id}
                 className={cn(
                     'h-auto w-full rounded-lg border border-surface-200 dark:border-surface-700',
@@ -568,8 +583,8 @@ function MultiSelectFilter({
                 )}
             >
                 <CommandInput
+                    ref={inputRef}
                     placeholder={`Search ${def.label.toLowerCase()}…`}
-                    aria-label={`Search ${def.label}`}
                     disabled={disabled}
                 />
                 <CommandList className="max-h-40">
@@ -613,7 +628,11 @@ function MultiSelectFilter({
             {value.length > 0 ? (
                 <button
                     type="button"
-                    onClick={() => onChange([])}
+                    onClick={() => {
+                        // This button goes with the value: keep focus in the filter.
+                        inputRef.current?.focus();
+                        onChange([]);
+                    }}
                     disabled={disabled}
                     className="self-start text-xs font-medium text-surface-500 transition-colors duration-150 hover:text-surface-800 motion-reduce:transition-none dark:text-surface-300 dark:hover:text-surface-100"
                 >
@@ -710,6 +729,7 @@ function DateRangeFilter({
     const groupId = `filter-date-group-${uid}`;
     const { fromKey, toKey } = dateKeys(def);
     const active = valueFrom !== '' || valueTo !== '';
+    const inputRef = useRef<HTMLInputElement>(null);
 
     const activePreset = PRESETS.find((preset) => {
         if (preset.value === 'all') {
@@ -751,6 +771,7 @@ function DateRangeFilter({
                 <label className="flex flex-col gap-1 text-xs text-surface-500 dark:text-surface-300">
                     From
                     <Input
+                        ref={inputRef}
                         id={`filter-from-${uid}`}
                         type="date"
                         value={valueFrom}
@@ -806,7 +827,11 @@ function DateRangeFilter({
                     size="sm"
                     variant="ghost"
                     className="h-7 self-start px-2 text-xs text-surface-600 dark:text-surface-300"
-                    onClick={() => onChange({ [fromKey]: null, [toKey]: null })}
+                    onClick={() => {
+                        // This button goes with the value: keep focus in the filter.
+                        inputRef.current?.focus();
+                        onChange({ [fromKey]: null, [toKey]: null });
+                    }}
                     disabled={disabled}
                     aria-label={`Clear ${def.label}`}
                 >
