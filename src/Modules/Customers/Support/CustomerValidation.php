@@ -6,6 +6,7 @@ namespace Modules\Customers\Support;
 
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Shared\Application\Rules\PersonName;
 use Shared\Domain\Services\UsPhoneNormalizer;
 use Shared\Support\CatalogInput;
 
@@ -14,17 +15,22 @@ final class CustomerValidation
 {
     /**
      * Applied before validation, so the uniqueness rule compares what would
-     * actually be written: squished names, a lower-case e-mail, E.164 phones.
+     * actually be written: capitalized names and occupation, a lower-case
+     * e-mail, E.164 phones.
      *
      * @param array<string, mixed> $input
      * @return array<string, mixed>
      */
     public static function normalize(array $input): array
     {
-        foreach (['first_name', 'last_name', 'occupation'] as $key) {
+        foreach (['first_name', 'last_name'] as $key) {
             if (is_string($input[$key] ?? null)) {
-                $input[$key] = Str::squish($input[$key]);
+                $input[$key] = PersonName::normalize($input[$key]);
             }
+        }
+
+        if (is_string($input['occupation'] ?? null)) {
+            $input['occupation'] = self::capitalizeWords(Str::squish($input['occupation']));
         }
 
         if (is_string($input['email'] ?? null)) {
@@ -38,6 +44,20 @@ final class CustomerValidation
         }
 
         return $input;
+    }
+
+    /**
+     * Upper-cases the first letter of each word and leaves the rest as typed, so
+     * an acronym such as "HVAC" survives. Client mirror: `capitalizeWords` in
+     * `resources/js/lib/names.ts`.
+     */
+    public static function capitalizeWords(string $value): string
+    {
+        return (string) preg_replace_callback(
+            '/(^|[\s\-\/(])(\p{Ll})/u',
+            static fn (array $match): string => $match[1].mb_strtoupper($match[2]),
+            $value,
+        );
     }
 
     /** @return list<string> every key `normalize()` reads */
@@ -55,8 +75,8 @@ final class CustomerValidation
         $required = [...($partial ? ['sometimes'] : []), 'bail', 'required'];
 
         return [
-            'first_name' => [...$required, 'string', 'max:120'],
-            'last_name' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'first_name' => [...$required, 'string', 'max:'.PersonName::MAX_LENGTH, new PersonName],
+            'last_name' => ['bail', 'sometimes', 'nullable', 'string', 'max:'.PersonName::MAX_LENGTH, new PersonName],
             'email' => [
                 ...$required,
                 'string',

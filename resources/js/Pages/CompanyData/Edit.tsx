@@ -10,7 +10,7 @@
  * address fields are capability-gated too, never role-inferred in the browser.
  */
 import { useEffect, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { SubmitEvent } from 'react';
 import { Head } from '@inertiajs/react';
 import { Building2, Image as ImageIcon, Landmark, Lock, MapPin, Share2 } from 'lucide-react';
 import AppLayout from '@/Layouts/AppLayout';
@@ -172,7 +172,7 @@ export default function CompanyDataEdit({
 
     const readOnly = !canUpdate;
 
-    const onSubmit = (event: FormEvent<HTMLFormElement>): void => {
+    const onSubmit = (event: SubmitEvent<HTMLFormElement>): void => {
         event.preventDefault();
 
         submit(() => {

@@ -98,7 +98,7 @@ export default function CatalogForm({ catalog, record }: CatalogFormProps) {
         phone !== (record?.phone ?? ''),
     );
 
-    const onSubmit = (event: React.FormEvent): void => {
+    const onSubmit = (event: React.SubmitEvent<HTMLFormElement>): void => {
         event.preventDefault();
 
         if (form.processing) {

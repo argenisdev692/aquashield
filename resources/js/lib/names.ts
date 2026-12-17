@@ -40,6 +40,16 @@ const capitalize = (value: string): string =>
         );
 
 /**
+ * Upper-cases the first letter of each word and leaves the rest as typed, so an
+ * acronym such as "HVAC" survives. For free text such as an occupation.
+ */
+export const capitalizeWords = (value: string): string =>
+    value.replace(
+        /(^|[\s\-/(])(\p{Ll})/gu,
+        (_match, lead: string, letter: string) => lead + upper(letter),
+    );
+
+/**
  * Applied on every keystroke: refuses what a name cannot hold and capitalizes
  * it. A trailing separator stays, or the next part could never be typed.
  */

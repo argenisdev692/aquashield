@@ -108,7 +108,7 @@ function SigningForm({
 
     const lines = certification.wording.split('\n');
 
-    const onSubmit = (event: React.FormEvent): void => {
+    const onSubmit = (event: React.SubmitEvent<HTMLFormElement>): void => {
         event.preventDefault();
 
         if (form.processing) {

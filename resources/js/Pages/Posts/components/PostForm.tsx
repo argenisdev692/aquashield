@@ -1,7 +1,7 @@
 import { Skeleton } from '@/Components/ui/skeleton';
 import { router } from '@inertiajs/react';
 import { Eye, Image as ImageIcon, PencilLine, RotateCcw, Sparkles, Trash2 } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type FormEvent, lazy, Suspense } from 'react';
+import { useEffect, useId, useRef, useState, type SubmitEvent, lazy, Suspense } from 'react';
 import { CrudDialog } from '@/Components/DataTable';
 import {
     FieldShell,
@@ -164,7 +164,7 @@ export default function PostForm({ aiOptions, categoryOptions, post, returnTo }:
         });
     };
 
-    const onSubmit = (event: FormEvent<HTMLFormElement>): void => {
+    const onSubmit = (event: SubmitEvent<HTMLFormElement>): void => {
         event.preventDefault();
 
         /*

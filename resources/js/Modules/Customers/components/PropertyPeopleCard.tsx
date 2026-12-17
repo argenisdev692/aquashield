@@ -1,39 +1,34 @@
 /**
- * Who is on a property, and — for someone allowed to change it — the one place
- * to change it: put a person on, change the role they hold, take them off.
+ * Who is on a property: one place per role, and — for someone allowed to change
+ * it — the one place to do it.
  *
  * Every change is its own Inertia write against the ownership endpoint, so the
- * server's rule ("a property keeps an active owner") answers each one. The page
- * never decides it: a refusal comes back as a 422 and is shown here, in place,
- * and the list stays as it was.
+ * server's rules (one person per role, always an owner) answer each one. The
+ * page never decides them: a refusal comes back as a 422 and is shown where the
+ * change was asked for, and the list stays as it was. A change of owner says who
+ * moves where before anyone agrees to it.
  */
-import { Link, router } from '@inertiajs/react';
-import { Loader2, UserMinus, UserPlus, Users } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { Link, router, usePage } from '@inertiajs/react';
+import { ArrowUpRight, Repeat, UserMinus, Users } from 'lucide-react';
+import { useId, useRef, useState } from 'react';
 import { CrudDialog } from '@/Components/DataTable';
-import { FilterSelectField, SelectField, type SelectOption } from '@/Components/Forms';
+import DataTableRowActions, {
+    type DataTableRowAction,
+} from '@/Components/DataTable/DataTableRowActions';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/Components/ui/select';
-import { Tag } from '@/Components/ui/tag';
 import { interruptibleWriteHandlers } from '@/lib/inertia-errors';
 import {
     customerUrl,
     initialsOf,
+    placeForPreviousOwner,
     propertyPersonUrl,
-    roleVariant,
     type Option,
     type PropertyCustomer,
     type PropertyRole,
 } from '../definitions';
-import { searchCustomers } from '../hooks/searchCustomers';
 import { isPropertyRole } from '../schemas/property';
+import CustomerPickerDialog from './CustomerPickerDialog';
 
 interface PropertyPeopleCardProps {
     propertyUuid: string;
@@ -46,8 +41,6 @@ interface PropertyPeopleCardProps {
     /** Told while a change is in flight, so the page can hold its own writes. */
     onPendingChange?: (pending: boolean) => void;
 }
-
-type RoleValue = PropertyRole;
 
 const MUTED = 'text-surface-600 dark:text-surface-300';
 
@@ -62,19 +55,25 @@ export default function PropertyPeopleCard({
     canOpenCustomer,
     onPendingChange,
 }: PropertyPeopleCardProps) {
+    const { authPermissions } = usePage().props;
     const [pending, setPending] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const [removing, setRemoving] = useState<PropertyCustomer | null>(null);
-    const [removeError, setRemoveError] = useState<string | null>(null);
-    const [removeDone, setRemoveDone] = useState(false);
-    const [candidate, setCandidate] = useState<string | null>(null);
-    const [candidateRole, setCandidateRole] = useState<RoleValue>('co-owner');
-    // Remounting the picker is how it forgets the person that was just added.
-    const [pickerKey, setPickerKey] = useState(0);
+    const [picking, setPicking] = useState<Option | null>(null);
+    const [confirming, setConfirming] = useState<{
+        kind: 'remove' | 'promote';
+        person: PropertyCustomer;
+    } | null>(null);
+    const [dialogError, setDialogError] = useState<string | null>(null);
+    const [confirmed, setConfirmed] = useState(false);
     const headingRef = useRef<HTMLHeadingElement>(null);
+    const groupId = useId();
 
-    const roleOptions = roles.map((role) => ({ value: role.value, label: role.label }));
-    const onProperty = new Set(people.map((person) => person.customer_uuid));
+    const holders = (role: string): PropertyCustomer[] =>
+        people.filter((person) => person.role === role);
+    const labelOf = (role: string): string =>
+        roles.find((option) => option.value === role)?.label.toLowerCase() ?? role;
+    const canReplaceOwner = placeForPreviousOwner(people, null) !== null;
+
     const markPending = (next: boolean): void => {
         setPending(next);
         onPendingChange?.(next);
@@ -83,7 +82,7 @@ export default function PropertyPeopleCard({
     const write = (
         method: 'put' | 'delete',
         customerUuid: string,
-        body: { role: RoleValue } | undefined,
+        body: { role: PropertyRole } | undefined,
         onSuccess?: () => void,
         report: (message: string) => void = setError,
     ): void => {
@@ -93,6 +92,7 @@ export default function PropertyPeopleCard({
 
         markPending(true);
         setError(null);
+        setDialogError(null);
 
         const options = {
             preserveScroll: true,
@@ -109,47 +109,116 @@ export default function PropertyPeopleCard({
         }
     };
 
-    const changeRole = (person: PropertyCustomer, value: string | null): void => {
-        if (isPropertyRole(value) && value !== person.role) {
-            write('put', person.customer_uuid, { role: value });
-        }
+    const ask = (kind: 'remove' | 'promote', person: PropertyCustomer): void => {
+        setDialogError(null);
+        setConfirmed(false);
+        setConfirming({ kind, person });
     };
 
-    const add = (): void => {
-        if (candidate === null) {
+    const confirm = (): void => {
+        if (confirming === null) {
             return;
         }
 
-        write('put', candidate, { role: candidateRole }, () => {
-            setCandidate(null);
-            setPickerKey((key) => key + 1);
-        });
-    };
+        const promote = confirming.kind === 'promote';
 
-    const confirmRemove = (): void => {
-        if (removing === null) {
-            return;
-        }
-
-        setRemoveError(null);
         write(
-            'delete',
-            removing.customer_uuid,
-            undefined,
+            promote ? 'put' : 'delete',
+            confirming.person.customer_uuid,
+            promote ? { role: 'owner' } : undefined,
             () => {
-                setRemoveDone(true);
-                setRemoving(null);
+                setConfirmed(true);
+                setConfirming(null);
             },
-            setRemoveError,
+            setDialogError,
         );
     };
 
-    // Someone already on the property is not offered again.
-    const search = async (query: string, signal: AbortSignal): Promise<SelectOption[]> => {
-        const found = await searchCustomers(query, signal);
+    const assign = (option: Option): void => {
+        const role = picking?.value ?? null;
 
-        return found.filter((option) => !onProperty.has(String(option.value)));
+        if (isPropertyRole(role)) {
+            write(
+                'put',
+                option.value,
+                { role },
+                () => {
+                    setPicking(null);
+                    headingRef.current?.focus();
+                },
+                setDialogError,
+            );
+        }
     };
+
+    /** What happens to the current owner, in words, before anyone agrees to it. */
+    const handOver = (newOwnerUuid: string | null): string | undefined => {
+        const current = holders('owner')[0];
+        const place = placeForPreviousOwner(people, newOwnerUuid);
+
+        return current === undefined || place === null
+            ? undefined
+            : `${current.full_name} moves to ${labelOf(place)}.`;
+    };
+
+    const actionsFor = (person: PropertyCustomer): DataTableRowAction[] => {
+        const owner = person.role === 'owner';
+
+        // The only owner is replaced, never moved or removed.
+        if (owner && holders('owner').length === 1) {
+            return [];
+        }
+
+        const moves = roles.flatMap((option): DataTableRowAction[] => {
+            const role = option.value;
+
+            return isPropertyRole(role) && role !== 'owner' && holders(role).length === 0
+                ? [
+                      {
+                          label: `Move to ${labelOf(role)}`,
+                          icon: <Repeat className="size-4" />,
+                          onClick: () => write('put', person.customer_uuid, { role }),
+                      },
+                  ]
+                : [];
+        });
+
+        return [
+            ...(owner
+                ? []
+                : [
+                      {
+                          label: 'Make owner',
+                          icon: <ArrowUpRight className="size-4" />,
+                          onClick: () => ask('promote', person),
+                      },
+                  ]),
+            ...moves,
+            {
+                label: 'Remove',
+                icon: <UserMinus className="size-4" />,
+                destructive: true,
+                onClick: () => ask('remove', person),
+            },
+        ];
+    };
+
+    const pickerButton = (option: Option, text: string, disabled: boolean) => (
+        <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={disabled}
+            // The button just pressed stays focusable while the write is in flight.
+            focusableWhenDisabled
+            onClick={() => {
+                setDialogError(null);
+                setPicking(option);
+            }}
+        >
+            {text}
+        </Button>
+    );
 
     return (
         <Card>
@@ -165,7 +234,7 @@ export default function PropertyPeopleCard({
                     <span className={`text-sm font-normal ${MUTED}`}>({people.length})</span>
                 </CardTitle>
                 <CardDescription>
-                    Owners, co-owners and additional signers. A property always keeps at least one
+                    One owner, one co-owner and one additional signer. A property always keeps an
                     owner.
                 </CardDescription>
             </CardHeader>
@@ -179,169 +248,134 @@ export default function PropertyPeopleCard({
                     </p>
                 )}
 
-                {people.length === 0 ? (
-                    <p
-                        className={`rounded-xl border border-dashed border-aq-shell-line p-4 text-sm ${MUTED}`}
-                    >
-                        Nobody is on this property.
-                    </p>
-                ) : (
-                    <ul className="flex flex-col gap-2" aria-busy={pending || undefined}>
-                        {people.map((person) => (
-                            <li
-                                key={person.customer_uuid}
-                                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-aq-shell-line p-3"
-                            >
-                                <span className="flex min-w-0 items-center gap-3">
-                                    <span
-                                        aria-hidden="true"
-                                        className="grid size-9 shrink-0 place-items-center rounded-full bg-aq-accent/10 text-xs font-semibold text-aq-accent"
-                                    >
-                                        {initialsOf(person.full_name)}
+                <ul className="flex flex-col gap-3" aria-busy={pending || undefined}>
+                    {roles.map((role) => {
+                        const held = holders(role.value);
+                        const titleId = `${groupId}-${role.value}`;
+
+                        return (
+                            <li key={role.value}>
+                                <div
+                                    role="group"
+                                    aria-labelledby={titleId}
+                                    className="flex flex-col gap-2 rounded-xl border border-aq-shell-line p-3"
+                                >
+                                    <span id={titleId} className={`text-xs font-semibold ${MUTED}`}>
+                                        {role.label}
                                     </span>
-                                    {canOpenCustomer ? (
-                                        <Link
-                                            href={customerUrl(person.customer_uuid)}
-                                            className={`${NAME_LINK} min-w-0 wrap-anywhere`}
+
+                                    {held.map((person) => (
+                                        <div
+                                            key={person.customer_uuid}
+                                            className="flex flex-wrap items-center justify-between gap-3"
                                         >
-                                            {person.full_name}
-                                        </Link>
-                                    ) : (
-                                        <span className="min-w-0 font-medium wrap-anywhere text-surface-900 dark:text-surface-0">
-                                            {person.full_name}
-                                        </span>
-                                    )}
-                                </span>
-
-                                <span className="flex items-center gap-2">
-                                    {canManage ? (
-                                        <>
-                                            <Select
-                                                items={roleOptions}
-                                                value={person.role}
-                                                onValueChange={(value) => changeRole(person, value)}
-                                                // Not `disabled`: that would drop the focus the user is on.
-                                                readOnly={pending}
-                                            >
-                                                <SelectTrigger
-                                                    aria-label={`Role of ${person.full_name}`}
-                                                    className="h-9 w-44"
+                                            <span className="flex min-w-0 items-center gap-3">
+                                                <span
+                                                    aria-hidden="true"
+                                                    className="grid size-9 shrink-0 place-items-center rounded-full bg-aq-accent/10 text-xs font-semibold text-aq-accent"
                                                 >
-                                                    <SelectValue>{person.role_label}</SelectValue>
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    {roleOptions.map((option) => (
-                                                        <SelectItem
-                                                            key={option.value}
-                                                            value={option.value}
-                                                        >
-                                                            {option.label}
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="icon-lg"
-                                                disabled={pending}
-                                                aria-label={`Remove ${person.full_name} from this property`}
-                                                onClick={() => {
-                                                    setRemoveError(null);
-                                                    setRemoveDone(false);
-                                                    setRemoving(person);
-                                                }}
-                                            >
-                                                <UserMinus className="size-4" aria-hidden="true" />
-                                            </Button>
-                                        </>
-                                    ) : (
-                                        <Tag variant={roleVariant(person.role)}>
-                                            {person.role_label}
-                                        </Tag>
-                                    )}
-                                </span>
-                            </li>
-                        ))}
-                    </ul>
-                )}
+                                                    {initialsOf(person.full_name)}
+                                                </span>
+                                                {canOpenCustomer ? (
+                                                    <Link
+                                                        href={customerUrl(person.customer_uuid)}
+                                                        className={`${NAME_LINK} min-w-0 wrap-anywhere`}
+                                                    >
+                                                        {person.full_name}
+                                                    </Link>
+                                                ) : (
+                                                    <span className="min-w-0 font-medium wrap-anywhere text-surface-900 dark:text-surface-0">
+                                                        {person.full_name}
+                                                    </span>
+                                                )}
+                                            </span>
+                                            {canManage ? (
+                                                <span className="flex items-center gap-2">
+                                                    {role.value === 'owner'
+                                                        ? pickerButton(
+                                                              role,
+                                                              'Change owner',
+                                                              pending || !canReplaceOwner,
+                                                          )
+                                                        : null}
+                                                    <DataTableRowActions
+                                                        label={`Actions for ${person.full_name}`}
+                                                        actions={actionsFor(person)}
+                                                    />
+                                                </span>
+                                            ) : null}
+                                        </div>
+                                    ))}
 
-                {canManage ? (
-                    <div className="flex flex-col gap-3 rounded-xl bg-surface-100 p-3 sm:p-4 dark:bg-surface-800">
-                        <p className="flex items-center gap-2 text-sm font-semibold text-surface-800 dark:text-surface-100">
-                            <UserPlus className="size-4 text-aq-accent" aria-hidden="true" />
-                            Add a person
-                        </p>
-                        <div className="grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_12rem_auto]">
-                            <FilterSelectField
-                                key={pickerKey}
-                                label="Customer"
-                                name="new_customer_uuid"
-                                value={candidate}
-                                onChange={(value) =>
-                                    setCandidate(value === null ? null : String(value))
-                                }
-                                fetcher={search}
-                                placeholder="Search customers…"
-                                searchPlaceholder="Type a name…"
-                                emptyText="No customers found."
-                                disabled={pending}
-                                clearable={false}
-                            />
-                            <SelectField
-                                label="Role"
-                                name="new_role"
-                                value={candidateRole}
-                                onChange={(value) => {
-                                    if (isPropertyRole(value)) {
-                                        setCandidateRole(value);
-                                    }
-                                }}
-                                options={roleOptions}
-                                disabled={pending}
-                            />
-                            <Button
-                                type="button"
-                                className="sm:mt-6"
-                                size="lg"
-                                disabled={pending || candidate === null}
-                                // The button just pressed stays focusable while it waits, and after the add.
-                                focusableWhenDisabled
-                                onClick={add}
-                            >
-                                {pending ? (
-                                    <Loader2
-                                        className="size-4 animate-spin motion-reduce:animate-none"
-                                        aria-hidden="true"
-                                    />
-                                ) : (
-                                    <UserPlus className="size-4" aria-hidden="true" />
-                                )}
-                                Add
-                            </Button>
-                        </div>
-                    </div>
-                ) : null}
+                                    {held.length === 0 ? (
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                            <span className={`text-sm ${MUTED}`}>Empty</span>
+                                            {canManage
+                                                ? pickerButton(
+                                                      role,
+                                                      `Add ${role.label.toLowerCase()}`,
+                                                      pending,
+                                                  )
+                                                : null}
+                                        </div>
+                                    ) : null}
+
+                                    {role.value === 'owner' && canManage && !canReplaceOwner ? (
+                                        <p className={`text-xs ${MUTED}`}>
+                                            To bring in a new owner, remove someone first.
+                                        </p>
+                                    ) : null}
+                                </div>
+                            </li>
+                        );
+                    })}
+                </ul>
             </CardContent>
 
+            {picking === null ? null : (
+                <CustomerPickerDialog
+                    title={
+                        picking.value === 'owner' && holders('owner').length > 0
+                            ? 'Change owner'
+                            : `Add ${picking.label.toLowerCase()}`
+                    }
+                    description={picking.value === 'owner' ? handOver(null) : undefined}
+                    submitLabel={picking.value === 'owner' ? 'Save' : 'Add'}
+                    excluded={people.map((person) => person.customer_uuid)}
+                    processing={pending}
+                    failure={dialogError}
+                    canCreate={authPermissions.includes('CREATE_CUSTOMER')}
+                    onPick={assign}
+                    onClose={() => setPicking(null)}
+                />
+            )}
+
             <CrudDialog
-                open={removing !== null}
+                open={confirming !== null}
                 onOpenChange={(open) => {
                     if (!open && !pending) {
-                        setRemoving(null);
+                        setConfirming(null);
                     }
                 }}
-                title="Remove from this property?"
-                description="They stay on file as a customer. The property keeps its other people, and always needs one owner."
-                confirmLabel="Remove"
-                confirmVariant="destructive"
+                title={
+                    confirming?.kind === 'promote' ? 'Make owner?' : 'Remove from this property?'
+                }
+                description={
+                    confirming?.kind === 'promote'
+                        ? handOver(confirming.person.customer_uuid)
+                        : 'They stay on file as a customer. The property always needs an owner.'
+                }
+                confirmLabel={confirming?.kind === 'promote' ? 'Make owner' : 'Remove'}
+                confirmVariant={confirming?.kind === 'promote' ? 'default' : 'destructive'}
                 loading={pending}
-                error={removeError}
-                finalFocus={removeDone ? headingRef : undefined}
-                onConfirm={confirmRemove}
+                error={dialogError}
+                finalFocus={confirmed ? headingRef : undefined}
+                onConfirm={confirm}
             >
                 <p className={`text-sm ${MUTED}`}>
-                    {removing === null ? null : `${removing.full_name} · ${removing.role_label}`}
+                    {confirming === null
+                        ? null
+                        : `${confirming.person.full_name} · ${confirming.person.role_label}`}
                 </p>
             </CrudDialog>
         </Card>

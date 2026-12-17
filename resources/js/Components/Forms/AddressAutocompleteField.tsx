@@ -264,6 +264,11 @@ export default function AddressAutocompleteField({
             return;
         }
 
+        // While a search is pending, the suggestions in state are hidden and stale.
+        if (loading) {
+            return;
+        }
+
         if (!open || suggestions.length === 0) {
             if (event.key === 'ArrowDown' && suggestions.length > 0) {
                 event.preventDefault();

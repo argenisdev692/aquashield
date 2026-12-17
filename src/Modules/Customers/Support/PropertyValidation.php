@@ -11,9 +11,6 @@ use Modules\Customers\Enums\PropertyRole;
 /** The single write contract of a property, shared by the web and the API. */
 final class PropertyValidation
 {
-    /** The most people one property can be created with; more are linked one by one. */
-    public const int MAX_CUSTOMERS_ON_CREATE = 10;
-
     /**
      * @param array<string, mixed> $input
      * @return array<string, mixed>
@@ -65,7 +62,7 @@ final class PropertyValidation
     public static function customersRules(): array
     {
         return [
-            'customers' => ['required', 'array', 'min:1', 'max:'.self::MAX_CUSTOMERS_ON_CREATE],
+            'customers' => ['required', 'array', 'min:1', 'max:'.count(PropertyRole::cases())],
             'customers.*.customer_uuid' => [
                 'bail',
                 'required',
@@ -73,7 +70,7 @@ final class PropertyValidation
                 'distinct',
                 Rule::exists('customers', 'uuid')->whereNull('deleted_at'),
             ],
-            'customers.*.role' => ['required', Rule::enum(PropertyRole::class)],
+            'customers.*.role' => ['required', 'distinct', Rule::enum(PropertyRole::class)],
         ];
     }
 

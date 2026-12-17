@@ -23,6 +23,7 @@ use Modules\Customers\Http\Requests\StoreCustomerRequest;
 use Modules\Customers\Http\Requests\UpdateCustomerRequest;
 use Modules\Customers\Models\Customer;
 use Shared\Application\DTOs\BulkUuidsData;
+use Shared\Application\DTOs\SelectOptionData;
 use Shared\Domain\Enums\Permission;
 
 final readonly class CustomerController
@@ -95,16 +96,21 @@ final readonly class CustomerController
         ));
     }
 
-    public function store(StoreCustomerRequest $request, SaveCustomerAction $save): RedirectResponse
+    public function store(StoreCustomerRequest $request, SaveCustomerAction $save): RedirectResponse|JsonResponse
     {
         $customer = $save->execute($request->validated(), actorId: $this->actor($request)->id);
+
+        // The property screens' picker adds a person without leaving the form.
+        if ($request->wantsJson()) {
+            return response()->json(new SelectOptionData($customer->uuid, $customer->fullName()), 201);
+        }
 
         return to_route('customers.show', ['uuid' => $customer->uuid])->with('status', 'Customer created.');
     }
 
     public function update(UpdateCustomerRequest $request, SaveCustomerAction $save, string $uuid): RedirectResponse
     {
-        $customer = $save->execute($request->validated(), $uuid);
+        $customer = $save->execute($request->safe()->except('updated_at'), $uuid, seenUpdatedAt: $request->validated('updated_at'));
 
         return to_route('customers.show', ['uuid' => $customer->uuid])->with('status', 'Customer updated.');
     }

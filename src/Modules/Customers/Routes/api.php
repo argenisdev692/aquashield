@@ -24,7 +24,7 @@ Route::middleware(['auth:sanctum', 'account.active', 'throttle:90,1,customer-opt
             ->name('options');
     });
 
-Route::middleware(['auth:sanctum', 'account.active', 'throttle:60,1'])
+Route::middleware(['auth:sanctum', 'account.active', 'throttle:60,1,customers'])
     ->prefix('customers')
     ->name('api.customers.')
     ->group(function () use ($can): void {
@@ -51,7 +51,7 @@ Route::middleware(['auth:sanctum', 'account.active', 'throttle:60,1'])
         Route::post('/{uuid}/restore', [CustomerController::class, 'restore'])->whereUuid('uuid')->middleware($can(Permission::RestoreCustomer))->name('restore');
     });
 
-Route::middleware(['auth:sanctum', 'account.active', 'throttle:60,1'])
+Route::middleware(['auth:sanctum', 'account.active', 'throttle:60,1,properties'])
     ->prefix('properties')
     ->name('api.properties.')
     ->group(function () use ($can): void {

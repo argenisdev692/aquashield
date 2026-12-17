@@ -55,6 +55,7 @@ const LABELS: Record<string, string> = {
     latitude: 'Latitude',
     longitude: 'Longitude',
     customers: 'People',
+    updated_at: 'Newer changes',
 };
 
 interface PropertyFormProps {
@@ -96,6 +97,8 @@ export default function PropertyForm({
         schema: propertyFormSchema(!editing),
     });
     const [submitError, setSubmitError] = useState<string | null>(null);
+    // Read once: a refused save refreshes the props, and must not adopt the newer version.
+    const [openedVersion] = useState(property?.updated_at ?? null);
     // A picked address whose city, ZIP and pin have not arrived yet.
     const [locating, setLocating] = useState(false);
     const alertsRef = useRef<HTMLDivElement>(null);
@@ -113,7 +116,13 @@ export default function PropertyForm({
             : [['VIEW_CUSTOMER', customerUrl(initialCustomer.value)] as const]),
         ['VIEW_ANY_PROPERTY', propertyUrl()],
     ]);
-    const listed = peopleSummary(errors, nestedErrors);
+    const listed = peopleSummary(
+        errors,
+        nestedErrors,
+        data.customers.map(
+            (person) => roles.find((option) => option.value === person.role)?.label ?? person.role,
+        ),
+    );
     const summary =
         singleLineAddress({
             address: data.address,
@@ -143,7 +152,7 @@ export default function PropertyForm({
         });
     };
 
-    const onSubmit = (event: React.FormEvent): void => {
+    const onSubmit = (event: React.SubmitEvent<HTMLFormElement>): void => {
         event.preventDefault();
 
         if (form.processing || locating) {
@@ -164,7 +173,10 @@ export default function PropertyForm({
             };
 
             if (editing) {
-                form.transform(addressPayload);
+                form.transform((values) => ({
+                    ...addressPayload(values),
+                    updated_at: openedVersion,
+                }));
                 form.put(propertyUrl(property.uuid), options);
             } else {
                 form.post(propertyUrl(), options);
@@ -335,9 +347,9 @@ export default function PropertyForm({
                                 roles={roles}
                                 seed={initialCustomer === null ? NO_SEED : [initialCustomer]}
                                 disabled={form.processing}
+                                canCreateCustomer={authPermissions.includes('CREATE_CUSTOMER')}
                                 errorFor={fieldError}
                                 onChange={(people) => setField('customers', people)}
-                                onBlur={() => touch('customers')}
                             />
                         </CardContent>
                     </Card>

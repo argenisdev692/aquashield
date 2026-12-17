@@ -45,7 +45,7 @@ duplicate them, and the filters/exports/audit/cache policy would exist twice.
   `whereIn`; the `max:1000` cap stays as the resource bound (no per-item `exists`), and each item carries a
   `max:64` bound matching the name contract.
 - **Exports:** `ExportPort` + `{Role,Permission}ExportTransformer` + Blade views under
-  `resources/views/exports/`. `ExportLimit` caps CSV/XLSX at 10,000 and PDF at 2,000; audited before
+  `resources/views/exports/`. `ExportLimit` caps CSV/XLSX at 10,000 and PDF at 250; audited before
   streaming.
 - **Audit:** `AuditPort`, `log_name = access-control`. Events: `role.created`, `role.updated`,
   `role.deleted`, `role.exported`, `permission.created`, `permission.updated`, `permission.deleted`,
@@ -98,7 +98,7 @@ internal so Spatie's pivot tables are untouched; routes use `->whereUuid()`.
 - Inertia pages are part of this module. The JSON list contract (`rows` + `total`,
   `filter[...]`, `sort`, `per_page`) remains available to table clients.
 - Exports are synchronous and capped per format: CSV/XLSX stream up to 10,000 rows, PDF renders
-  up to 2,000 (dompdf runs in-request). The transformer also applies `limit($cap)` as a race guard, so
+  up to 250 (dompdf runs in-request). The transformer also applies `limit($cap)` as a race guard, so
   a row inserted between the count and the stream cannot exceed the ceiling. The audit row is written
   after the rows are produced, not before the stream starts. A queued export is the follow-up that
   removes the ceiling.

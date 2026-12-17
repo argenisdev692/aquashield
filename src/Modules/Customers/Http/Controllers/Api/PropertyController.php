@@ -90,7 +90,7 @@ final readonly class PropertyController
     #[OpenApiResponse(422, 'Validation error, or the address is already registered', type: 'array{message: string, errors: array<string, list<string>>}')]
     public function update(UpdatePropertyRequest $request, SavePropertyAction $save, string $uuid): JsonResponse
     {
-        $save->execute($request->validated(), $uuid);
+        $save->execute($request->safe()->except('updated_at'), $uuid, seenUpdatedAt: $request->validated('updated_at'));
 
         return response()->json($this->detail($uuid));
     }

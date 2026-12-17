@@ -9,7 +9,9 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
+use Modules\Customers\Actions\SavePropertyAction;
 use Modules\Customers\Enums\PropertyRole;
 use Modules\Customers\Models\Customer;
 use Modules\Customers\Models\CustomerProperty;
@@ -182,15 +184,42 @@ it('rejects invalid input with 422 and writes nothing', function (array $payload
     'long address' => [['address' => str_repeat('a', 256), 'customers' => [['customer_uuid' => 'OWNER', 'role' => 'owner']]], 'address'],
 ]);
 
-it('caps the people a property is created with', function (): void {
-    $people = Customer::factory()->count(11)->create()->map(static fn (Customer $c): array => [
+it('creates a property with one person per role and refuses a fourth', function (): void {
+    $roles = ['owner', 'co-owner', 'additional-signer', 'co-owner'];
+    $people = Customer::factory()->count(4)->create()->values()->map(static fn (Customer $c, int $i): array => [
         'customer_uuid' => $c->uuid,
-        'role' => 'owner',
+        'role' => $roles[$i],
     ])->all();
+    $this->actingAs(propertyActor());
 
-    $this->actingAs(propertyActor())->postJson('/properties', ['address' => '1 A St', 'customers' => $people])
+    $this->postJson('/properties', ['address' => '1 A St', 'customers' => $people])
         ->assertUnprocessable()
         ->assertJsonValidationErrors('customers');
+
+    expect(fn () => app(SavePropertyAction::class)->execute(['address' => '1 A St'], customers: $people))
+        ->toThrow(ValidationException::class)
+        ->and(Property::query()->count())->toBe(0);
+
+    $this->post('/properties', ['address' => '1 A St', 'customers' => array_slice($people, 0, 3)])->assertRedirect();
+
+    expect(CustomerProperty::query()->count())->toBe(3);
+});
+
+it('refuses two people in one role, at the form and at the action', function (): void {
+    [$first, $second] = Customer::factory()->count(2)->create();
+    $people = [
+        ['customer_uuid' => $first->uuid, 'role' => 'owner'],
+        ['customer_uuid' => $second->uuid, 'role' => 'owner'],
+    ];
+    $this->actingAs(propertyActor());
+
+    $this->postJson('/properties', ['address' => '9 Signer Way', 'customers' => $people])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('customers.1.role');
+
+    expect(fn () => app(SavePropertyAction::class)->execute(['address' => '9 Signer Way'], customers: $people))
+        ->toThrow(ValidationException::class)
+        ->and(Property::query()->count())->toBe(0);
 });
 
 it('keeps one active property per address, ignoring case, and lets a deleted one go', function (): void {
@@ -437,7 +466,7 @@ it('exports the filtered list as CSV and audits the export', function (): void {
 
     $csv = $this->get('/properties/export/csv?search=austin')->assertOk()->streamedContent();
 
-    expect($csv)->toContain('Address')->toContain("'=SUM(1+1)")->not->toContain('8 Other St');
+    expect($csv)->toContain('Address')->toContain('Created at (UTC)')->toContain("'=SUM(1+1)")->not->toContain('8 Other St');
     expect(Activity::query()->where('description', 'property.exported')->exists())->toBeTrue();
 });
 
@@ -517,4 +546,22 @@ it('refuses a permission the cache has not seen, although the sidebar list alrea
     Artisan::call('permission:cache-reset');
 
     $this->actingAs($user->fresh())->get('/properties')->assertOk();
+});
+
+it('refuses to save over a change made after the form was opened', function (): void {
+    $this->actingAs(propertyActor());
+    $property = Property::factory()->create(['address_2' => 'Unit 1']);
+    $url = "/properties/{$property->uuid}";
+    $opened = $property->updated_at?->toIso8601String();
+    $this->travel(1)->minutes();
+
+    $this->put($url, ['address_2' => 'Unit 2', 'updated_at' => $opened])->assertSessionHasNoErrors();
+    $this->putJson($url, ['address_2' => 'Unit 3', 'updated_at' => $opened])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrorFor('updated_at');
+    expect($property->refresh()->address_2)->toBe('Unit 2');
+
+    $this->put($url, ['address_2' => 'Unit 3', 'updated_at' => $property->updated_at?->toIso8601String()])
+        ->assertSessionHasNoErrors();
+    expect($property->refresh()->address_2)->toBe('Unit 3');
 });

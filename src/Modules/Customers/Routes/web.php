@@ -25,7 +25,7 @@ Route::middleware(['web', 'auth', 'verified', 'throttle:90,1,customer-options'])
             ->name('options');
     });
 
-Route::middleware(['web', 'auth', 'verified', 'throttle:60,1'])
+Route::middleware(['web', 'auth', 'verified', 'throttle:60,1,customers'])
     ->prefix('customers')
     ->name('customers.')
     ->group(function () use ($can): void {
@@ -56,7 +56,7 @@ Route::middleware(['web', 'auth', 'verified', 'throttle:60,1'])
         Route::patch('/{uuid}/restore', [CustomerController::class, 'restore'])->whereUuid('uuid')->middleware($can(Permission::RestoreCustomer))->name('restore');
     });
 
-Route::middleware(['web', 'auth', 'verified', 'throttle:60,1'])
+Route::middleware(['web', 'auth', 'verified', 'throttle:60,1,properties'])
     ->prefix('properties')
     ->name('properties.')
     ->group(function () use ($can): void {

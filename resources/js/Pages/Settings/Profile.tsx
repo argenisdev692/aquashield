@@ -152,7 +152,7 @@ export default function Profile() {
         }
     };
 
-    const onSubmitDetails = (event: React.FormEvent): void => {
+    const onSubmitDetails = (event: React.SubmitEvent<HTMLFormElement>): void => {
         event.preventDefault();
 
         detailsForm.submit(() => {
@@ -169,7 +169,7 @@ export default function Profile() {
         });
     };
 
-    const onSubmitAddress = (event: React.FormEvent): void => {
+    const onSubmitAddress = (event: React.SubmitEvent<HTMLFormElement>): void => {
         event.preventDefault();
 
         addressForm.submit(() => {
@@ -198,7 +198,7 @@ export default function Profile() {
         });
     };
 
-    const onSubmitPassword = (event: React.FormEvent): void => {
+    const onSubmitPassword = (event: React.SubmitEvent<HTMLFormElement>): void => {
         event.preventDefault();
 
         passwordForm.submit(() => {

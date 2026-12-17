@@ -97,7 +97,7 @@ final readonly class CustomerController
     #[OpenApiResponse(422, 'Validation error', type: 'array{message: string, errors: array<string, list<string>>}')]
     public function update(UpdateCustomerRequest $request, SaveCustomerAction $save, string $uuid): JsonResponse
     {
-        $save->execute($request->validated(), $uuid);
+        $save->execute($request->safe()->except('updated_at'), $uuid, seenUpdatedAt: $request->validated('updated_at'));
 
         return response()->json($this->detail($request, $uuid));
     }

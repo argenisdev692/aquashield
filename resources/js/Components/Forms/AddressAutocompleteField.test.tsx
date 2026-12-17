@@ -144,6 +144,19 @@ describe('AddressAutocompleteField errors and announcements', () => {
         expect(screen.getByRole('status').textContent).toBe('1 address suggestion available.');
     });
 
+    it('does not pick a hidden suggestion while a newer search is pending', async () => {
+        render(<Harness onAddressSelect={() => undefined} />);
+        const input = typeAddress('123 Main');
+        await screen.findByRole('listbox');
+
+        fireEvent.change(input, { target: { value: '123 Main St' } });
+        fireEvent.keyDown(input, { key: 'ArrowDown' });
+        fireEvent.keyDown(input, { key: 'Enter' });
+
+        expect(toAddressSelection).not.toHaveBeenCalled();
+        expect(input.getAttribute('aria-activedescendant')).toBeNull();
+    });
+
     it('has no listbox, and says so, when nothing matches', async () => {
         fetchAddressSuggestions.mockResolvedValue([]);
         render(<Harness onAddressSelect={() => undefined} />);

@@ -62,7 +62,7 @@ export default function PortfolioForm({ projectTypes, statuses, portfolio }: Por
     const imagesError =
         errors.images ?? Object.entries(errors).find(([field]) => field.startsWith('images.'))?.[1];
 
-    const onSubmit = (event: React.FormEvent): void => {
+    const onSubmit = (event: React.SubmitEvent<HTMLFormElement>): void => {
         event.preventDefault();
 
         if (form.processing) {

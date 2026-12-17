@@ -190,8 +190,9 @@ it('refuses the second of two simultaneous demotions of the only two owners', fu
     DB::beginTransaction();
 
     try {
-        // The first owner steps down and holds the property row lock until the commit below.
-        app(LinkCustomerToPropertyAction::class)->execute($property->uuid, $first->uuid, PropertyRole::CoOwner);
+        // The first owner steps down and holds the property row lock until the commit below. It
+        // takes another place than the second will ask for, so only the owner rule can refuse.
+        app(LinkCustomerToPropertyAction::class)->execute($property->uuid, $first->uuid, PropertyRole::AdditionalSigner);
 
         $worker = ownerRaceStart('demote-owner', $second->uuid, $property->uuid);
         ownerRaceAwaitBlocked($worker);

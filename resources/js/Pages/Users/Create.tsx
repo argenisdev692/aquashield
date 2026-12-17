@@ -75,7 +75,7 @@ export default function UsersCreate({ catalog, googleMapsApiKey }: CreateUserPag
         permissionCount === 1 ? 'permission' : 'permissions'
     }`;
 
-    const onSubmit = (event: React.FormEvent): void => {
+    const onSubmit = (event: React.SubmitEvent<HTMLFormElement>): void => {
         event.preventDefault();
 
         if (blockingCheck) {

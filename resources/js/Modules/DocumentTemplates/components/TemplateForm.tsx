@@ -72,7 +72,7 @@ export default function TemplateForm({ definition, template, owners }: TemplateF
     const file = form.data.file;
     const cancelHref = editing ? templateUrl(definition, template.uuid) : templateUrl(definition);
 
-    const onSubmit = (event: React.FormEvent): void => {
+    const onSubmit = (event: React.SubmitEvent<HTMLFormElement>): void => {
         event.preventDefault();
 
         if (form.processing) {

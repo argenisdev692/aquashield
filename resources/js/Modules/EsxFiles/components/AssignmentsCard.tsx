@@ -40,7 +40,7 @@ export default function AssignmentsCard({ file, adjusters }: AssignmentsCardProp
         ),
     ];
 
-    const onSubmit = (event: React.FormEvent): void => {
+    const onSubmit = (event: React.SubmitEvent<HTMLFormElement>): void => {
         event.preventDefault();
 
         if (form.processing) {

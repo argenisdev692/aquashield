@@ -53,7 +53,12 @@ const {
             },
         },
         requestJson:
-            vi.fn<(path: string, options?: { signal?: AbortSignal }) => Promise<unknown>>(),
+            vi.fn<
+                (
+                    path: string,
+                    options?: { signal?: AbortSignal; method?: string; body?: unknown },
+                ) => Promise<unknown>
+            >(),
         fetchAddressSuggestions: vi.fn<(...args: unknown[]) => Promise<unknown[]>>(),
         toAddressSelection: vi.fn<(suggestion: unknown) => Promise<unknown>>(),
     };
@@ -155,6 +160,8 @@ import {
 const UUID = '0192f0c0-0000-7000-8000-000000000001';
 const OTHER = '0192f0c0-0000-7000-8000-000000000002';
 const PROPERTY_UUID = '0192f0c0-0000-7000-8000-0000000000b1';
+const THIRD = '0192f0c0-0000-7000-8000-000000000003';
+const NEW = '0192f0c0-0000-7000-8000-000000000004';
 
 const customer: Modules.Customers.Data.CustomerData = {
     uuid: UUID,
@@ -171,6 +178,9 @@ const customer: Modules.Customers.Data.CustomerData = {
     deleted_at: null,
 };
 const deletedCustomer = { ...customer, deleted_at: '2026-12-02T10:00:00+00:00' };
+
+const LATER = '2026-12-02T09:00:00+00:00';
+const STALE = 'Someone else saved this record after you opened it.';
 
 const customerProperty: Modules.Customers.Data.CustomerPropertyData = {
     property_uuid: PROPERTY_UUID,
@@ -286,8 +296,9 @@ describe('customer schema', () => {
     });
 
     it('holds names and e-mail to the server length limits', () => {
-        expect(accepts({ first_name: 'a'.repeat(121) })).toBe(false);
-        expect(accepts({ last_name: 'a'.repeat(121) })).toBe(false);
+        expect(accepts({ first_name: 'ab'.repeat(26) })).toBe(false);
+        expect(accepts({ last_name: 'ab'.repeat(26) })).toBe(false);
+        expect(accepts({ first_name: 'Ana2' })).toBe(false);
         expect(accepts({ occupation: 'a'.repeat(121) })).toBe(false);
         expect(accepts({ email: `${'a'.repeat(250)}@example.com` })).toBe(false);
     });
@@ -356,6 +367,8 @@ describe('property schema', () => {
         expect(accepts({ customers: [other] })).toBe(false);
         expect(accepts({ customers: [owner, other] })).toBe(true);
         expect(accepts({ customers: [owner, { ...other, customer_uuid: UUID }] })).toBe(false);
+        // One person per role, as `SignerPlaces` has it.
+        expect(accepts({ customers: [owner, { ...other, role: 'owner' }] })).toBe(false);
         expect(accepts({ customers: [{ customer_uuid: '', role: 'owner' }] })).toBe(false);
         expect(
             accepts({
@@ -371,8 +384,8 @@ describe('property schema', () => {
         expect(accepts({ customers: [] }, false)).toBe(true);
     });
 
-    it('starts a new form with one owner row, optionally the customer it came from', () => {
-        expect(propertyForm().customers).toEqual([{ customer_uuid: '', role: 'owner' }]);
+    it('starts a new form with nobody, or the customer it came from as owner', () => {
+        expect(propertyForm().customers).toEqual([]);
         expect(propertyForm(undefined, UUID).customers).toEqual([
             { customer_uuid: UUID, role: 'owner' },
         ]);
@@ -702,6 +715,20 @@ describe('CustomerForm', () => {
         expect((await screen.findAllByText('Enter an email address')).length).toBeGreaterThan(0);
     });
 
+    it('capitalizes names and the occupation as they are typed', () => {
+        render(<CustomersCreate />);
+        const value = (name: RegExp): string =>
+            (screen.getByRole('textbox', { name }) as HTMLInputElement).value;
+
+        type(/^First name/, 'maria josé');
+        type(/^Last name/, "o'brien");
+        type(/^Occupation/, 'HVAC technician');
+
+        expect(value(/^First name/)).toBe('Maria José');
+        expect(value(/^Last name/)).toBe("O'Brien");
+        expect(value(/^Occupation/)).toBe('HVAC Technician');
+    });
+
     it('does not send an invalid e-mail', async () => {
         const { container } = render(<CustomersCreate />);
 
@@ -736,6 +763,22 @@ describe('CustomerForm', () => {
 
         expect(formPut).toHaveBeenCalledTimes(1);
         expect(formPut.mock.calls[0]?.[0]).toBe(customerUrl(UUID));
+    });
+
+    it('sends the version it opened with, even after the page refreshes its props', () => {
+        const { container, rerender } = render(<CustomersEdit customer={customer} />);
+        rerender(<CustomersEdit customer={{ ...customer, updated_at: LATER }} />);
+        submitForm(container);
+
+        const sent = formTransform.mock.calls.at(-1)?.[0]({ first_name: 'Ana' });
+        expect(sent).toEqual({ first_name: 'Ana', updated_at: customer.updated_at });
+    });
+
+    it('says why a stale save was refused', () => {
+        formStore.set({ errors: { updated_at: STALE } });
+        render(<CustomersEdit customer={customer} />);
+
+        expect(screen.getByRole('alert').textContent).toContain(STALE);
     });
 
     it('shows an e-mail the server refused under the e-mail field', () => {
@@ -856,49 +899,144 @@ describe('PropertiesShow', () => {
         expect(screen.getByText(/Not pinned/)).toBeTruthy();
     });
 
-    it('lets someone who may update change a role, and remove a person only after confirming', async () => {
+    const third = {
+        customer_uuid: THIRD,
+        full_name: 'Cy Diaz',
+        role: 'additional-signer',
+        role_label: 'Additional signer',
+    };
+    const full = () =>
+        render(
+            <PropertiesShow
+                property={{ data: property, customers: [...people, third] }}
+                roles={roles}
+                canUpdate
+                canDelete
+                canRestore={false}
+            />,
+        );
+    const menu = (name: string, item: string): void => {
+        fireEvent.click(screen.getByRole('button', { name: `Actions for ${name}` }));
+        fireEvent.click(screen.getByRole('menuitem', { name: item }));
+    };
+    const offer = (rows: { value: string; label: string }[]): void => {
+        requestJson.mockImplementation((_path, options) =>
+            Promise.resolve(options?.method === 'POST' ? { value: NEW, label: 'Dee New' } : rows),
+        );
+    };
+
+    it('draws the three places, filled or empty, with one way to fill each', () => {
         render(show());
 
-        expect(screen.getByRole('combobox', { name: 'Role of Ana Ruiz' })).toBeTruthy();
+        for (const place of ['Owner', 'Co-owner', 'Additional signer']) {
+            expect(screen.getByRole('group', { name: place })).toBeTruthy();
+        }
 
-        fireEvent.click(screen.getByRole('button', { name: 'Remove Bo Chen from this property' }));
+        expect(screen.getByRole('button', { name: 'Change owner' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Add additional signer' })).toBeTruthy();
+        // The only owner has no menu: they are replaced, never just removed.
+        expect(screen.queryByRole('button', { name: 'Actions for Ana Ruiz' })).toBeNull();
+        expect(screen.queryByRole('combobox', { name: /Role of/ })).toBeNull();
+    });
+
+    it('says who moves where before making someone else the owner', async () => {
+        full();
+        expect(screen.queryByRole('button', { name: /^Add / })).toBeNull();
+
+        menu('Bo Chen', 'Make owner');
+        expect(put).not.toHaveBeenCalled();
+
+        const dialog = await screen.findByRole('dialog');
+        expect(within(dialog).getByText('Ana Ruiz moves to co-owner.')).toBeTruthy();
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Make owner' }));
+
+        expect(put.mock.calls[0]?.[0]).toBe(propertyPersonUrl(PROPERTY_UUID, OTHER));
+        expect(put.mock.calls[0]?.[1]).toEqual({ role: 'owner' });
+    });
+
+    it('moves a person to a free place straight from the menu', () => {
+        render(show());
+
+        menu('Bo Chen', 'Move to additional signer');
+
+        expect(put.mock.calls[0]?.[1]).toEqual({ role: 'additional-signer' });
+    });
+
+    it('removes a person only after confirming, and shows a refusal in the dialog', async () => {
+        render(show());
+
+        menu('Bo Chen', 'Remove');
         expect(destroy).not.toHaveBeenCalled();
 
         const dialog = await screen.findByRole('dialog');
         expect(within(dialog).getByText('Bo Chen · Co-owner')).toBeTruthy();
         fireEvent.click(within(dialog).getByRole('button', { name: 'Remove' }));
-
         expect(destroy.mock.calls[0]?.[0]).toBe(propertyPersonUrl(PROPERTY_UUID, OTHER));
-    });
-
-    it('shows the server refusal in the dialog when the last owner would go', async () => {
-        render(show());
-        fireEvent.click(screen.getByRole('button', { name: 'Remove Ana Ruiz from this property' }));
-        const dialog = await screen.findByRole('dialog');
-        fireEvent.click(within(dialog).getByRole('button', { name: 'Remove' }));
 
         const options = destroy.mock.calls[0]?.[1] as unknown as {
             onError: (errors: Record<string, string>) => void;
         };
-        options.onError({ customer: 'A property needs an active owner.' });
+        act(() => options.onError({ customer: 'A property needs an active owner.' }));
 
         expect(await within(dialog).findByText('A property needs an active owner.')).toBeTruthy();
     });
 
-    it('shows roles as plain labels, with no controls, to someone who may only view', () => {
+    it('puts a person chosen in the dialog into the empty place, never one already there', async () => {
+        offer([
+            { value: UUID, label: 'Ana Ruiz' },
+            { value: THIRD, label: 'Cy Diaz' },
+        ]);
+        render(show());
+
+        fireEvent.click(screen.getByRole('button', { name: 'Add additional signer' }));
+        const dialog = await screen.findByRole('dialog');
+        fireEvent.click(await within(dialog).findByRole('radio', { name: 'Cy Diaz' }));
+        expect(within(dialog).queryByRole('radio', { name: 'Ana Ruiz' })).toBeNull();
+        expect(await a11yViolations(dialog)).toEqual([]);
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }));
+
+        expect(put.mock.calls[0]?.[0]).toBe(propertyPersonUrl(PROPERTY_UUID, THIRD));
+        expect(put.mock.calls[0]?.[1]).toEqual({ role: 'additional-signer' });
+    });
+
+    it('creates a customer inside the same dialog, only for someone who may', async () => {
+        offer([]);
+        const first = render(show());
+        fireEvent.click(screen.getByRole('button', { name: 'Add additional signer' }));
+        await screen.findByRole('dialog');
+        expect(screen.queryByRole('button', { name: 'Create new customer' })).toBeNull();
+        first.unmount();
+
+        page.props.authPermissions = ['CREATE_CUSTOMER'];
+        render(show());
+        fireEvent.click(screen.getByRole('button', { name: 'Add additional signer' }));
+        const dialog = await screen.findByRole('dialog');
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Create new customer' }));
+        type(/^First name/, 'Dee');
+        type(/^Email/, 'dee@example.com');
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Create and select' }));
+
+        const chosen = await within(dialog).findByRole('radio', { name: 'Dee New' });
+        expect((chosen as HTMLInputElement).checked).toBe(true);
+        expect(requestJson.mock.calls.find(([, options]) => options?.method === 'POST')?.[0]).toBe(
+            '/customers',
+        );
+
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }));
+        expect(put.mock.calls[0]?.[0]).toBe(propertyPersonUrl(PROPERTY_UUID, NEW));
+    });
+
+    it('shows roles with no controls to someone who may only view', () => {
         render(show(property, { canUpdate: false, canDelete: false }));
 
-        expect(screen.getByText('Co-owner')).toBeTruthy();
-        expect(screen.queryByRole('combobox', { name: /Role of/ })).toBeNull();
-        expect(screen.queryByRole('button', { name: /Remove/ })).toBeNull();
-        expect(screen.queryByText('Add a person')).toBeNull();
+        expect(screen.getByText('Bo Chen')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: /^(Add|Change|Actions for) / })).toBeNull();
     });
 
     it('cannot add anyone to a deleted property', () => {
         render(show(deletedProperty, { canUpdate: true, canRestore: true }));
 
-        expect(screen.queryByText('Add a person')).toBeNull();
-        expect(screen.queryByRole('button', { name: /Remove/ })).toBeNull();
+        expect(screen.queryByRole('button', { name: /^(Add|Change|Actions for) / })).toBeNull();
     });
 
     it('opens a customer file only for someone who may view customers', () => {
@@ -914,15 +1052,6 @@ describe('PropertiesShow', () => {
         );
     });
 
-    it('does not offer Add until a customer is chosen', () => {
-        render(show());
-
-        // Disabled for assistive tech, yet still focusable (see the pending test).
-        expect(screen.getByRole('button', { name: 'Add' }).getAttribute('aria-disabled')).toBe(
-            'true',
-        );
-    });
-
     it('has one People heading: the title is the heading, not a heading inside one', () => {
         render(show());
 
@@ -932,35 +1061,19 @@ describe('PropertiesShow', () => {
         expect(headings[0]?.querySelector('h1, h2, h3, h4, h5, h6')).toBeNull();
     });
 
-    it('keeps the controls the user used focusable while a write is in flight', async () => {
+    it('keeps the controls focusable while a write is in flight, and holds the delete', async () => {
         render(show());
-        fireEvent.click(screen.getByRole('button', { name: 'Remove Bo Chen from this property' }));
+        menu('Bo Chen', 'Remove');
         const dialog = await screen.findByRole('dialog');
         fireEvent.click(within(dialog).getByRole('button', { name: 'Remove' }));
 
         // The mocked visit never finishes, so the card is still pending here.
-        expect(destroy).toHaveBeenCalledTimes(1);
-
-        const add = screen.getByRole('button', { name: 'Add', hidden: true });
-        const role = screen.getByRole('combobox', { name: 'Role of Ana Ruiz', hidden: true });
-
-        // A natively disabled control would drop focus to <body>.
-        expect(add.hasAttribute('disabled')).toBe(false);
-        expect(add.getAttribute('aria-disabled')).toBe('true');
-        expect(role.hasAttribute('disabled')).toBe(false);
-        expect(role.getAttribute('aria-readonly')).toBe('true');
-    });
-
-    it('does not let the property be deleted while a person is being removed', async () => {
-        render(show());
-        expect(screen.getByRole('button', { name: 'Delete' }).hasAttribute('disabled')).toBe(false);
-
-        fireEvent.click(screen.getByRole('button', { name: 'Remove Bo Chen from this property' }));
-        const dialog = await screen.findByRole('dialog');
-        fireEvent.click(within(dialog).getByRole('button', { name: 'Remove' }));
-
-        const remove = screen.getByRole('button', { name: 'Delete', hidden: true });
-        expect(remove.hasAttribute('disabled')).toBe(true);
+        const change = screen.getByRole('button', { name: 'Change owner', hidden: true });
+        expect(change.hasAttribute('disabled')).toBe(false);
+        expect(change.getAttribute('aria-disabled')).toBe('true');
+        expect(
+            screen.getByRole('button', { name: 'Delete', hidden: true }).hasAttribute('disabled'),
+        ).toBe(true);
     });
 });
 
@@ -990,14 +1103,14 @@ describe('PropertyForm', () => {
 
         expect(formPost).not.toHaveBeenCalled();
         expect((await screen.findAllByText('Enter the street address')).length).toBeGreaterThan(0);
-        expect((await screen.findAllByText('Choose a customer')).length).toBeGreaterThan(0);
+        expect((await screen.findAllByText('Choose an owner')).length).toBeGreaterThan(0);
     });
 
     it('starts from the customer the form came from, as the first owner', () => {
         render(create({ initialCustomer: ana }));
 
-        expect(screen.getByText('Ana Ruiz')).toBeTruthy();
-        expect(screen.getByRole('combobox', { name: /^Role/ }).textContent).toContain('Owner');
+        const owner = screen.getByRole('group', { name: /^Owner/ });
+        expect(within(owner).getByText('Ana Ruiz')).toBeTruthy();
     });
 
     it('creates the property with its people', () => {
@@ -1012,17 +1125,29 @@ describe('PropertyForm', () => {
         expect(formPost.mock.calls[0]?.[0]).toBe('/properties');
     });
 
-    it('can add and remove a person, never going below one', () => {
+    it('chooses a person in the dialog without sending the property form', async () => {
+        requestJson.mockResolvedValue([
+            { value: UUID, label: 'Ana Ruiz' },
+            { value: OTHER, label: 'Bo Chen' },
+        ]);
         render(create({ initialCustomer: ana }));
 
-        expect(screen.queryByRole('button', { name: /Remove person/ })).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Choose co-owner' }));
+        const dialog = await screen.findByRole('dialog');
+        fireEvent.click(await within(dialog).findByRole('radio', { name: 'Bo Chen' }));
+        expect(within(dialog).queryByRole('radio', { name: 'Ana Ruiz' })).toBeNull();
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Choose' }));
 
-        fireEvent.click(screen.getByRole('button', { name: 'Add another person' }));
-        expect(screen.getByText('Person 2')).toBeTruthy();
+        const place = screen.getByRole('group', { name: /^Co-owner/ });
+        expect(within(place).getByText('Bo Chen')).toBeTruthy();
+        expect(formPost).not.toHaveBeenCalled();
 
-        fireEvent.click(screen.getByRole('button', { name: 'Remove person 2' }));
-        expect(screen.queryByText('Person 2')).toBeNull();
-        expect(screen.queryByRole('button', { name: /Remove person/ })).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Remove co-owner' }));
+        expect(within(place).getByText('Nobody yet')).toBeTruthy();
+        // The pressed button is gone: focus lands on the one that fills the place again.
+        expect(document.activeElement).toBe(
+            screen.getByRole('button', { name: 'Choose co-owner' }),
+        );
     });
 
     it('updates the address only, with a PUT', () => {
@@ -1042,6 +1167,18 @@ describe('PropertyForm', () => {
         });
         expect(sent).not.toHaveProperty('customers');
         expect(sent).toMatchObject({ address: '123 Main St', address_2: 'Apt 4' });
+    });
+
+    it('sends the version it opened with, even after the page refreshes its props', () => {
+        const edit = (value: typeof property) => (
+            <PropertiesEdit property={value} roles={roles} googleMapsApiKey="" />
+        );
+        const { container, rerender } = render(edit(property));
+        rerender(edit({ ...property, updated_at: LATER }));
+        submitForm(container);
+
+        const sent = formTransform.mock.calls.at(-1)?.[0](propertyForm(property));
+        expect(sent).toMatchObject({ updated_at: property.updated_at });
     });
 
     it('does not send the form while a picked address is still being looked up', async () => {
@@ -1167,48 +1304,19 @@ describe('keyboard, messages and permissions', () => {
     const create = (extra: Partial<Record<string, unknown>> = {}) => (
         <PropertiesCreate roles={roles} initialCustomer={null} googleMapsApiKey="" {...extra} />
     );
-    const addPerson = (): void => {
-        fireEvent.click(screen.getByRole('button', { name: 'Add another person' }));
-    };
     const summary = (): HTMLElement => {
         const heading = screen.getByText(/Please fix the following/);
 
         return heading.parentElement as HTMLElement;
     };
 
-    it('moves focus to a neighbouring person when a row is removed', () => {
-        render(create());
-        addPerson();
-        addPerson();
-
-        for (const [removed, expected] of [
-            ['Remove person 3', 'Person 2'],
-            ['Remove person 1', 'Person 1'],
-        ] as const) {
-            const button = screen.getByRole('button', { name: removed });
-            button.focus();
-            fireEvent.click(button);
-
-            expect(document.activeElement).toBe(screen.getByRole('group', { name: expected }));
-        }
-    });
-
-    it('prints a row problem once, on the row, and names the row in the summary', async () => {
-        const { container } = render(create());
-        submitForm(container);
-
-        await screen.findByRole('button', { name: 'Person 1: customer' });
-        expect(screen.getAllByText('Choose a customer')).toHaveLength(1);
-        expect(within(summary()).queryByRole('button', { name: /^People/ })).toBeNull();
-    });
-
-    it('names the row of a nested server error', () => {
+    it('names the place of a nested server error, once', () => {
         formStore.set({
             errors: { 'customers.0.customer_uuid': 'The selected customer is invalid.' },
         });
-        render(create());
+        render(create({ initialCustomer: { value: UUID, label: 'Ana Ruiz' } }));
 
-        expect(within(summary()).getByRole('button', { name: 'Person 1: customer' })).toBeTruthy();
+        expect(within(summary()).getByRole('button', { name: 'Owner: customer' })).toBeTruthy();
         expect(screen.getAllByText('The selected customer is invalid.')).toHaveLength(1);
     });
 
@@ -1218,19 +1326,6 @@ describe('keyboard, messages and permissions', () => {
 
         expect(screen.getAllByText('A property needs at least one owner.')).toHaveLength(1);
         expect(within(summary()).getByRole('button', { name: 'People' })).toBeTruthy();
-    });
-
-    it('keeps the add button focusable at the limit and says why it stopped', () => {
-        render(create());
-
-        for (let added = 1; added < 10; added += 1) {
-            addPerson();
-        }
-
-        const button = screen.getByRole('button', { name: 'Add another person' });
-        expect(button.hasAttribute('disabled')).toBe(false);
-        expect(button.getAttribute('aria-disabled')).toBe('true');
-        expect(screen.getByText(/at most 10 people/)).toBeTruthy();
     });
 
     it('offers the way back to a list only to someone who may open it', () => {

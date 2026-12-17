@@ -6,26 +6,8 @@
 @extends('exports.pdf.layout')
 
 @section('content')
-    <table class="data">
-        <thead>
-            <tr>
-                @foreach ($columns as $label)
-                    <th>{{ $label }}</th>
-                @endforeach
-            </tr>
-        </thead>
-        <tbody>
-            @forelse ($rows as $row)
-                <tr>
-                    @foreach ($row as $cell)
-                        <td>{{ $cell }}</td>
-                    @endforeach
-                </tr>
-            @empty
-                <tr>
-                    <td colspan="{{ count($columns) }}">No customers match the selected filters.</td>
-                </tr>
-            @endforelse
-        </tbody>
-    </table>
+    @include('exports.pdf.chunked-table', [
+        'widths' => [11, 13, 22, 12, 12, 11, 9, 10],
+        'empty' => 'No customers match the selected filters.',
+    ])
 @endsection

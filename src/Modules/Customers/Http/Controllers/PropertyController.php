@@ -112,7 +112,7 @@ final readonly class PropertyController
 
     public function update(UpdatePropertyRequest $request, SavePropertyAction $save, string $uuid): RedirectResponse
     {
-        $property = $save->execute($request->validated(), $uuid);
+        $property = $save->execute($request->safe()->except('updated_at'), $uuid, seenUpdatedAt: $request->validated('updated_at'));
 
         return to_route('properties.show', ['uuid' => $property->uuid])->with('status', 'Property updated.');
     }

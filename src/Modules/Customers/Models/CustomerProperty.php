@@ -44,12 +44,19 @@ final class CustomerProperty extends Pivot
 
     protected $table = 'customer_properties';
 
+    /**
+     * `Pivot` ships with `$guarded = []`, which would open every column.
+     *
+     * @var list<string>
+     */
+    protected $guarded = ['*'];
+
     /** @var list<string> */
     protected $hidden = ['id', 'customer_id', 'property_id'];
 
     /**
      * The only way a link is created. The columns are assigned one by one: the
-     * model has no `$fillable`, so a request can never reach them.
+     * model is totally guarded, so a request can never reach them.
      */
     public static function link(int $customerId, int $propertyId, PropertyRole $role): self
     {

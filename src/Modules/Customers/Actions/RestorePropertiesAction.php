@@ -45,7 +45,7 @@ final readonly class RestorePropertiesAction
                     PropertyOwnershipRule::assertHasActiveOwner(
                         $propertyId,
                         'uuids',
-                        'A property cannot return without an owner. Restore its owner first, or link a new one.',
+                        'A property cannot return without an owner. Restore its owner first. If another customer now uses the owner\'s e-mail, change that e-mail before restoring.',
                     );
                 }
 

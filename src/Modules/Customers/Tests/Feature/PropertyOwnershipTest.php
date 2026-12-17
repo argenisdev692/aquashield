@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\Permission;
 use App\Models\User;
+use Illuminate\Database\Eloquent\MassAssignmentException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\Sanctum;
@@ -275,11 +276,12 @@ it('names the customer and the property on every link audit entry, including the
 
     $this->put("/properties/{$property->uuid}/customers/{$newcomer->uuid}", ['role' => 'additional-signer'])->assertRedirect();
     $this->put("/properties/{$property->uuid}/customers/{$b->uuid}", ['role' => 'owner'])->assertRedirect();
-    $this->delete("/properties/{$property->uuid}/customers/{$b->uuid}")->assertRedirect();
+    // The hand-over moved the previous owner to the co-owner's place; take them off.
+    $this->delete("/properties/{$property->uuid}/customers/{$a->uuid}")->assertRedirect();
 
     // The link row is hard-deleted, so the entry must carry the identifiers itself.
     $removed = Activity::query()->where('log_name', 'customer_property')->where('description', 'deleted')->sole();
-    expect($removed->getProperty('customer_uuid'))->toBe($b->uuid)
+    expect($removed->getProperty('customer_uuid'))->toBe($a->uuid)
         ->and($removed->getProperty('property_uuid'))->toBe($property->uuid);
 
     $added = Activity::query()->where('log_name', 'customer_property')->where('description', 'created')->get()
@@ -303,4 +305,95 @@ it('holds the rule at the action boundary, not only at the form', function (): v
     expect(fn () => app(DeleteCustomersAction::class)->execute([$owner->uuid]))
         ->toThrow(ValidationException::class);
     expect(Customer::query()->count())->toBe(1);
+});
+
+it('keeps one co-owner and one additional signer, so three people at most', function (): void {
+    [$property, ['partner' => $partner]] = ownershipProperty([
+        'owner' => PropertyRole::Owner,
+        'partner' => PropertyRole::CoOwner,
+    ]);
+    $newcomer = Customer::factory()->create();
+
+    $this->putJson("/properties/{$property->uuid}/customers/{$newcomer->uuid}", ['role' => 'co-owner'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('role');
+
+    expect(ownershipRole($property, $newcomer))->toBeNull()
+        ->and(ownershipRole($property, $partner))->toBe(PropertyRole::CoOwner);
+});
+
+it('hands the owner place over and keeps the previous owner on the property', function (
+    ?PropertyRole $newcomerHolds,
+    PropertyRole $previousOwnerGets,
+): void {
+    $people = ['owner' => PropertyRole::Owner];
+
+    if ($newcomerHolds !== null) {
+        $people['next'] = $newcomerHolds;
+    }
+
+    [$property, $customers] = ownershipProperty($people);
+    $next = $customers['next'] ?? Customer::factory()->create();
+
+    $this->put("/properties/{$property->uuid}/customers/{$next->uuid}", ['role' => 'owner'])->assertRedirect();
+
+    expect(ownershipRole($property, $next))->toBe(PropertyRole::Owner)
+        ->and(ownershipRole($property, $customers['owner']))->toBe($previousOwnerGets);
+})->with([
+    'a new person: the previous owner becomes co-owner' => [null, PropertyRole::CoOwner],
+    'the co-owner: the two swap' => [PropertyRole::CoOwner, PropertyRole::CoOwner],
+    'the additional signer: the two swap' => [PropertyRole::AdditionalSigner, PropertyRole::AdditionalSigner],
+]);
+
+it('refuses a fourth person arriving as owner', function (): void {
+    [$property, ['owner' => $owner]] = ownershipProperty([
+        'owner' => PropertyRole::Owner,
+        'partner' => PropertyRole::CoOwner,
+        'signer' => PropertyRole::AdditionalSigner,
+    ]);
+    $fourth = Customer::factory()->create();
+
+    $this->putJson("/properties/{$property->uuid}/customers/{$fourth->uuid}", ['role' => 'owner'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('role');
+
+    expect(ownershipRole($property, $owner))->toBe(PropertyRole::Owner)
+        ->and(CustomerProperty::query()->where('property_id', $property->id)->count())->toBe(3);
+});
+
+it('gives the place of a deleted customer to somebody else, and restores them without it', function (): void {
+    [$property, ['partner' => $partner]] = ownershipProperty([
+        'owner' => PropertyRole::Owner,
+        'partner' => PropertyRole::CoOwner,
+    ]);
+    $this->delete("/customers/{$partner->uuid}")->assertRedirect();
+    $replacement = Customer::factory()->create();
+
+    $this->put("/properties/{$property->uuid}/customers/{$replacement->uuid}", ['role' => 'co-owner'])->assertRedirect();
+    $this->patch("/customers/{$partner->uuid}/restore")->assertRedirect();
+
+    expect(ownershipRole($property, $replacement))->toBe(PropertyRole::CoOwner)
+        ->and(ownershipRole($property, $partner))->toBeNull();
+});
+
+it('never lets a link be mass assigned', function (): void {
+    (new CustomerProperty)->fill(['customer_id' => 1, 'property_id' => 1, 'role' => 'owner']);
+})->throws(MassAssignmentException::class);
+
+it('explains how to bring back a property whose owner lost their e-mail to someone else', function (): void {
+    [$property, ['owner' => $owner]] = ownershipProperty(['owner' => PropertyRole::Owner]);
+    $this->delete("/properties/{$property->uuid}")->assertRedirect();
+    $this->delete("/customers/{$owner->uuid}")->assertRedirect();
+    $heir = Customer::factory()->create(['email' => $owner->email]);
+
+    $this->patchJson("/customers/{$owner->uuid}/restore")->assertUnprocessable();
+    $this->patchJson("/properties/{$property->uuid}/restore")
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.uuids.0', 'A property cannot return without an owner. Restore its owner first. If another customer now uses the owner\'s e-mail, change that e-mail before restoring.');
+
+    // The path the message describes works.
+    $this->put("/customers/{$heir->uuid}", ['email' => 'heir@example.test'])->assertRedirect();
+    $this->patch("/customers/{$owner->uuid}/restore")->assertRedirect();
+    $this->patch("/properties/{$property->uuid}/restore")->assertRedirect();
+    expect(Property::query()->count())->toBe(1);
 });

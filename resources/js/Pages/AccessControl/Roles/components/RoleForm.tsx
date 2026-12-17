@@ -44,7 +44,7 @@ export default function RoleForm({ role, catalog, returnTo = null }: RoleFormPro
         form.data.permissions.length === 1 ? '' : 's'
     } · ${form.data.name || 'unnamed role'}${systemRole ? ' · system role' : ''}`;
 
-    const onSubmit = (event: React.FormEvent): void => {
+    const onSubmit = (event: React.SubmitEvent<HTMLFormElement>): void => {
         event.preventDefault();
 
         submit(() => {

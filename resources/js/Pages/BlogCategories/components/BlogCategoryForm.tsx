@@ -35,7 +35,7 @@ export default function BlogCategoryForm({ category }: BlogCategoryFormProps) {
     const returnTo =
         category === undefined ? '/blog-categories' : `/blog-categories/${category.uuid}`;
 
-    const onSubmit = (event: React.FormEvent): void => {
+    const onSubmit = (event: React.SubmitEvent<HTMLFormElement>): void => {
         event.preventDefault();
 
         submit(() => {

@@ -17,10 +17,10 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Set up PHP 8.6
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
           php-version: '8.6'
           extensions: mbstring, intl, pdo_sqlite, fileinfo, gd
@@ -28,7 +28,7 @@ jobs:
           coverage: none
 
       - name: Set up Node 24
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24'
           cache: npm
@@ -104,10 +104,10 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Set up PHP 8.6 with PostgreSQL
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
           php-version: '8.6'
           extensions: mbstring, intl, pdo_pgsql, pgsql, fileinfo, gd
@@ -115,7 +115,7 @@ jobs:
           coverage: none
 
       - name: Set up Node 24
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24'
           cache: npm
@@ -140,6 +140,15 @@ jobs:
 
       - name: Run TaxDocuments suite on PostgreSQL
         run: vendor/bin/pest --configuration=phpunit.pgsql.xml src/Modules/TaxDocuments
+
+      - name: Run Customers suite on PostgreSQL
+        run: vendor/bin/pest --configuration=phpunit.pgsql.xml src/Modules/Customers
+
+      # Its own process: this test commits rows and runs migrate:fresh.
+      - name: Run Customers ownership concurrency test
+        env:
+          CUSTOMERS_PG_CONCURRENCY: '1'
+        run: vendor/bin/pest --configuration=phpunit.pgsql.xml src/Modules/Customers/Tests/Concurrency
 
       - name: Run architecture suite on PostgreSQL
         run: vendor/bin/pest --configuration=phpunit.pgsql.xml tests/Architecture

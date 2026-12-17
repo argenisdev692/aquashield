@@ -13,6 +13,7 @@ use Modules\Customers\Models\Customer;
 use Modules\Customers\Models\CustomerProperty;
 use Modules\Customers\Models\Property;
 use Shared\Domain\Enums\Permission as PermissionName;
+use Shared\Support\ExportLimit;
 use Spatie\Activitylog\Models\Activity;
 
 uses(RefreshDatabase::class);
@@ -180,7 +181,9 @@ it('rejects invalid input with 422', function (array $payload, string $field): v
     'nothing' => [[], 'first_name'],
     'no e-mail' => [['first_name' => 'Ana'], 'email'],
     'bad e-mail' => [['first_name' => 'Ana', 'email' => 'not-an-email'], 'email'],
-    'long name' => [['first_name' => str_repeat('a', 121), 'email' => 'a@example.com'], 'first_name'],
+    'long name' => [['first_name' => str_repeat('ab', 26), 'email' => 'a@example.com'], 'first_name'],
+    'digits in a name' => [['first_name' => 'Ana2', 'email' => 'a@example.com'], 'first_name'],
+    'punctuation in a last name' => [['first_name' => 'Ana', 'last_name' => 'Ruiz!', 'email' => 'a@example.com'], 'last_name'],
     'bad phone' => [['first_name' => 'Ana', 'email' => 'a@example.com', 'cell_phone' => 'call me'], 'cell_phone'],
 ]);
 
@@ -252,6 +255,15 @@ it('bulk deletes and restores, skipping unknown ids', function (): void {
 
     $this->postJson('/customers/bulk-delete', ['uuids' => []])->assertUnprocessable();
     $this->postJson('/customers/bulk-delete', ['uuids' => ['nope']])->assertUnprocessable();
+});
+
+it('refuses a PDF over the row ceiling before it renders or audits anything', function (): void {
+    $this->actingAs(customerActor());
+    Customer::factory()->count(ExportLimit::PDF_CHUNKED + 1)->create();
+
+    $this->getJson('/customers/export/pdf')->assertUnprocessable();
+
+    expect(Activity::query()->where('description', 'customer.export_started')->exists())->toBeFalse();
 });
 
 it('lists with every filter combined, and rejects a bad one', function (): void {
@@ -363,6 +375,7 @@ it('exports the filtered list as CSV, neutralises formulas and audits the export
     $csv = $this->get('/customers/export/csv?search=smith')->assertOk()->streamedContent();
 
     expect($csv)->toContain('First name')
+        ->toContain('Created at (UTC)')
         ->toContain("'=HYPERLINK")
         ->toContain('(713) 555-1234')
         ->not->toContain('bob@example.com');
@@ -420,4 +433,67 @@ it('reads a date range as days in the zone sent with it, in the list and the exp
     $this->getJson('/customers'.$day.'&filter[timezone]=Mars/Olympus')
         ->assertUnprocessable()
         ->assertJsonValidationErrors('timezone');
+});
+
+it('capitalizes names and the occupation on write, keeping mixed case and acronyms', function (): void {
+    $this->actingAs(customerActor())->post('/customers', [
+        'first_name' => 'maria josé',
+        'last_name' => "MCDONALD o'brien",
+        'email' => 'caps@example.com',
+        'occupation' => 'HVAC technician / roofer',
+    ])->assertRedirect();
+
+    $this->assertDatabaseHas('customers', [
+        'first_name' => 'Maria José',
+        'last_name' => "Mcdonald O'Brien",
+        'occupation' => 'HVAC Technician / Roofer',
+    ]);
+});
+
+it('shows a row stored in lower case capitalized, without rewriting it', function (): void {
+    $customer = Customer::factory()->create();
+    DB::table('customers')->where('id', $customer->id)
+        ->update(['first_name' => 'ana', 'last_name' => 'de la cruz', 'occupation' => 'nurse']);
+
+    $customer->refresh();
+
+    expect($customer->fullName())->toBe('Ana De La Cruz')
+        ->and($customer->occupation)->toBe('Nurse');
+    $this->assertDatabaseHas('customers', ['id' => $customer->id, 'first_name' => 'ana']);
+});
+
+it('counts customer and property screens against separate rate budgets', function (): void {
+    $this->actingAs(customerActor([...customerPermissions(), PermissionName::ViewAnyProperty]));
+
+    $this->get('/customers')->assertHeader('X-RateLimit-Remaining', '59');
+    $this->get('/properties')->assertHeader('X-RateLimit-Remaining', '59');
+    $this->get('/customers')->assertHeader('X-RateLimit-Remaining', '58');
+});
+
+it('refuses to save over a change made after the form was opened', function (): void {
+    $this->actingAs(customerActor());
+    $customer = Customer::factory()->create(['occupation' => 'Baker']);
+    $url = "/customers/{$customer->uuid}";
+    $opened = $customer->updated_at?->toIso8601String();
+    $this->travel(1)->minutes();
+
+    $this->put($url, ['occupation' => 'Welder', 'updated_at' => $opened])->assertSessionHasNoErrors();
+    $this->putJson($url, ['occupation' => 'Nurse', 'updated_at' => $opened])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrorFor('updated_at');
+    expect($customer->refresh()->occupation)->toBe('Welder');
+
+    $this->put($url, ['occupation' => 'Nurse', 'updated_at' => $customer->updated_at?->toIso8601String()])
+        ->assertSessionHasNoErrors();
+    expect($customer->refresh()->occupation)->toBe('Nurse');
+});
+
+it('answers the property picker with the new person instead of a redirect', function (): void {
+    $this->actingAs(customerActor());
+
+    $response = $this->postJson('/customers', ['first_name' => 'maria', 'last_name' => 'gomez', 'email' => 'maria@example.com'])
+        ->assertCreated();
+
+    $customer = Customer::query()->where('email', 'maria@example.com')->sole();
+    $response->assertExactJson(['value' => $customer->uuid, 'label' => 'Maria Gomez']);
 });

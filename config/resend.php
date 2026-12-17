@@ -27,7 +27,9 @@ return [
     |
     */
 
-    'routes' => env('RESEND_ROUTES', true),
+    // Off: nothing listens for Resend events, and the webhook verifies a signature
+    // only when `RESEND_WEBHOOK_SECRET` is set. Turn it on together with that secret.
+    'routes' => env('RESEND_ROUTES', false),
 
     /*
     |--------------------------------------------------------------------------

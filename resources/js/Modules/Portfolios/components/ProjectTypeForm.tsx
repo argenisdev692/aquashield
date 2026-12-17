@@ -39,7 +39,7 @@ export default function ProjectTypeForm({ categories, projectType }: ProjectType
     const navigationGuard = useNavigationGuard(form.isDirty);
     useFocusOnRejection(form.processing, alertsRef);
 
-    const onSubmit = (event: React.FormEvent): void => {
+    const onSubmit = (event: React.SubmitEvent<HTMLFormElement>): void => {
         event.preventDefault();
 
         if (form.processing) {

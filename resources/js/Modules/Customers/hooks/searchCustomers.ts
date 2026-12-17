@@ -16,7 +16,7 @@ import { requestJson } from '@/lib/http';
 /** The server cuts the term at 150 characters; sending more only wastes the request. */
 const SEARCH_MAX = 150;
 
-const isOption = (value: unknown): value is Shared.Application.DTOs.SelectOptionData =>
+export const isOption = (value: unknown): value is Shared.Application.DTOs.SelectOptionData =>
     typeof value === 'object' &&
     value !== null &&
     'value' in value &&

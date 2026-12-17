@@ -8864,9 +8864,6 @@
                             }
                         }
                     },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    },
                     "422": {
                         "description": "Validation error",
                         "content": {
@@ -8894,6 +8891,9 @@
                                 }
                             }
                         }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
                     },
                     "403": {
                         "description": "Forbidden",
@@ -9296,7 +9296,7 @@
                         }
                     },
                     "422": {
-                        "description": "Validation error or export limit exceeded",
+                        "description": "Validation error (with `errors`), or export limit exceeded (message only)",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -9316,8 +9316,7 @@
                                         }
                                     },
                                     "required": [
-                                        "message",
-                                        "errors"
+                                        "message"
                                     ]
                                 }
                             }
@@ -23739,9 +23738,6 @@
                             }
                         }
                     },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    },
                     "422": {
                         "description": "Validation error, or the address is already registered",
                         "content": {
@@ -23769,6 +23765,9 @@
                                 }
                             }
                         }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
                     },
                     "403": {
                         "description": "Forbidden",
@@ -24423,7 +24422,7 @@
                         }
                     },
                     "422": {
-                        "description": "Validation error or export limit exceeded",
+                        "description": "Validation error (with `errors`), or export limit exceeded (message only)",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -24443,8 +24442,7 @@
                                         }
                                     },
                                     "required": [
-                                        "message",
-                                        "errors"
+                                        "message"
                                     ]
                                 }
                             }
@@ -38797,14 +38795,14 @@
                 "properties": {
                     "first_name": {
                         "type": "string",
-                        "maxLength": 120
+                        "maxLength": 50
                     },
                     "last_name": {
                         "type": [
                             "string",
                             "null"
                         ],
-                        "maxLength": 120
+                        "maxLength": 50
                     },
                     "email": {
                         "type": "string",
@@ -39590,7 +39588,7 @@
                             ]
                         },
                         "minItems": 1,
-                        "maxItems": 10,
+                        "maxItems": 3,
                         "uniqueItems": true
                     }
                 },
@@ -40593,14 +40591,14 @@
                 "properties": {
                     "first_name": {
                         "type": "string",
-                        "maxLength": 120
+                        "maxLength": 50
                     },
                     "last_name": {
                         "type": [
                             "string",
                             "null"
                         ],
-                        "maxLength": 120
+                        "maxLength": 50
                     },
                     "email": {
                         "type": "string",
@@ -40629,6 +40627,13 @@
                             "null"
                         ],
                         "maxLength": 120
+                    },
+                    "updated_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
                     }
                 },
                 "title": "UpdateCustomerRequest"
@@ -41360,6 +41365,13 @@
                         ],
                         "minimum": -180,
                         "maximum": 180
+                    },
+                    "updated_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
                     }
                 },
                 "title": "UpdatePropertyRequest"

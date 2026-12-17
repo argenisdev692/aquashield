@@ -8,6 +8,8 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Customers\Models\Customer;
+use Modules\Customers\Models\CustomerProperty;
+use Modules\Customers\Models\Property;
 
 /**
  * The only restore path of customers, web and API. A deleted customer gave up
@@ -42,6 +44,17 @@ final readonly class RestoreCustomersAction
                         'uuids' => 'Another customer now uses the e-mail of a customer you are restoring.',
                     ]);
                 }
+
+                // Customers are locked above, properties next: the order every writer uses. The
+                // lock keeps `SignerPlaces` from giving a place away while its holder returns.
+                Property::query()
+                    ->withTrashed()
+                    ->whereIn('id', CustomerProperty::query()
+                        ->select('property_id')
+                        ->whereIn('customer_id', Customer::query()->onlyTrashed()->whereIn('uuid', $uuids)->select('id')))
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->pluck('id');
 
                 return Customer::query()->restoreEach($uuids);
             }, attempts: 3);

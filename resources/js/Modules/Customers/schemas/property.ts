@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MAX_PEOPLE_ON_CREATE, type Property, type PropertyRole } from '../definitions';
+import type { Property, PropertyRole } from '../definitions';
 
 /**
  * Mirrors `Modules\Customers\Support\PropertyValidation`. "A property needs an
@@ -87,15 +87,18 @@ export const propertySchema = z.object({
     ...addressFields,
     customers: z
         .array(person)
-        .min(1, 'Add at least one person')
-        .max(MAX_PEOPLE_ON_CREATE, `At most ${MAX_PEOPLE_ON_CREATE} people when creating`)
+        .min(1, 'Choose an owner')
+        .max(PROPERTY_ROLES.length, `At most ${PROPERTY_ROLES.length} people per property`)
         .refine((people) => people.some((entry) => entry.role === 'owner'), {
             error: 'A property needs at least one owner',
         })
         .refine(
             (people) => new Set(people.map((entry) => entry.customer_uuid)).size === people.length,
             { error: 'Each person can appear once' },
-        ),
+        )
+        .refine((people) => new Set(people.map((entry) => entry.role)).size === people.length, {
+            error: 'Each role can be held by one person',
+        }),
 });
 
 /** An edit carries no people: the list stays in the form data only so one form type serves both. */
@@ -133,7 +136,7 @@ function addressForm(property?: Property): PropertyAddressValues {
     };
 }
 
-/** Form values for a new property (one owner row, optionally pre-filled) or the one being edited. */
+/** Form values for a new property (nobody, or the pre-filled owner) or the one being edited. */
 export function propertyForm(
     property?: Property,
     initialCustomerUuid?: string,
@@ -141,8 +144,8 @@ export function propertyForm(
     return {
         ...addressForm(property),
         customers:
-            property === undefined
-                ? [{ customer_uuid: initialCustomerUuid ?? '', role: 'owner' }]
+            property === undefined && initialCustomerUuid !== undefined
+                ? [{ customer_uuid: initialCustomerUuid, role: 'owner' }]
                 : [],
     };
 }

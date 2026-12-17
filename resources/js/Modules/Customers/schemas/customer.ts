@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { optionalPersonNameSchema, personNameSchema } from '@/lib/names';
 import { phoneField } from '@/lib/phone';
 import type { Customer } from '../definitions';
 
@@ -7,16 +8,12 @@ import type { Customer } from '../definitions';
  * (squished names, lower-case e-mail, E.164 phones) and checks the one rule a
  * browser cannot: an e-mail belongs to one active customer.
  */
-export const CUSTOMER_NAME_MAX = 120;
+export const CUSTOMER_OCCUPATION_MAX = 120;
 export const CUSTOMER_EMAIL_MAX = 255;
 
 export const customerSchema = z.object({
-    first_name: z
-        .string()
-        .trim()
-        .min(1, 'Enter a first name')
-        .max(CUSTOMER_NAME_MAX, `${CUSTOMER_NAME_MAX} characters maximum`),
-    last_name: z.string().trim().max(CUSTOMER_NAME_MAX, `${CUSTOMER_NAME_MAX} characters maximum`),
+    first_name: personNameSchema('first name'),
+    last_name: optionalPersonNameSchema,
     email: z
         .string()
         .trim()
@@ -25,7 +22,18 @@ export const customerSchema = z.object({
         .email('Enter a valid email address'),
     cell_phone: phoneField({ country: 'US' }),
     home_phone: phoneField({ country: 'US' }),
-    occupation: z.string().trim().max(CUSTOMER_NAME_MAX, `${CUSTOMER_NAME_MAX} characters maximum`),
+    occupation: z
+        .string()
+        .trim()
+        .max(CUSTOMER_OCCUPATION_MAX, `${CUSTOMER_OCCUPATION_MAX} characters maximum`),
+});
+
+/** What the property picker asks for; the full file is edited on the customer's own page. */
+export const quickCustomerSchema = customerSchema.pick({
+    first_name: true,
+    last_name: true,
+    email: true,
+    cell_phone: true,
 });
 
 export type CustomerFormValues = z.infer<typeof customerSchema>;

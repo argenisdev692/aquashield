@@ -56,7 +56,7 @@ export default function EsxFileForm({ file }: EsxFileFormProps) {
     const cancelHref = editing ? esxFileUrl(file.uuid) : esxFileUrl();
     const percentage = form.progress?.percentage;
 
-    const onSubmit = (event: React.FormEvent): void => {
+    const onSubmit = (event: React.SubmitEvent<HTMLFormElement>): void => {
         event.preventDefault();
 
         if (form.processing) {

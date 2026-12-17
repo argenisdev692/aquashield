@@ -29,9 +29,6 @@ export const EXPORT_FORMATS = ['csv', 'xlsx', 'pdf'] as const;
 /** The two ends of the "Added" range on both lists. */
 export const ADDED_RANGE_KEYS = ['created_from', 'created_to'] as const;
 
-/** The server rejects more people than this on a new property; more are linked one by one. */
-export const MAX_PEOPLE_ON_CREATE = 10;
-
 export const customerUrl = (uuid?: string, tail = ''): string =>
     `/customers${uuid === undefined ? '' : `/${uuid}`}${tail}`;
 
@@ -62,6 +59,25 @@ export const cancelTarget = (
     pages: readonly (readonly [permission: string, href: string])[],
 ): string => pages.find(([permission]) => permissions.includes(permission))?.[1] ?? '/dashboard';
 
+/**
+ * Where the current owner goes when somebody else becomes the owner: the place
+ * the new owner leaves, or else the first free one. `null` means other people
+ * hold both. Mirrors `SignerPlaces::take`.
+ */
+export function placeForPreviousOwner(
+    people: readonly PropertyCustomer[],
+    newOwnerUuid: string | null,
+): PropertyRole | null {
+    const places = ['co-owner', 'additional-signer'] as const;
+    const leaving = people.find((person) => person.customer_uuid === newOwnerUuid)?.role;
+
+    return (
+        places.find((place) => place === leaving) ??
+        places.find((place) => !people.some((person) => person.role === place)) ??
+        null
+    );
+}
+
 const PERSON_FIELD = /^customers\.(\d+)\.(customer_uuid|role)$/;
 
 /**
@@ -72,6 +88,8 @@ const PERSON_FIELD = /^customers\.(\d+)\.(customer_uuid|role)$/;
 export function peopleSummary(
     errors: Partial<Record<string, string>>,
     rowErrors: Partial<Record<string, string>>,
+    /** The place each row of the form's list fills, by index. */
+    placeNames: readonly string[] = [],
 ): { errors: Partial<Record<string, string>>; labels: Record<string, string> } {
     const rolledUp = Object.values(rowErrors).includes(errors.customers);
     const listed = Object.entries({ ...errors, ...rowErrors }).filter(
@@ -84,7 +102,8 @@ export function peopleSummary(
 
         if (match !== null) {
             const field = match[2] === 'role' ? 'role' : 'customer';
-            labels[key] = `Person ${Number(match[1]) + 1}: ${field}`;
+            const row = Number(match[1]);
+            labels[key] = `${placeNames[row] ?? `Person ${row + 1}`}: ${field}`;
         }
     }
 

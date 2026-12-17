@@ -6,6 +6,7 @@ namespace Modules\Customers\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Modules\Customers\Support\CustomerValidation;
+use Modules\Customers\Support\StaleEditRule;
 use Shared\Domain\Enums\Permission;
 
 final class UpdateCustomerRequest extends FormRequest
@@ -20,7 +21,10 @@ final class UpdateCustomerRequest extends FormRequest
     {
         $uuid = $this->route('uuid');
 
-        return CustomerValidation::rules(partial: true, ignoreUuid: is_string($uuid) ? $uuid : null);
+        return [
+            ...CustomerValidation::rules(partial: true, ignoreUuid: is_string($uuid) ? $uuid : null),
+            ...StaleEditRule::rules(),
+        ];
     }
 
     protected function prepareForValidation(): void

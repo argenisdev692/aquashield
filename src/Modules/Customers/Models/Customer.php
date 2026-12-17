@@ -9,6 +9,7 @@ use Database\Factories\CustomerFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Attributes\UseEloquentBuilder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\HasBuilder;
@@ -19,8 +20,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Modules\Customers\Queries\CustomerBuilder;
+use Modules\Customers\Support\CustomerValidation;
 use Modules\Customers\Support\RedactedAudit;
 use Shared\Application\DTOs\SelectOptionData;
+use Shared\Application\Rules\PersonName;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
@@ -154,6 +157,29 @@ final class Customer extends Model
     public function beforeActivityLogged(Activity $activity, string $eventName): void
     {
         RedactedAudit::apply($activity);
+    }
+
+    /*
+     * Writes are capitalized by `CustomerValidation::normalize`. These read-side
+     * accessors cover rows stored before that, without rewriting them.
+     */
+
+    /** @return Attribute<string, never> */
+    protected function firstName(): Attribute
+    {
+        return Attribute::get(static fn (string $value): string => PersonName::normalize($value));
+    }
+
+    /** @return Attribute<string|null, never> */
+    protected function lastName(): Attribute
+    {
+        return Attribute::get(static fn (?string $value): ?string => $value === null ? null : PersonName::normalize($value));
+    }
+
+    /** @return Attribute<string|null, never> */
+    protected function occupation(): Attribute
+    {
+        return Attribute::get(static fn (?string $value): ?string => $value === null ? null : CustomerValidation::capitalizeWords($value));
     }
 
     /** @return array<string, string> */

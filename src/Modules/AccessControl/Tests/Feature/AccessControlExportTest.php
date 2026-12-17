@@ -113,7 +113,7 @@ it('audits both export surfaces', function (): void {
 it('rejects a permission PDF export above its lower cap', function (): void {
     $rows = [];
 
-    for ($i = 0; $i < 1_991; $i++) {
+    for ($i = 0; $i < 241; $i++) {
         $rows[] = [
             'name' => 'LOAD_TEST_'.$i,
             'guard_name' => 'web',
@@ -128,7 +128,7 @@ it('rejects a permission PDF export above its lower cap', function (): void {
         DB::table('permissions')->insert($chunk);
     }
 
-    // 10 seeded + 1,991 = 2,001 > PDF cap of 2,000.
+    // 10 seeded + 241 = 251 > PDF cap of 250.
     $this->actingAs($this->admin)
         ->get('/permissions/export/pdf')
         ->assertStatus(422);

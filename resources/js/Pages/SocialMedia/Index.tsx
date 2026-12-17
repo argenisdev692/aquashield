@@ -120,7 +120,7 @@ export default function SocialMediaIndex() {
 
     useAbortOnUnmount(downloadAbort);
 
-    const applyFilters = (event: React.FormEvent<HTMLFormElement>): void => {
+    const applyFilters = (event: React.SubmitEvent<HTMLFormElement>): void => {
         event.preventDefault();
 
         if (dateFrom !== '' && dateTo !== '' && dateFrom > dateTo) {

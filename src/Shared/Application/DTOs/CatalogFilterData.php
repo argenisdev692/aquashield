@@ -47,10 +47,16 @@ abstract class CatalogFilterData extends Data
     {
         $filter = $query['filter'] ?? [];
         $nested = is_array($filter) ? $filter : [];
+        $trashed = $nested['trashed'] ?? $query['trashed'] ?? false;
 
         return [
             'search' => $query['search'] ?? null,
-            'trashed' => $nested['trashed'] ?? $query['trashed'] ?? false,
+            // A query string spells the documented boolean as a word, which the `boolean` rule refuses.
+            'trashed' => match ($trashed) {
+                'true' => true,
+                'false' => false,
+                default => $trashed,
+            },
             'sort' => $query['sort'] ?? static::sortable()[0],
             'page' => $query['page'] ?? 1,
             'per_page' => $query['per_page'] ?? Pagination::DEFAULT_PER_PAGE,

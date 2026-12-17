@@ -42,7 +42,7 @@ final readonly class CustomerExportController
     #[OpenApiResponse(200, 'XLSX export', mediaType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', type: 'string', format: 'binary')]
     #[OpenApiResponse(200, 'PDF export', mediaType: 'application/pdf', type: 'string', format: 'binary')]
     #[OpenApiResponse(403, 'Forbidden', type: 'array{message: string}')]
-    #[OpenApiResponse(422, 'Validation error or export limit exceeded', type: 'array{message: string, errors: array<string, list<string>>}')]
+    #[OpenApiResponse(422, 'Validation error (with `errors`), or export limit exceeded (message only)', type: 'array{message: string, errors?: array<string, list<string>>}')]
     public function __invoke(Request $request, string $format): StreamedResponse|Response
     {
         $actor = $request->user();
@@ -55,7 +55,7 @@ final readonly class CustomerExportController
         $query = Customer::query()->matching($filters);
 
         $count = (clone $query)->toBase()->getCountForPagination();
-        $limit = ExportLimit::ensureWithin($count, $format);
+        $limit = ExportLimit::ensureWithin($count, $format, ExportLimit::PDF_CHUNKED);
 
         $properties = ['format' => $format, 'rows' => $count, 'has_search' => $filters->search !== null && $filters->search !== ''];
 

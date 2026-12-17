@@ -1,8 +1,8 @@
 /**
  * Create and edit share one form. A 422 fills the fields (an e-mail another
  * customer holds shows under the e-mail); any other failure keeps the draft and
- * says why. The server normalises names, e-mail and phones, so what the form
- * sends is what the person typed.
+ * says why. Names and occupation are capitalized as they are typed; the server
+ * normalises them again, along with the e-mail and the phones.
  */
 import { router, usePage } from '@inertiajs/react';
 import { Mail, UserRound } from 'lucide-react';
@@ -10,6 +10,7 @@ import { useRef, useState } from 'react';
 import {
     FormAlert,
     FormErrorSummary,
+    PersonNameField,
     PhoneField,
     StickyFormBar,
     TextField,
@@ -19,10 +20,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Com
 import { useFocusOnRejection, useUnsavedChangesWarning, useZodForm } from '@/lib/forms';
 import { writeFailureHandlers } from '@/lib/inertia-errors';
 import { useNavigationGuard } from '@/lib/leave-guard';
+import { capitalizeWords } from '@/lib/names';
 import { cancelTarget, customerUrl, CUSTOMERS, type Customer } from '../definitions';
 import {
     CUSTOMER_EMAIL_MAX,
-    CUSTOMER_NAME_MAX,
+    CUSTOMER_OCCUPATION_MAX,
     customerForm,
     customerSchema,
 } from '../schemas/customer';
@@ -34,6 +36,7 @@ const LABELS: Record<string, string> = {
     email: 'Email',
     cell_phone: 'Cell phone',
     home_phone: 'Home phone',
+    updated_at: 'Newer changes',
 };
 
 interface CustomerFormProps {
@@ -48,6 +51,8 @@ export default function CustomerForm({ customer }: CustomerFormProps) {
         schema: customerSchema,
     });
     const [submitError, setSubmitError] = useState<string | null>(null);
+    // Read once: a refused save refreshes the props, and must not adopt the newer version.
+    const [openedVersion] = useState(customer?.updated_at ?? null);
     const alertsRef = useRef<HTMLDivElement>(null);
 
     useUnsavedChangesWarning(form.isDirty);
@@ -62,7 +67,7 @@ export default function CustomerForm({ customer }: CustomerFormProps) {
         .filter((part) => part.trim() !== '')
         .join(' ');
 
-    const onSubmit = (event: React.FormEvent): void => {
+    const onSubmit = (event: React.SubmitEvent<HTMLFormElement>): void => {
         event.preventDefault();
 
         if (form.processing) {
@@ -83,6 +88,7 @@ export default function CustomerForm({ customer }: CustomerFormProps) {
             };
 
             if (editing) {
+                form.transform((values) => ({ ...values, updated_at: openedVersion }));
                 form.put(customerUrl(customer.uuid), options);
             } else {
                 form.post(customerUrl(), options);
@@ -118,7 +124,7 @@ export default function CustomerForm({ customer }: CustomerFormProps) {
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="grid gap-4 sm:grid-cols-2">
-                        <TextField
+                        <PersonNameField
                             name="first_name"
                             label={LABELS.first_name}
                             value={form.data.first_name}
@@ -126,13 +132,11 @@ export default function CustomerForm({ customer }: CustomerFormProps) {
                             disabled={form.processing}
                             onBlur={() => touch('first_name')}
                             onChange={(value) => setField('first_name', value)}
-                            maxLength={CUSTOMER_NAME_MAX}
                             autocomplete="given-name"
-                            autoCapitalize="words"
                             autoFocus={!editing}
                             required
                         />
-                        <TextField
+                        <PersonNameField
                             name="last_name"
                             label={LABELS.last_name}
                             value={form.data.last_name}
@@ -140,9 +144,7 @@ export default function CustomerForm({ customer }: CustomerFormProps) {
                             disabled={form.processing}
                             onBlur={() => touch('last_name')}
                             onChange={(value) => setField('last_name', value)}
-                            maxLength={CUSTOMER_NAME_MAX}
                             autocomplete="family-name"
-                            autoCapitalize="words"
                         />
                         <div className="sm:col-span-2">
                             <TextField
@@ -153,7 +155,9 @@ export default function CustomerForm({ customer }: CustomerFormProps) {
                                 disabled={form.processing}
                                 onBlur={() => touch('occupation')}
                                 onChange={(value) => setField('occupation', value)}
-                                maxLength={CUSTOMER_NAME_MAX}
+                                format={capitalizeWords}
+                                autoCapitalize="words"
+                                maxLength={CUSTOMER_OCCUPATION_MAX}
                                 autocomplete="organization-title"
                                 hint="Optional. Helps the office recognise the person at a glance."
                             />

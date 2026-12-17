@@ -15,7 +15,15 @@ import {
     Undo2,
     Unlink,
 } from 'lucide-react';
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import {
+    useEffect,
+    useId,
+    useMemo,
+    useRef,
+    useState,
+    type SubmitEvent,
+    type ReactNode,
+} from 'react';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import {
@@ -255,7 +263,7 @@ function EditorToolbar({ editor, disabled }: { editor: Editor; disabled: boolean
     const [linkError, setLinkError] = useState<string | null>(null);
     const linkId = useId();
 
-    const applyLink = (event: FormEvent<HTMLFormElement>): void => {
+    const applyLink = (event: SubmitEvent<HTMLFormElement>): void => {
         event.preventDefault();
         event.stopPropagation();
         const nextHref = href.trim();

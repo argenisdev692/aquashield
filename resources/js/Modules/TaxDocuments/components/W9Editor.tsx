@@ -93,7 +93,7 @@ export default function W9Editor({ payee, draft }: W9EditorProps) {
         replaceRef.current?.focus();
     };
 
-    const onSubmit = (event: React.FormEvent): void => {
+    const onSubmit = (event: React.SubmitEvent<HTMLFormElement>): void => {
         event.preventDefault();
 
         if (form.processing) {

@@ -66,6 +66,9 @@ function FormBody({
             noValidate
             onSubmit={(event) => {
                 event.preventDefault();
+                // A portal keeps the DOM apart, not React's events: a form this dialog is
+                // written inside must not be submitted with it.
+                event.stopPropagation();
                 onSubmit();
             }}
         >
