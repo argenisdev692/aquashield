@@ -16,3 +16,10 @@ export interface Command {
     keywords?: string;
     run: () => void;
 }
+
+/**
+ * Whether a dialog or sheet is up, so ⌘K does not open the palette on top of it.
+ * Matched by the primitives' `data-slot`: Base UI popups carry no `aria-modal`.
+ */
+export const hasOpenDialog = (): boolean =>
+    document.querySelector('[data-slot="dialog-content"], [data-slot="sheet-content"]') !== null;

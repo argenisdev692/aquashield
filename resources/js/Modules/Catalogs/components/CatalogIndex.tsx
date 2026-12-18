@@ -26,7 +26,7 @@ import {
     type CatalogPage,
     type CatalogRecord,
 } from '../definitions';
-import ColorBadge from './ColorBadge';
+import ColorBadge from '@/Components/ColorBadge';
 
 export interface CatalogIndexProps {
     records: CatalogPage;

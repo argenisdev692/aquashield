@@ -26,6 +26,7 @@ import {
     type TableFilters,
     type TableState,
 } from '@/lib/table';
+import { cn } from '@/lib/utils';
 import { useLeadsPanel } from '@/Modules/LeadAppointment/hooks/useLeadsPanel';
 import { leadColumns, type LeadRow } from '@/Modules/LeadAppointment/components/leadColumns';
 
@@ -120,15 +121,15 @@ export default function LeadsPanel({
             aria-busy={panel.isPlaceholderData || undefined}
             className="flex min-w-0 flex-col gap-2"
         >
-            {panel.isPlaceholderData ? (
-                <p
-                    role="status"
-                    aria-live="polite"
-                    className="text-xs font-medium text-surface-600 dark:text-surface-300"
-                >
-                    Updating the table for this period…
-                </p>
-            ) : null}
+            <p
+                role="status"
+                className={cn(
+                    'text-xs font-medium text-surface-600 dark:text-surface-300',
+                    !panel.isPlaceholderData && 'sr-only',
+                )}
+            >
+                {panel.isPlaceholderData ? 'Updating the table for this period…' : ''}
+            </p>
 
             <DataTableKit
                 columns={leadColumns}

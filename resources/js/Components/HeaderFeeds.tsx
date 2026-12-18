@@ -9,7 +9,7 @@ import { useUnreadContacts } from '@/Modules/ContactSupport/hooks/useUnreadConta
 import { useNewLeads } from '@/Modules/LeadAppointment/hooks/useNewLeads';
 
 export default function HeaderFeeds() {
-    const page = usePage<{ authPermissions?: string[] }>();
+    const page = usePage();
     const can = (permission: string): boolean =>
         (page.props.authPermissions ?? []).includes(permission);
 

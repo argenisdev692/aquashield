@@ -65,9 +65,9 @@ research, the audit contract and the closing gate are there and may not be loade
 
 ## 5. Current state (read before assuming a module exists)
 
-`src/Modules/` holds 27 modules (checked 2026-12-12). `Backups`, `Campaigns`, `LeadAppointment`,
+`src/Modules/` holds 28 modules (checked 2026-12-17). `Backups`, `Campaigns`, `LeadAppointment`,
 `Post` and `SocialMedia` are PROGRESSIVE; every other one is FLAT — `AccessControl`, `ActivityLog`,
-`AllianceCompanies`, `Blog`, `CauseOfLosses`, `ClaimStatuses`, `CompanyData`, `ContactSupport`,
+`AllianceCompanies`, `Blog`, `CauseOfLosses`, `Claims`, `ClaimStatuses`, `CompanyData`, `ContactSupport`,
 `Customers`, `DocumentTemplates`, `EmailData`, `EsxFiles`, `InsuranceCompanies`, `MortgageCompanies`,
 `Portfolios`, `Products`, `PublicCompanies`,
 `ServiceCategories`, `TaxDocuments`, `TypeDamages`, `Users` and `Zones`. `ls src/Modules` and the `mode:` line of each

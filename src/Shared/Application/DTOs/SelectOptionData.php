@@ -19,4 +19,20 @@ final class SelectOptionData extends Data
         public string $value,
         public string $label,
     ) {}
+
+    /**
+     * Options from a `value => label` map, in its order. Not named `from…`:
+     * laravel-data would take that for a way to build one option.
+     *
+     * @param array<string, string> $map
+     * @return list<self>
+     */
+    public static function listOf(array $map): array
+    {
+        return array_map(
+            static fn (string $value, string $label): self => new self($value, $label),
+            array_keys($map),
+            array_values($map),
+        );
+    }
 }

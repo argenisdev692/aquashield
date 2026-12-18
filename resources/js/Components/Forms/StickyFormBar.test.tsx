@@ -73,3 +73,27 @@ describe('StickyFormBar action heights', () => {
         }
     });
 });
+
+describe('StickyFormBar action colours', () => {
+    it('adds a module colour to each action and keeps the bar geometry', () => {
+        render(
+            <StickyFormBar
+                summary="AQ-000123"
+                isDirty
+                processing={false}
+                cancelLabel="Cancel"
+                onCancel={vi.fn<() => void>()}
+                submitClassName="from-aq-elevated"
+                cancelClassName="border-aq-accent-text"
+            />,
+        );
+
+        const cancel = screen.getByRole('button', { name: 'Cancel' });
+        const submit = screen.getByRole('button', { name: 'Save changes' });
+
+        expect(cancel.className).toContain('border-aq-accent-text');
+        expect(cancel.className).toContain('h-11');
+        expect(submit.className).toContain('from-aq-elevated');
+        expect(submit.className).toContain('h-11');
+    });
+});

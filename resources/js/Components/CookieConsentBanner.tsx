@@ -13,9 +13,7 @@ import { useHttp, usePage } from '@inertiajs/react';
 import { Button } from '@/Components/ui/button';
 
 export default function CookieConsentBanner() {
-    const page = usePage<{
-        cookieConsent?: Shared.Application.DTOs.CookieConsentData | null;
-    }>();
+    const page = usePage();
 
     const consent = page.props.cookieConsent ?? null;
     const [settled, setSettled] = useState(false);
@@ -56,16 +54,17 @@ export default function CookieConsentBanner() {
     }
 
     return (
-        <div
+        <section
+            aria-label="Cookie consent"
             data-cookie-consent
             className="fixed inset-x-0 bottom-0 z-50 px-4 pb-4 sm:px-6 sm:pb-6"
         >
             <div className="mx-auto flex max-w-3xl flex-col gap-3 rounded-xl border border-aq-line bg-aq-base/95 p-4 shadow-lg backdrop-blur-md sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <h3 className="text-sm font-medium text-aq-ink">We use cookies</h3>
+                    <h2 className="text-sm font-medium text-aq-ink">We use cookies</h2>
                     <p className="mt-1 text-xs text-aq-ink-soft">{consent.message}</p>
                     {failed && (
-                        <p role="status" className="mt-1 text-xs text-aq-ink-muted">
+                        <p role="alert" className="mt-1 text-xs text-aq-ink-muted">
                             We could not save your choice. Please try again.
                         </p>
                     )}
@@ -82,6 +81,6 @@ export default function CookieConsentBanner() {
                     </Button>
                 </div>
             </div>
-        </div>
+        </section>
     );
 }

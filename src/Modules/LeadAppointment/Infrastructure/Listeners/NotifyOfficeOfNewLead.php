@@ -11,8 +11,8 @@ use Illuminate\Queue\Attributes\Tries;
 use Modules\LeadAppointment\Application\Ports\LeadReader;
 use Modules\LeadAppointment\Domain\Events\LeadCaptured;
 use Modules\LeadAppointment\Infrastructure\Mail\NewLeadMail;
-use Modules\LeadAppointment\Infrastructure\Mail\OfficeMailRecipients;
 use Shared\Infrastructure\Mail\MailInterface;
+use Shared\Infrastructure\Mail\OfficeMailRecipients;
 
 #[Tries(3)]
 #[Timeout(30)]

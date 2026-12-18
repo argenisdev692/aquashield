@@ -27,6 +27,9 @@ interface StickyFormBarProps {
     /** Saving an untouched form means something, as when it starts as a copy. */
     allowCleanSubmit?: boolean;
     className?: string;
+    /** A module's own colour for the two actions; the layout stays the bar's. */
+    submitClassName?: string;
+    cancelClassName?: string;
 }
 
 export default function StickyFormBar({
@@ -44,6 +47,8 @@ export default function StickyFormBar({
     disabled = false,
     allowCleanSubmit = false,
     className,
+    submitClassName,
+    cancelClassName,
 }: StickyFormBarProps) {
     const status = processing ? processingLabel : isDirty ? 'Unsaved changes' : idleLabel;
 
@@ -96,7 +101,7 @@ export default function StickyFormBar({
                         variant="outline"
                         disabled={processing}
                         onClick={onCancel}
-                        className="h-11 min-w-28 rounded-md"
+                        className={cn('h-11 min-w-28 rounded-md', cancelClassName)}
                     >
                         {cancelLabel}
                     </Button>
@@ -106,7 +111,7 @@ export default function StickyFormBar({
                     type="submit"
                     loading={processing}
                     disabled={disabled || (!isDirty && !allowCleanSubmit)}
-                    className="min-w-28"
+                    className={cn('min-w-28', submitClassName)}
                 >
                     {submitLabel}
                 </AppButton>

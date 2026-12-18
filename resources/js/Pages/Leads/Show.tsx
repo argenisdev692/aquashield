@@ -173,7 +173,7 @@ export default function LeadsShow({
                         <div className="flex flex-wrap items-center gap-2">
                             <Link
                                 href="/leads"
-                                className="inline-flex items-center gap-1 text-sm text-surface-500 transition-colors duration-150 hover:text-aq-accent dark:text-surface-300"
+                                className="inline-flex items-center gap-1 text-sm text-surface-500 transition-colors duration-150 hover:text-aq-accent-text dark:text-surface-300"
                             >
                                 <ArrowLeft className="size-4" aria-hidden="true" />
                                 Leads
@@ -287,7 +287,7 @@ export default function LeadsShow({
                                     ) : (
                                         <a
                                             href={`mailto:${lead.email}`}
-                                            className="text-aq-accent transition-colors duration-150 hover:underline"
+                                            className="text-aq-accent-text transition-colors duration-150 hover:underline"
                                         >
                                             {lead.email}
                                         </a>
@@ -302,7 +302,7 @@ export default function LeadsShow({
                                     ) : (
                                         <a
                                             href={phoneHref}
-                                            className="inline-flex items-center gap-1 tabular-nums text-aq-accent transition-colors duration-150 hover:underline"
+                                            className="inline-flex items-center gap-1 tabular-nums text-aq-accent-text transition-colors duration-150 hover:underline"
                                         >
                                             <Phone className="size-3" aria-hidden="true" />
                                             {lead.phone}

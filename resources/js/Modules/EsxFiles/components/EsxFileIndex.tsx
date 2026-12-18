@@ -54,7 +54,7 @@ const VISIBLE_ASSIGNEES = 2;
 const MUTED = 'text-surface-600 dark:text-surface-300';
 
 const NAME_LINK =
-    'rounded-sm font-medium text-surface-900 underline-offset-2 transition-colors duration-150 hover:text-aq-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none dark:text-surface-0';
+    'rounded-sm font-medium text-surface-900 underline-offset-2 transition-colors duration-150 hover:text-aq-accent-text hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none dark:text-surface-0';
 
 /** A signed-link redirect: a full navigation, because an Inertia visit would fetch it as XHR. */
 const navigateTo = (url: string): void => window.location.assign(url);

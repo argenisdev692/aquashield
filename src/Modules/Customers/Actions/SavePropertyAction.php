@@ -12,7 +12,7 @@ use Modules\Customers\Models\Customer;
 use Modules\Customers\Models\CustomerProperty;
 use Modules\Customers\Models\Property;
 use Modules\Customers\Support\SignerPlaces;
-use Modules\Customers\Support\StaleEditRule;
+use Shared\Support\StaleEditRule;
 
 /**
  * The only create and update path of a property, web and API.

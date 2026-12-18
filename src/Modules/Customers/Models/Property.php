@@ -74,6 +74,15 @@ final class Property extends Model
         return 'uuid';
     }
 
+    /** One readable line: street, unit, city, state and ZIP code. */
+    public function addressLine(): string
+    {
+        return implode(', ', array_filter(
+            [$this->address, $this->address_2, $this->city, trim($this->state.' '.$this->zip_code)],
+            static fn (?string $part): bool => $part !== null && $part !== '',
+        ));
+    }
+
     /**
      * Server-assigned from the signed-in user, never mass assigned.
      *

@@ -17,13 +17,13 @@ import { Activity, lazy, Suspense, useState } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
 import { KanbanSquare, Plus } from 'lucide-react';
 import ErrorBoundary from '@/Components/ErrorBoundary';
+import { LazyDialog, LazyPanel } from '@/Pages/Dashboard/components/LazyBoundaries';
 import PasskeyPrompt from '@/Pages/Dashboard/components/PasskeyPrompt';
 import { Button } from '@/Components/ui/button';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { Sheet, SheetContent } from '@/Components/ui/sheet';
 import type { CrudFilterDef } from '@/Components/DataTable/CrudFilters';
 import AppLayout from '@/Layouts/AppLayout';
-import AqWaveBackground from '@/Pages/Dashboard/components/AqWaveBackground';
 import { usePasskeyPrompt } from '@/Modules/Auth/hooks/usePasskeyPrompt';
 import LeadKanban from '@/Modules/LeadAppointment/components/LeadKanban';
 import { useAppointmentDetail } from '@/Modules/LeadAppointment/hooks/useAppointmentDetail';
@@ -272,6 +272,12 @@ export default function Dashboard() {
         setScheduleOpen(true);
     };
 
+    const closeSchedule = (): void => {
+        setScheduleOpen(false);
+        setScheduleLead(null);
+        setScheduleDate('');
+    };
+
     const openAppointment = (uuid: string): void => {
         setSelectedEvent(calendar.events.find((row) => row.uuid === uuid) ?? null);
         setSelectedLead(null);
@@ -284,7 +290,6 @@ export default function Dashboard() {
         <AppLayout
             title="Dashboard"
             subtitle="Your lead pipeline and scheduled inspections."
-            backdrop={<AqWaveBackground />}
             actions={
                 canCreate ? (
                     <Button
@@ -405,7 +410,7 @@ export default function Dashboard() {
 
                             <Activity mode={view === 'table' ? 'visible' : 'hidden'}>
                                 {canViewLeads && openedViews.has('table') ? (
-                                    <Suspense fallback={<TablePanelSkeleton />}>
+                                    <LazyPanel fallback={<TablePanelSkeleton />}>
                                         <LeadsPanel
                                             options={options}
                                             filters={scope.filters}
@@ -418,7 +423,7 @@ export default function Dashboard() {
                                             canUpdate={canUpdate}
                                             enabled={view === 'table'}
                                         />
-                                    </Suspense>
+                                    </LazyPanel>
                                 ) : null}
                             </Activity>
 
@@ -553,7 +558,7 @@ export default function Dashboard() {
             </Sheet>
 
             {canCreate && leadCreateOpen && (
-                <Suspense fallback={null}>
+                <LazyDialog onClose={() => setLeadCreateOpen(false)}>
                     <LeadCreateDialog
                         open={leadCreateOpen}
                         onOpenChange={setLeadCreateOpen}
@@ -563,19 +568,18 @@ export default function Dashboard() {
                             reloadCurrentPage({ only: ['columns', 'stats'] });
                         }}
                     />
-                </Suspense>
+                </LazyDialog>
             )}
 
             {canScheduleAppointment && scheduleOpen && (
-                <Suspense fallback={null}>
+                <LazyDialog onClose={closeSchedule}>
                     <ScheduleAppointmentDialog
                         open={scheduleOpen}
                         onOpenChange={(open) => {
-                            setScheduleOpen(open);
-
-                            if (!open) {
-                                setScheduleLead(null);
-                                setScheduleDate('');
+                            if (open) {
+                                setScheduleOpen(true);
+                            } else {
+                                closeSchedule();
                             }
                         }}
                         options={options}
@@ -588,7 +592,7 @@ export default function Dashboard() {
                             reloadCurrentPage({ only: ['columns', 'stats'] });
                         }}
                     />
-                </Suspense>
+                </LazyDialog>
             )}
         </AppLayout>
     );

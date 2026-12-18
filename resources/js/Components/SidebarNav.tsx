@@ -49,8 +49,8 @@ const rowClass = (active: boolean, collapsed: boolean): string =>
         'group relative flex h-10 items-center gap-3 rounded-lg text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none',
         collapsed ? 'justify-center px-0' : 'px-2.5',
         active
-            ? 'bg-aq-accent/10 text-surface-900 transition-colors duration-150 dark:bg-aq-accent/15 dark:text-surface-0'
-            : 'text-surface-600 hover:bg-surface-100 hover:text-surface-900 dark:text-surface-300 dark:hover:bg-surface-800 dark:hover:text-surface-0',
+            ? 'bg-aq-accent/10 text-surface-900 transition-colors duration-150 dark:bg-aq-accent-deep/35 dark:text-surface-0'
+            : 'text-surface-600 hover:bg-surface-100 hover:text-surface-900 dark:text-surface-300 dark:hover:bg-aq-sheen/10 dark:hover:text-surface-0',
     );
 
 export default function SidebarNav({
@@ -146,12 +146,7 @@ export default function SidebarNav({
     return (
         <nav aria-label="Primary" className="flex flex-col gap-3">
             {groups.map((group, groupIndex) => {
-                /*
-                 * The index keeps the key unique even if a future group ships
-                 * without a label. Every group gets a hairline separator except
-                 * the first, so sections read as structure instead of as one
-                 * long list with stray headings.
-                 */
+                /* The index keeps the key unique even if a group ships without a label. */
                 const label = group.label;
                 const collapsible = label !== undefined && group.items.length > 1;
                 const panelId = `${baseId}-section-${groupIndex}`;
@@ -173,10 +168,7 @@ export default function SidebarNav({
                     collapsed || !collapsible || (sectionOverrides[label ?? ''] ?? hasActiveItem);
 
                 return (
-                    <div
-                        key={label ?? `group-${groupIndex}`}
-                        className={cn(groupIndex > 0 && 'border-t border-aq-content-line/60 pt-3')}
-                    >
+                    <div key={label ?? `group-${groupIndex}`}>
                         {label !== undefined &&
                             (collapsible && !collapsed ? (
                                 <button
@@ -184,7 +176,7 @@ export default function SidebarNav({
                                     onClick={() => setSectionOpen(label, !isOpen)}
                                     aria-expanded={isOpen}
                                     aria-controls={panelId}
-                                    className="mb-0.5 flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-xs font-semibold tracking-wider text-surface-600 uppercase transition-colors duration-150 hover:bg-surface-100 hover:text-surface-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none dark:text-surface-300 dark:hover:bg-surface-800 dark:hover:text-surface-0"
+                                    className="mb-0.5 flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-xs font-semibold tracking-wider text-surface-600 uppercase transition-colors duration-150 hover:bg-surface-100 hover:text-surface-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none dark:text-surface-300 dark:hover:bg-aq-sheen/10 dark:hover:text-surface-0"
                                 >
                                     <span>{label}</span>
 

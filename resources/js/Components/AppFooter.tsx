@@ -7,25 +7,13 @@
  * on the same vertical line as the content it closes.
  */
 import SocialLinks from '@/Components/SocialLinks';
+import { LEGAL_LINKS } from '@/lib/legal-links';
 
 interface AppFooterProps {
     className?: string;
     /** Show the brand's public profiles — the auth shell opts in. */
     social?: boolean;
 }
-
-interface FooterLink {
-    readonly label: string;
-    readonly href: string;
-}
-
-const LEGAL_LINKS: readonly FooterLink[] = [
-    { label: 'Privacy Policy', href: 'https://aquashieldrestorationusa.com/privacy-policy' },
-    {
-        label: 'Terms & Conditions',
-        href: 'https://aquashieldrestorationusa.com/terms-and-conditions',
-    },
-];
 
 /*
  * Module scope, not render: a calendar year read during render is an impure

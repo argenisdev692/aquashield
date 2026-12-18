@@ -6,6 +6,7 @@ namespace Modules\Customers\Exports;
 
 use Modules\Customers\Models\Property;
 use Modules\Customers\Queries\PropertyBuilder;
+use Shared\Infrastructure\Export\ExportRows;
 use Shared\Support\SpreadsheetCell;
 
 /** Row to column map of the property exports. Streaming and rendering stay behind `ExportPort`. */

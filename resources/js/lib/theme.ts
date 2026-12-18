@@ -40,17 +40,17 @@ const writeStorage = (key: string, value: string): void => {
 type ThemeMode = 'light' | 'dark';
 
 /**
- * Dark-first is the project policy: no stored preference means dark, matching
- * the first-paint script in `resources/views/app.blade.php`.
+ * Light is the default: no stored preference means light, matching the
+ * first-paint script in `resources/views/app.blade.php`.
  */
 const getInitialMode = (): ThemeMode => {
     if (typeof window === 'undefined') {
-        return 'dark';
+        return 'light';
     }
 
     const stored = readStorage(STORAGE_KEY);
 
-    return stored === 'light' || stored === 'dark' ? stored : 'dark';
+    return stored === 'light' || stored === 'dark' ? stored : 'light';
 };
 
 let currentMode: ThemeMode = getInitialMode();
@@ -121,7 +121,7 @@ const subscribe = (listener: () => void): (() => void) => {
 };
 
 const getSnapshot = (): ThemeMode => currentMode;
-const getServerSnapshot = (): ThemeMode => 'dark';
+const getServerSnapshot = (): ThemeMode => 'light';
 
 /*
  * The writer lives at module scope, not inside `useTheme`.
@@ -254,6 +254,29 @@ export const useSidebar = (): SidebarState => {
     );
 
     return { collapsed, setCollapsed, toggleCollapsed, isDesktop };
+};
+
+/*
+ * Every page renders its own layout, so the rail is rebuilt on each visit. The
+ * offset is held here and handed back to the new scroller.
+ */
+let railScrollTop = 0;
+
+/** Callback ref for the rail's scroll container. */
+export const keepRailScroll = (node: HTMLElement | null): (() => void) | undefined => {
+    if (node === null) {
+        return undefined;
+    }
+
+    node.scrollTop = railScrollTop;
+
+    const save = (): void => {
+        railScrollTop = node.scrollTop;
+    };
+
+    node.addEventListener('scroll', save, { passive: true });
+
+    return () => node.removeEventListener('scroll', save);
 };
 
 /**

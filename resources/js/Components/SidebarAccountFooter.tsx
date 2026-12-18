@@ -26,7 +26,7 @@ const initialsOf = (name: string): string =>
         .join('') || 'AS';
 
 export default function SidebarAccountFooter({ collapsed = false }: SidebarAccountFooterProps) {
-    const page = usePage<{ user?: App.Data.Auth.UserData | null }>();
+    const page = usePage();
     const user = page.props.user ?? null;
     const logout = useLogout();
 
@@ -46,7 +46,7 @@ export default function SidebarAccountFooter({ collapsed = false }: SidebarAccou
                 'transition-[box-shadow,background-color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none',
                 collapsed
                     ? 'rounded-full hover:ring-2 hover:ring-aq-accent/50'
-                    : 'flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1 hover:bg-surface-0 dark:hover:bg-surface-800',
+                    : 'flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1 hover:bg-surface-0 dark:hover:bg-aq-sheen/10',
                 onSettings && 'ring-2 ring-aq-accent',
             )}
         >
@@ -54,7 +54,7 @@ export default function SidebarAccountFooter({ collapsed = false }: SidebarAccou
                 {user.profile_photo_url ? (
                     <AvatarImage src={user.profile_photo_url} alt="" className="object-cover" />
                 ) : null}
-                <AvatarFallback className="bg-aq-accent/15 text-xs font-semibold text-aq-action">
+                <AvatarFallback className="bg-aq-accent/15 text-xs font-semibold text-aq-action dark:text-surface-0">
                     {initialsOf(user.name)}
                 </AvatarFallback>
             </Avatar>
@@ -101,7 +101,7 @@ export default function SidebarAccountFooter({ collapsed = false }: SidebarAccou
                                     logout();
                                 }
                             }}
-                            className="grid size-9 shrink-0 place-items-center rounded-md text-surface-500 transition-colors duration-150 hover:bg-surface-0 hover:text-surface-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none dark:text-surface-300 dark:hover:bg-surface-800 dark:hover:text-surface-0"
+                            className="grid size-9 shrink-0 place-items-center rounded-md text-surface-500 transition-colors duration-150 hover:bg-surface-0 hover:text-surface-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none dark:text-surface-300 dark:hover:bg-aq-sheen/10 dark:hover:text-surface-0"
                         >
                             <LogOut className="size-4" aria-hidden="true" />
                         </button>

@@ -9,12 +9,24 @@ use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\View as ViewFactory;
 use Illuminate\Support\ServiceProvider;
+use Modules\Customers\Adapters\CustomerDirectoryAdapter;
+use Modules\Customers\Adapters\PropertyDirectoryAdapter;
+use Modules\DocumentTemplates\Adapters\DocumentTemplateDirectoryAdapter;
+use Modules\InsuranceCompanies\Adapters\InsuranceCompanyDirectoryAdapter;
+use Modules\MortgageCompanies\Adapters\MortgageCompanyDirectoryAdapter;
+use Modules\PublicCompanies\Adapters\PublicCompanyDirectoryAdapter;
 use Shared\Domain\Ports\AuditPort;
 use Shared\Domain\Ports\CompanyBrandingPort;
+use Shared\Domain\Ports\CustomerDirectory;
+use Shared\Domain\Ports\DocumentTemplateDirectory;
 use Shared\Domain\Ports\ExportPort;
 use Shared\Domain\Ports\HtmlPdfPort;
 use Shared\Domain\Ports\ImageOptimizerPort;
+use Shared\Domain\Ports\InsuranceCompanyDirectory;
+use Shared\Domain\Ports\MortgageCompanyDirectory;
 use Shared\Domain\Ports\PrivateStoragePort;
+use Shared\Domain\Ports\PropertyDirectory;
+use Shared\Domain\Ports\PublicCompanyDirectory;
 use Shared\Domain\Ports\SpeechSynthesizerPort;
 use Shared\Domain\Ports\StoragePort;
 use Shared\Domain\Ports\TransactionPort;
@@ -69,6 +81,15 @@ final class SharedServiceProvider extends ServiceProvider
         $this->app->bind(FirecrawlClientInterface::class, FirecrawlScrapeAdapter::class);
         $this->app->bind(SpeechSynthesizerPort::class, ElevenLabsSpeechSynthesizer::class);
         $this->app->bind(TransactionPort::class, DatabaseTransactionAdapter::class);
+
+        // Cross-module directories. The adapter lives in the module that owns
+        // the data; only this composition root knows which one that is.
+        $this->app->bind(InsuranceCompanyDirectory::class, InsuranceCompanyDirectoryAdapter::class);
+        $this->app->bind(PublicCompanyDirectory::class, PublicCompanyDirectoryAdapter::class);
+        $this->app->bind(MortgageCompanyDirectory::class, MortgageCompanyDirectoryAdapter::class);
+        $this->app->bind(CustomerDirectory::class, CustomerDirectoryAdapter::class);
+        $this->app->bind(PropertyDirectory::class, PropertyDirectoryAdapter::class);
+        $this->app->bind(DocumentTemplateDirectory::class, DocumentTemplateDirectoryAdapter::class);
 
         // The outbound provider is Resend. The adapter is intentionally the
         // only implementation: resilience (HTTP timeout + circuit breaker)

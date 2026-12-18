@@ -60,11 +60,9 @@ export default function AuthLayout({
             : 'justify-center-safe py-10';
 
     return (
-        <main
-            id="main"
-            tabIndex={-1}
+        <div
+            data-consent-clearance
             className={cn(
-                'focus:outline-none',
                 'dark relative isolate flex min-h-svh w-full flex-col items-center overflow-x-hidden overflow-y-auto bg-aq-void px-6 scheme-dark',
                 shell,
             )}
@@ -73,11 +71,11 @@ export default function AuthLayout({
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
             >
-                <div className="absolute -top-40 left-1/2 hidden h-120 w-3xl -translate-x-1/2 rounded-full bg-aq-accent/10 blur-[120px] animate-[aq-orb-drift_24s_ease-in-out_infinite] sm:block" />
+                <div className="absolute -top-40 left-1/2 hidden h-120 w-3xl -translate-x-1/2 rounded-full bg-aq-accent/10 opacity-50 blur-[120px] sm:block" />
                 <div className="aq-grid-overlay absolute inset-0" />
             </div>
 
-            <div className={cn('w-full', panelWidth)}>
+            <main id="main" tabIndex={-1} className={cn('w-full focus:outline-none', panelWidth)}>
                 <div className="mb-6 flex justify-center">
                     <Link
                         href="/"
@@ -109,7 +107,7 @@ export default function AuthLayout({
 
                     <div className="mt-6">{children}</div>
                 </div>
-            </div>
+            </main>
 
             <AppFooter
                 social
@@ -129,6 +127,6 @@ export default function AuthLayout({
                     />
                 </Suspense>
             ) : null}
-        </main>
+        </div>
     );
 }

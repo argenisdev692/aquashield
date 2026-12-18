@@ -1,4 +1,8 @@
 /**
+ * Local edit: focus uses the shell's `aq-focus` colour. Upstream's half-opacity
+ * ring is under the 3:1 floor (WCAG 1.4.11).
+ */
+/**
  * Calendar — shadcn/ui calendar on react-day-picker.
  *
  * Generated from the shadcn Base UI registry, then mapped onto the AquaShield
@@ -199,7 +203,7 @@ function CalendarDayButton({
             data-range-end={modifiers.range_end}
             data-range-middle={modifiers.range_middle}
             className={cn(
-                'relative isolate z-10 flex aspect-square size-auto w-full min-w-(--cell-size) flex-col gap-1 border-0 leading-none font-normal group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:border-aq-accent group-data-[focused=true]/day:ring-[3px] group-data-[focused=true]/day:ring-aq-accent/50 data-[range-end=true]:rounded-(--cell-radius) data-[range-end=true]:rounded-r-(--cell-radius) data-[range-end=true]:bg-aq-accent data-[range-end=true]:text-aq-void data-[range-middle=true]:rounded-none data-[range-middle=true]:bg-surface-100 data-[range-middle=true]:text-surface-700 data-[range-start=true]:rounded-(--cell-radius) data-[range-start=true]:rounded-l-(--cell-radius) data-[range-start=true]:bg-aq-accent data-[range-start=true]:text-aq-void data-[selected-single=true]:bg-aq-accent data-[selected-single=true]:text-aq-void dark:hover:text-surface-0 dark:data-[range-middle=true]:bg-surface-800 dark:data-[range-middle=true]:text-surface-0 [&>span]:text-xs [&>span]:opacity-70',
+                'relative isolate z-10 flex aspect-square size-auto w-full min-w-(--cell-size) flex-col gap-1 border-0 leading-none font-normal group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:border-aq-focus group-data-[focused=true]/day:ring-[3px] group-data-[focused=true]/day:ring-aq-focus data-[range-end=true]:rounded-(--cell-radius) data-[range-end=true]:rounded-r-(--cell-radius) data-[range-end=true]:bg-aq-accent data-[range-end=true]:text-aq-void data-[range-middle=true]:rounded-none data-[range-middle=true]:bg-surface-100 data-[range-middle=true]:text-surface-700 data-[range-start=true]:rounded-(--cell-radius) data-[range-start=true]:rounded-l-(--cell-radius) data-[range-start=true]:bg-aq-accent data-[range-start=true]:text-aq-void data-[selected-single=true]:bg-aq-accent data-[selected-single=true]:text-aq-void dark:hover:text-surface-0 dark:data-[range-middle=true]:bg-surface-800 dark:data-[range-middle=true]:text-surface-0 [&>span]:text-xs [&>span]:opacity-70',
                 defaultClassNames.day,
                 className,
             )}

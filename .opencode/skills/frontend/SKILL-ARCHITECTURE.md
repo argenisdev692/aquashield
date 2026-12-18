@@ -96,7 +96,7 @@ directory.
 | Layer                       | May import                                                      | Must not import        |
 | --------------------------- | --------------------------------------------------------------- | ---------------------- |
 | `Components/ui/`            | `@base-ui/react/*`, `cn`, `@/lib/utils`, other `ui/` primitives | `Pages/`, `Modules/`   |
-| `Components/` (app)         | `ui/`, other `Components/`, `@/lib`, `@/layouts`                | `Pages/`               |
+| `Components/` (app)         | `ui/`, other `Components/`, `@/lib`, `@/layouts`, module hooks | `Pages/`               |
 | `Layouts/`                  | `Components/`, `ui/`, `@/lib`                                   | `Pages/`               |
 | `Pages/`                    | everything                                                      | —                      |
 | `Modules/{ctx}/hooks/`      | `@/lib`, its own `schemas`, `@/generated`                       | `Pages/`, Components   |

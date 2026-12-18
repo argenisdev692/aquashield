@@ -6,11 +6,11 @@ namespace Modules\Customers\Queries;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
-use Illuminate\Support\Carbon;
 use Modules\Customers\Data\PropertyFilterData;
 use Modules\Customers\Models\Customer;
 use Modules\Customers\Models\Property;
 use Shared\Infrastructure\Persistence\AuditedBulkSoftDeletes;
+use Shared\Infrastructure\Persistence\Concerns\FiltersCreatedBetween;
 use Shared\Support\SearchPattern;
 
 /**
@@ -24,6 +24,7 @@ use Shared\Support\SearchPattern;
 final class PropertyBuilder extends Builder
 {
     use AuditedBulkSoftDeletes;
+    use FiltersCreatedBetween;
 
     private const array SEARCH_COLUMNS = ['address', 'address_2', 'city', 'state', 'zip_code'];
 
@@ -88,26 +89,6 @@ final class PropertyBuilder extends Builder
                     });
                 }
             });
-        }
-
-        return $this;
-    }
-
-    /**
-     * `>= from 00:00` and `< to + 1 day`, so `created_at` stays indexable and `to` is inclusive.
-     * The days are those of `$timezone`; the bounds are converted to UTC, as the column is stored.
-     * The day is added before converting, so a daylight-saving change keeps its real length.
-     */
-    public function createdBetween(?string $from, ?string $to, ?string $timezone = null): static
-    {
-        $timezone ??= 'UTC';
-
-        if ($from !== null) {
-            $this->where($this->qualifyColumn('created_at'), '>=', Carbon::parse($from, $timezone)->startOfDay()->utc());
-        }
-
-        if ($to !== null) {
-            $this->where($this->qualifyColumn('created_at'), '<', Carbon::parse($to, $timezone)->startOfDay()->addDay()->utc());
         }
 
         return $this;

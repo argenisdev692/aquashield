@@ -253,7 +253,7 @@ export default function Profile() {
                                 src={user.profile_photo_url ?? undefined}
                                 alt={user.name}
                             />
-                            <AvatarFallback className="bg-aq-accent/15 text-lg font-semibold text-aq-accent">
+                            <AvatarFallback className="bg-aq-accent/15 text-lg font-semibold text-aq-accent-text">
                                 {initialsOf(user.name)}
                             </AvatarFallback>
                         </Avatar>

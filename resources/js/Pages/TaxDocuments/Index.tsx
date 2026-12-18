@@ -36,7 +36,7 @@ const TITLE = 'Tax documents';
 const MUTED = 'text-surface-600 dark:text-surface-300';
 
 const NAME_LINK =
-    'rounded-sm font-medium text-surface-900 underline-offset-2 transition-colors duration-150 hover:text-aq-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none dark:text-surface-0';
+    'rounded-sm font-medium text-surface-900 underline-offset-2 transition-colors duration-150 hover:text-aq-accent-text hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none dark:text-surface-0';
 
 const FILTERS: CrudFilterDef[] = [
     {

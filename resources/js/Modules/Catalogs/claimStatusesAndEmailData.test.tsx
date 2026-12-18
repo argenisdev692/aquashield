@@ -73,7 +73,7 @@ import EmailDataCreate from '@/pages/EmailData/Create';
 import EmailDataEdit from '@/pages/EmailData/Edit';
 import EmailDataIndex from '@/pages/EmailData/Index';
 import EmailDataShow from '@/pages/EmailData/Show';
-import { formatHexInput, readableInk, relativeLuminance } from './color';
+import { formatHexInput, readableInk, relativeLuminance } from '@/lib/color';
 import { CLAIM_STATUSES, EMAIL_DATA } from './definitions';
 import { useCatalogAvailability } from './hooks/useCatalogAvailability';
 import { catalogForm, catalogSchema } from './schemas/catalog';

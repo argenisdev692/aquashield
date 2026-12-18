@@ -122,3 +122,25 @@ describe('useSidebar', () => {
         expect(viewport.listenerCount()).toBe(0);
     });
 });
+
+describe('the default colour mode', () => {
+    afterEach(() => {
+        cleanup();
+        localStorage.clear();
+    });
+
+    it('is light when nothing is stored, and keeps a stored dark choice', async () => {
+        localStorage.clear();
+        vi.resetModules();
+        const fresh = renderHook((await import('./theme')).useTheme);
+
+        expect(fresh.result.current.isDark).toBe(false);
+        cleanup();
+
+        localStorage.setItem('app:theme', 'dark');
+        vi.resetModules();
+        const returning = renderHook((await import('./theme')).useTheme);
+
+        expect(returning.result.current.isDark).toBe(true);
+    });
+});

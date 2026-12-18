@@ -12,8 +12,8 @@ use Modules\LeadAppointment\Application\Ports\AppointmentReader;
 use Modules\LeadAppointment\Domain\Events\AppointmentScheduled;
 use Modules\LeadAppointment\Infrastructure\Mail\AppointmentOfficeEvent;
 use Modules\LeadAppointment\Infrastructure\Mail\AppointmentOfficeMail;
-use Modules\LeadAppointment\Infrastructure\Mail\OfficeMailRecipients;
 use Shared\Infrastructure\Mail\MailInterface;
+use Shared\Infrastructure\Mail\OfficeMailRecipients;
 
 #[Tries(3)]
 #[Timeout(30)]

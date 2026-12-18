@@ -16,7 +16,7 @@ import {
     type CatalogField,
     type CatalogRecord,
 } from '../definitions';
-import ColorBadge from './ColorBadge';
+import ColorBadge from '@/Components/ColorBadge';
 
 export interface CatalogShowProps {
     canUpdate: boolean;
@@ -25,7 +25,7 @@ export interface CatalogShowProps {
 }
 
 const LINK_CLASS =
-    'text-aq-accent break-all underline underline-offset-2 transition-opacity duration-150 hover:opacity-80 motion-reduce:transition-none';
+    'text-aq-accent-text break-all underline underline-offset-2 transition-opacity duration-150 hover:opacity-80 motion-reduce:transition-none';
 
 /** Only `http(s)` becomes a link: the server allowlists it, this re-checks. */
 function fieldValue(field: CatalogField, value: string | null | undefined): React.ReactNode {

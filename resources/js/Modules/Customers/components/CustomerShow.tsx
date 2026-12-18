@@ -35,7 +35,7 @@ import {
     type Customer,
     type CustomerProperty,
 } from '../definitions';
-import { useRecordWrites } from '../hooks/useRecordWrites';
+import { useRecordWrites } from '@/lib/record-writes';
 import { CONTACT_LINK, MUTED } from './styles';
 
 export interface CustomerShowProps {
@@ -219,7 +219,7 @@ export default function CustomerShow({
                             <div className="flex min-w-0 items-center gap-4">
                                 <span
                                     aria-hidden="true"
-                                    className="grid size-14 shrink-0 place-items-center rounded-2xl bg-aq-accent/10 text-lg font-semibold text-aq-accent"
+                                    className="grid size-14 shrink-0 place-items-center rounded-2xl bg-aq-accent/10 text-lg font-semibold text-aq-accent-text"
                                 >
                                     {initialsOf(customer.full_name)}
                                 </span>

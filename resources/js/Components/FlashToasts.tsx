@@ -9,16 +9,11 @@ import { usePage } from '@inertiajs/react';
 import { toasts } from '@/Components/Toaster';
 import { statusMessage } from '@/lib/auth';
 
-interface Flash {
-    status?: string | null;
-    error?: string | null;
-}
-
 /* A flash object is shown once, however often the layout mounts around it. */
-const shown = new WeakSet<Flash>();
+const shown = new WeakSet<object>();
 
 export default function FlashToasts() {
-    const { flash } = usePage<{ [key: string]: unknown; flash?: Flash }>().props;
+    const { flash } = usePage().props;
 
     useEffect(() => {
         if (flash === undefined || shown.has(flash)) {

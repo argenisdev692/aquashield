@@ -5,24 +5,32 @@
  * copied.
  */
 import SocialLinks from '@/Components/SocialLinks';
+import { ArrowUpRight, Phone } from 'lucide-react';
+import LiveDot from '@/Components/LiveDot';
+import { LEGAL_LINKS } from '@/lib/legal-links';
+import { formatUsPhone } from '@/lib/us-phone';
 
 interface FooterLink {
     readonly label: string;
     readonly href?: string;
 }
 
-const LEGAL: readonly FooterLink[] = [
-    { label: 'Privacy Policy', href: 'https://aquashieldrestorationusa.com/privacy-policy' },
-    {
-        label: 'Terms & Conditions',
-        href: 'https://aquashieldrestorationusa.com/terms-and-conditions',
-    },
-    { label: 'Cookie Policy' },
-];
+/* No cookie page exists yet, so that entry has no address. */
+const LEGAL: readonly FooterLink[] = [...LEGAL_LINKS, { label: 'Cookie Policy' }];
 
 const year = new Date().getFullYear();
 
-export default function WelcomeFooter() {
+/* Used until Company Data holds a phone, so the footer never loses the line. */
+const DISPATCH_PHONE = '+17135876423';
+
+interface WelcomeFooterProps {
+    company?: Modules.CompanyData.Data.CompanyBrandingDto;
+}
+
+export default function WelcomeFooter({ company }: WelcomeFooterProps) {
+    const phone = company?.phone || DISPATCH_PHONE;
+    const phoneLabel = formatUsPhone(phone);
+
     return (
         <footer className="relative bg-aq-void">
             <div
@@ -42,30 +50,20 @@ export default function WelcomeFooter() {
                             Internal operations workspace for AquaShield Restoration USA.
                         </p>
                         <p className="mt-5 inline-flex items-center gap-2.5 rounded-full border border-aq-line bg-aq-accent/6 px-3.5 py-1.5 text-xs font-medium text-aq-ink-soft">
-                            <span aria-hidden="true" className="relative flex size-2">
-                                <span className="absolute inline-flex size-full rounded-full bg-aq-success animate-[aq-pulse-ring_2.4s_ease-out_infinite]" />
-                                <span className="relative inline-flex size-2 rounded-full bg-aq-success" />
-                            </span>
+                            <LiveDot />
                             24/7 dispatch · on site within 60 minutes
                         </p>
                         <a
-                            href="tel:+17135876423"
-                            aria-label="Dispatch line: (713) 587-6423"
+                            href={`tel:${phone}`}
+                            aria-label={`Dispatch line: ${phoneLabel}`}
                             className="mt-3 inline-flex min-h-11 items-center gap-2.5 rounded-xl border border-aq-line bg-aq-accent/6 px-4 text-sm font-semibold text-aq-ink transition-all duration-200 hover:-translate-y-0.5 hover:border-aq-line-strong hover:bg-aq-accent/10 hover:shadow-(--aq-glow-accent) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-accent active:translate-y-0 motion-reduce:transform-none"
                         >
-                            <svg
+                            <Phone
                                 aria-hidden="true"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
                                 strokeWidth={1.6}
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
                                 className="size-4 text-aq-accent"
-                            >
-                                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92Z" />
-                            </svg>
-                            (713) 587-6423
+                            />
+                            {phoneLabel}
                         </a>
                     </div>
 
@@ -87,25 +85,15 @@ export default function WelcomeFooter() {
                                             className="group inline-flex items-center gap-1.5 rounded-lg py-3 text-sm font-medium text-aq-ink-soft transition-colors duration-200 hover:text-aq-ink hover:underline hover:underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-accent"
                                         >
                                             {link.label}
-                                            <svg
+                                            <ArrowUpRight
                                                 aria-hidden="true"
-                                                viewBox="0 0 24 24"
-                                                fill="none"
-                                                stroke="currentColor"
                                                 strokeWidth={1.6}
-                                                strokeLinecap="round"
-                                                strokeLinejoin="round"
                                                 className="size-3.5 text-aq-ink-muted transition-[color,transform] duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-aq-accent motion-reduce:transform-none"
-                                            >
-                                                <path d="M7 17 17 7M7 7h10v10" />
-                                            </svg>
+                                            />
                                         </a>
                                     ) : (
-                                        <span
-                                            title={`${link.label} — page coming soon`}
-                                            className="inline-flex cursor-default items-center py-3 text-sm font-medium text-aq-ink-muted"
-                                        >
-                                            {link.label}
+                                        <span className="inline-flex cursor-default items-center py-3 text-sm font-medium text-aq-ink-muted">
+                                            {`${link.label} (coming soon)`}
                                         </span>
                                     )}
                                 </li>
@@ -126,7 +114,7 @@ export default function WelcomeFooter() {
                      * so a profile can never be live in one surface and inert
                      * in the other.
                      */}
-                    <SocialLinks variant="marketing" />
+                    <SocialLinks variant="marketing" urls={company?.socials} />
                 </div>
             </div>
         </footer>

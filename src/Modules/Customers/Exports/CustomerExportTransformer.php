@@ -6,6 +6,7 @@ namespace Modules\Customers\Exports;
 
 use Modules\Customers\Models\Customer;
 use Modules\Customers\Queries\CustomerBuilder;
+use Shared\Infrastructure\Export\ExportRows;
 use Shared\Support\PhoneFormatter;
 use Shared\Support\SpreadsheetCell;
 

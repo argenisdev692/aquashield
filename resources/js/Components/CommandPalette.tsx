@@ -158,7 +158,7 @@ export default function CommandPalette({ open, onOpenChange, commands }: Command
                                 setActive(0);
                             }}
                             onKeyDown={onKeydown}
-                            className="h-12 w-full bg-transparent text-sm text-surface-900 outline-none transition-colors duration-150 placeholder:text-surface-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus dark:text-surface-0 dark:placeholder:text-surface-400"
+                            className="h-12 w-full bg-transparent text-sm text-surface-900 transition-colors duration-150 placeholder:text-surface-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus dark:text-surface-0 dark:placeholder:text-surface-400"
                         />
                         <kbd className={KBD}>esc</kbd>
                     </div>
@@ -199,7 +199,7 @@ export default function CommandPalette({ open, onOpenChange, commands }: Command
                                             role="option"
                                             aria-selected={isActive}
                                             className={cn(
-                                                'flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors duration-100 motion-reduce:transition-none outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus',
+                                                'flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors duration-100 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus',
                                                 isActive
                                                     ? 'bg-surface-100 text-surface-900 dark:bg-surface-800 dark:text-surface-0'
                                                     : 'text-surface-700 dark:text-surface-200',

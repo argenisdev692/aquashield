@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { HEX_COLOR } from '../color';
+import { HEX_COLOR } from '@/lib/color';
 import type { CatalogDefinition, CatalogField, CatalogRecord } from '../definitions';
 
 export type CatalogForm = Record<string, string>;

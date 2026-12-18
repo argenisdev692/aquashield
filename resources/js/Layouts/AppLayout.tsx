@@ -5,22 +5,24 @@
  * The header carries the global, page-level controls (search, inbox, theme).
  * The identity lives in the rail footer, so it is never shown twice.
  *
- * The chrome is borderless on purpose: the rail is one surface step above the
- * canvas, the header is a translucent sheet and the footer is whitespace. A
- * 1px line around each region draws three boxes over a page that already has
- * cards, and the frame ends up competing with the content. Separation is
- * carried by surface lightness, the same rule the cards follow.
+ * The chrome is borderless on purpose: the rail is solid navy, the header is a
+ * translucent sheet and the footer is whitespace. A 1px line around each region
+ * draws three boxes over a page that already has cards. Every page shares the
+ * water behind its title: a photo on light, a drawn wave on dark.
  */
 import { useEffect, useId, useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import { Sun, Moon, Menu, Search, LogOut } from 'lucide-react';
 import SessionIdleWarning from '@/Components/SessionIdleWarning';
 import AppSidebar from '@/Components/AppSidebar';
+import AqWaveBackground from '@/Components/AqWaveBackground';
 import AppFooter from '@/Components/AppFooter';
 import BrandLockup from '@/Components/BrandLockup';
+import Breadcrumb from '@/Components/Breadcrumb';
 import CookieConsentBanner from '@/Components/CookieConsentBanner';
 import CursorOrb from '@/Components/CursorOrb';
 import FlashToasts from '@/Components/FlashToasts';
+import HeaderWavePhoto from '@/Components/HeaderWavePhoto';
 import HeaderFeeds from '@/Components/HeaderFeeds';
 import CommandPalette from '@/Components/CommandPalette';
 import ThemeToggle from '@/Components/ThemeToggle';
@@ -33,35 +35,28 @@ import {
     sectionId,
 } from '@/lib/navigation';
 import { useLogout } from '@/lib/auth';
-import type { Command } from '@/lib/commands';
+import { hasOpenDialog, type Command } from '@/lib/commands';
 import { useTheme } from '@/lib/theme';
 
 interface AppLayoutProps {
     title: string;
+    /** The path to this page; the last entry is the page itself and has no link. */
+    breadcrumb?: ReadonlyArray<{ label: string; href?: string }>;
     /** One line under the page title; keeps the header compact on dense screens. */
     subtitle?: string;
     /** Page-level primary actions, aligned with the title on desktop. */
     actions?: React.ReactNode;
-    /** Decoration painted behind the title and the content. */
-    backdrop?: React.ReactNode;
     children: React.ReactNode;
 }
-
-type IdleSessionConfig = App.Data.Auth.IdleSessionData;
 
 export default function AppLayout({
     title,
     subtitle,
     actions,
-    backdrop,
+    breadcrumb,
     children,
 }: AppLayoutProps) {
-    const page = usePage<{
-        authPermissions?: string[];
-        authIdle?: IdleSessionConfig | null;
-        canManageStaff?: boolean;
-        canManageAccess?: boolean;
-    }>();
+    const page = usePage();
     const [navOpen, setNavOpen] = useState(false);
     const [paletteOpen, setPaletteOpen] = useState(false);
     const navPanelId = useId();
@@ -149,17 +144,8 @@ export default function AppLayout({
                 target instanceof HTMLElement &&
                 (target.isContentEditable ||
                     ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
-            const otherModalOpen =
-                document.querySelector(
-                    '[role="dialog"][aria-modal="true"]:not([data-slot="command-palette"])',
-                ) !== null;
 
-            if (
-                event.repeat ||
-                editing ||
-                otherModalOpen ||
-                document.querySelector('[data-session-idle]') !== null
-            ) {
+            if (event.repeat || editing || hasOpenDialog()) {
                 return;
             }
 
@@ -171,7 +157,7 @@ export default function AppLayout({
     }, []);
 
     return (
-        <div className="mx-auto flex min-h-dvh w-full max-w-384 overflow-x-clip bg-surface-50 text-surface-700 dark:bg-surface-950 dark:text-surface-0">
+        <div className="mx-auto flex min-h-dvh w-full max-w-384 overflow-x-clip aq-canvas bg-surface-50 text-surface-700 dark:bg-surface-950 dark:text-surface-0">
             <a
                 href="#main"
                 className="sr-only rounded-lg bg-surface-0 px-4 py-2 text-sm font-medium text-surface-900 focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 dark:bg-surface-900 dark:text-surface-0"
@@ -186,8 +172,8 @@ export default function AppLayout({
                 panelId={navPanelId}
             />
 
-            <div className="flex min-w-0 flex-1 flex-col">
-                <header className="sticky top-0 z-40 bg-surface-0/70 backdrop-blur-xl dark:bg-surface-950/65">
+            <div data-consent-clearance className="flex min-w-0 flex-1 flex-col">
+                <header className="sticky top-0 z-40 bg-surface-0/70 backdrop-blur-xl md:bg-surface-0/55 dark:bg-surface-950/65">
                     <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-2 px-4 sm:gap-3 sm:px-6 lg:px-8">
                         <button
                             type="button"
@@ -223,7 +209,7 @@ export default function AppLayout({
                         <button
                             type="button"
                             className="hidden h-10 w-full max-w-md min-w-0 flex-1 items-center gap-2.5 rounded-lg border border-content-border bg-surface-0 px-3 text-left text-sm text-surface-500 transition-colors duration-150 hover:bg-surface-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus md:flex dark:bg-surface-800/60 dark:text-surface-300 dark:hover:bg-surface-800 motion-reduce:transition-none"
-                            aria-label="Open command palette"
+                            aria-label="Search and run commands"
                             aria-keyshortcuts="Control+K Meta+K"
                             onClick={() => setPaletteOpen(true)}
                         >
@@ -238,7 +224,7 @@ export default function AppLayout({
                             <button
                                 type="button"
                                 className="grid size-9 place-items-center rounded-lg text-surface-700 transition-colors duration-150 hover:bg-surface-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus md:hidden dark:text-surface-100 dark:hover:bg-surface-800 motion-reduce:transition-none"
-                                aria-label="Open command palette"
+                                aria-label="Search and run commands"
                                 aria-keyshortcuts="Control+K Meta+K"
                                 onClick={() => setPaletteOpen(true)}
                             >
@@ -266,35 +252,40 @@ export default function AppLayout({
                     data table scrolls inside its own card scroller — never the
                     browser viewport. Removing any of the three brings back the
                     page-wide scrollbar a wide TanStack table used to create. */}
-                <main
-                    id="main"
-                    tabIndex={-1}
-                    className="mx-auto focus:outline-none w-full max-w-7xl min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-8"
-                >
-                    {/* The stacking context keeps the backdrop behind this page and above the shell. */}
-                    <div className="relative isolate">
-                        {backdrop}
-                        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 sm:items-center">
-                            <div className="min-w-0">
-                                <h1 className="text-2xl font-bold tracking-tight text-surface-900 dark:text-surface-0">
-                                    {title}
-                                </h1>
-                                {subtitle !== undefined && (
-                                    <p className="mt-1 max-w-prose text-sm text-surface-600 dark:text-surface-300">
-                                        {subtitle}
-                                    </p>
+                {/* Its own stacking context, so the photo stays behind this page and under the header. */}
+                <div className="relative isolate flex flex-1 flex-col">
+                    <HeaderWavePhoto />
+                    <main
+                        id="main"
+                        tabIndex={-1}
+                        className="mx-auto focus:outline-none w-full max-w-7xl min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-8"
+                    >
+                        {/* The stacking context keeps the wave behind this page and above the shell. */}
+                        <div className="relative isolate">
+                            <AqWaveBackground drift={currentPath === DASHBOARD_PATH} />
+                            {breadcrumb === undefined ? null : <Breadcrumb trail={breadcrumb} />}
+                            <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 sm:items-center">
+                                <div className="min-w-0">
+                                    <h1 className="text-2xl font-bold tracking-tight text-surface-900 dark:text-surface-0">
+                                        {title}
+                                    </h1>
+                                    {subtitle !== undefined && (
+                                        <p className="mt-1 max-w-prose text-sm text-surface-600 dark:text-surface-300">
+                                            {subtitle}
+                                        </p>
+                                    )}
+                                </div>
+
+                                {actions !== undefined && (
+                                    <div className="flex shrink-0 flex-wrap items-center gap-2">
+                                        {actions}
+                                    </div>
                                 )}
                             </div>
-
-                            {actions !== undefined && (
-                                <div className="flex shrink-0 flex-wrap items-center gap-2">
-                                    {actions}
-                                </div>
-                            )}
+                            <div className="mt-6 min-w-0">{children}</div>
                         </div>
-                        <div className="mt-6 min-w-0">{children}</div>
-                    </div>
-                </main>
+                    </main>
+                </div>
 
                 <AppFooter social />
             </div>

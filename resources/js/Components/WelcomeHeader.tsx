@@ -6,6 +6,8 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { Link } from '@inertiajs/react';
+import { Menu, Phone, X } from 'lucide-react';
+import { formatUsPhone } from '@/lib/us-phone';
 
 interface WelcomeHeaderProps {
     company?: Modules.CompanyData.Data.CompanyBrandingDto;
@@ -62,18 +64,19 @@ export default function WelcomeHeader({ company }: WelcomeHeaderProps) {
     const rest = brandParts.slice(1).join(' ');
 
     const phoneHref = company?.phone ? `tel:${company.phone}` : '#';
-    const phoneLabel = formatPhone(company?.phone);
+    const phoneLabel = company?.phone ? formatUsPhone(company.phone) : '';
 
     const links: readonly HeaderLink[] = [
         ...(company?.phone
             ? [{ href: `tel:${company.phone}`, label: 'Dispatch line', inApp: false }]
             : []),
-        { href: '#paths-heading', label: 'Workspace', inApp: false },
+        { href: '#workspace', label: 'Workspace', inApp: false },
         { href: '/login', label: 'Sign in', inApp: true },
     ];
 
     return (
         <header
+            data-fixed-header
             className={`fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,box-shadow,backdrop-filter] duration-300 ease-out motion-reduce:transition-none ${
                 scrolled || menuOpen
                     ? 'aq-glass border-b border-aq-line bg-aq-void/75 shadow-lg shadow-aq-void/40 backdrop-blur-md'
@@ -120,24 +123,17 @@ export default function WelcomeHeader({ company }: WelcomeHeaderProps) {
                             href={phoneHref}
                             className="hidden items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-aq-ink-soft transition-colors duration-200 hover:bg-aq-elevated/50 hover:text-aq-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-accent sm:inline-flex"
                         >
-                            <svg
+                            <Phone
                                 aria-hidden="true"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
                                 strokeWidth={1.6}
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
                                 className="size-4 text-aq-accent"
-                            >
-                                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92Z" />
-                            </svg>
+                            />
                             {phoneLabel}
                         </a>
                     ) : null}
 
                     <a
-                        href="#paths-heading"
+                        href="#workspace"
                         className="hidden items-center rounded-lg px-3 py-2 text-sm font-medium text-aq-ink-soft transition-colors duration-200 hover:bg-aq-elevated/50 hover:text-aq-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-accent md:inline-flex"
                     >
                         Workspace
@@ -159,21 +155,11 @@ export default function WelcomeHeader({ company }: WelcomeHeaderProps) {
                         onClick={() => setMenuOpen((open) => !open)}
                     >
                         <span className="sr-only">{menuOpen ? 'Close menu' : 'Open menu'}</span>
-                        <svg
-                            aria-hidden="true"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth={1.8}
-                            strokeLinecap="round"
-                            className="size-5"
-                        >
-                            {menuOpen ? (
-                                <path d="M6 6l12 12M18 6L6 18" />
-                            ) : (
-                                <path d="M4 7h16M4 12h16M4 17h16" />
-                            )}
-                        </svg>
+                        {menuOpen ? (
+                            <X aria-hidden="true" strokeWidth={1.8} className="size-5" />
+                        ) : (
+                            <Menu aria-hidden="true" strokeWidth={1.8} className="size-5" />
+                        )}
                     </button>
                 </div>
             </div>
@@ -212,24 +198,4 @@ export default function WelcomeHeader({ company }: WelcomeHeaderProps) {
             ) : null}
         </header>
     );
-}
-
-/**
- * US display formatter for the public header only. The authenticated form kit
- * uses libphonenumber-js (`PhoneField`); this stays dependency-free so the
- * welcome bundle does not pull the phone metadata for one label.
- */
-function formatPhone(phone: string | null | undefined): string {
-    if (!phone) {
-        return '';
-    }
-
-    const digits = phone.replace(/\D/g, '');
-    const national = digits.length === 11 && digits.startsWith('1') ? digits.slice(1) : digits;
-
-    if (national.length === 10) {
-        return `(${national.slice(0, 3)}) ${national.slice(3, 6)}-${national.slice(6)}`;
-    }
-
-    return phone;
 }

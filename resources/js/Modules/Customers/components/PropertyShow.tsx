@@ -30,7 +30,7 @@ import {
     type Property,
     type PropertyCustomer,
 } from '../definitions';
-import { useRecordWrites } from '../hooks/useRecordWrites';
+import { useRecordWrites } from '@/lib/record-writes';
 import PropertyPeopleCard from './PropertyPeopleCard';
 import { MUTED } from './styles';
 

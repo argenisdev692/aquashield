@@ -40,3 +40,6 @@ docs/archive/GUIDE-2026-08/
 # a module. Indexing it would publish parallel "Modules" that do not exist here,
 # so an agent could answer a question about a module this repo never had.
 MODULO-LEAD-APPOINMENT/
+
+# Original Laravel 11 app, kept as a read-only reference. Its classes would answer searches for this one.
+backend-vgeneral-contractors-WITH-I-LOVE-PDF/

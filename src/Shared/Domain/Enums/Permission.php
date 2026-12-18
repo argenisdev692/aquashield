@@ -337,6 +337,17 @@ enum Permission: string
     case BulkRestoreProperty = 'BULK_RESTORE_PROPERTY';
     case ExportProperty = 'EXPORT_PROPERTY';
 
+    case ViewAnyClaim = 'VIEW_ANY_CLAIM';
+    case ViewClaim = 'VIEW_CLAIM';
+    case CreateClaim = 'CREATE_CLAIM';
+    case UpdateClaim = 'UPDATE_CLAIM';
+    case DeleteClaim = 'DELETE_CLAIM';
+    case RestoreClaim = 'RESTORE_CLAIM';
+    case BulkDeleteClaim = 'BULK_DELETE_CLAIM';
+    case BulkRestoreClaim = 'BULK_RESTORE_CLAIM';
+    case ExportClaim = 'EXPORT_CLAIM';
+    case ManageAllClaim = 'MANAGE_ALL_CLAIM';
+
     /**
      * @return list<string>
      */

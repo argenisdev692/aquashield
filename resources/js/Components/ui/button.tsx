@@ -1,4 +1,7 @@
 /**
+ * Local edit: focus uses the shell's `aq-focus` outline. Upstream's half-opacity
+ * ring is under the 3:1 floor (WCAG 1.4.11), and `outline-none` would cancel it.
+ *
  * Local edit: `data-disabled` is styled beside `disabled`. A button with Base UI's
  * `focusableWhenDisabled` has no `disabled` attribute, so upstream's styles leave
  * it looking enabled.
@@ -12,21 +15,20 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from 'cn';
 
 const buttonVariants = cva(
-    "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-aq-accent focus-visible:ring-3 focus-visible:ring-aq-accent/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 data-disabled:pointer-events-none data-disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+    "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 data-disabled:pointer-events-none data-disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
     {
         variants: {
             variant: {
-                default:
-                    'bg-aq-action text-aq-action-ink hover:bg-aq-action-hover focus-visible:border-aq-accent focus-visible:ring-3 focus-visible:ring-aq-accent/50',
+                default: 'bg-aq-action text-aq-action-ink hover:bg-aq-action-hover',
                 outline:
                     'border-surface-300 bg-surface-0 text-surface-700 hover:bg-surface-100 hover:text-surface-900 aria-expanded:bg-surface-100 aria-expanded:text-surface-900 dark:border-surface-700 dark:bg-surface-900 dark:text-surface-100 dark:hover:bg-surface-800 dark:hover:text-surface-0 dark:aria-expanded:bg-surface-800 dark:aria-expanded:text-surface-0',
                 secondary:
                     'bg-surface-100 text-surface-900 hover:bg-surface-200 aria-expanded:bg-surface-200 aria-expanded:text-surface-900 dark:bg-surface-800 dark:text-surface-0 dark:hover:bg-surface-700 dark:aria-expanded:bg-surface-700 dark:aria-expanded:text-surface-0',
                 ghost: 'hover:bg-surface-100 hover:text-surface-900 aria-expanded:bg-surface-100 aria-expanded:text-surface-900 dark:hover:bg-surface-800 dark:hover:text-surface-0 dark:aria-expanded:bg-surface-800 dark:aria-expanded:text-surface-0',
                 destructive:
-                    'bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40',
+                    'bg-destructive/10 text-destructive hover:bg-destructive/15 dark:bg-destructive/15 dark:hover:bg-destructive/20',
                 warning:
-                    'border-aq-warning/40 bg-transparent text-aq-warning hover:bg-aq-warning/10 focus-visible:border-aq-warning focus-visible:ring-aq-warning/30 dark:border-aq-warning/40 dark:bg-transparent dark:text-aq-warning dark:hover:bg-aq-warning/15 dark:focus-visible:ring-aq-warning/30',
+                    'border-aq-warning/40 bg-transparent text-aq-warning-strong hover:bg-aq-warning/10 dark:hover:bg-aq-warning/15',
                 link: 'text-primary underline-offset-4 hover:underline',
             },
             size: {

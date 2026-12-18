@@ -6,6 +6,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from '@inertiajs/react';
 import { motion } from 'framer-motion';
+import { PanelsTopLeft } from 'lucide-react';
+import LiveDot from '@/Components/LiveDot';
 import { useEntrance, useRise, useLineReveal, useWord } from '@/lib/motion';
 
 const HOUSTON = 'America/Chicago';
@@ -27,10 +29,10 @@ const houstonHour = new Intl.DateTimeFormat('en-US', {
  * a definition list would add screen-reader ceremony to chrome. These are
  * claims about the product, verifiable by opening it. */
 const CAPABILITIES: readonly string[] = [
-    'Live dispatch board',
-    'Jobs & work orders',
+    'Lead pipeline',
+    'Inspection calendar',
     'Customers & properties',
-    'Invoices & insurance claims',
+    'Insurance claims',
 ];
 
 const HEADLINE: readonly string[] = ['Water wins', 'every minute', 'you wait.'];
@@ -71,9 +73,9 @@ export default function WelcomeHero() {
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
             >
-                <div className="aq-mesh-orb aq-mesh-aqua -top-44 left-1/2 h-152 w-248 -translate-x-1/2 animate-[aq-orb-drift_26s_ease-in-out_infinite] motion-reduce:animate-none" />
-                <div className="aq-mesh-orb aq-mesh-navy top-[16%] -right-44 h-168 w-168 animate-[aq-orb-drift_31s_ease-in-out_-14s_infinite_reverse] motion-reduce:animate-none" />
-                <div className="aq-mesh-orb aq-mesh-green -bottom-40 left-[6%] h-120 w-120 animate-[aq-orb-drift_37s_ease-in-out_-21s_infinite] motion-reduce:animate-none" />
+                <div className="aq-mesh-orb opacity-50 aq-mesh-aqua -top-44 left-1/2 h-152 w-248 -translate-x-1/2" />
+                <div className="aq-mesh-orb opacity-50 aq-mesh-navy top-[16%] -right-44 h-168 w-168" />
+                <div className="aq-mesh-orb opacity-50 aq-mesh-green -bottom-40 left-[6%] h-120 w-120" />
                 <div className="aq-grid-overlay absolute inset-0" />
             </div>
             <div
@@ -100,16 +102,7 @@ export default function WelcomeHero() {
                     variants={rise}
                     className="inline-flex items-center gap-2.5 text-xs font-medium tracking-wide text-aq-ink-muted sm:text-sm"
                 >
-                    <span className="relative flex size-2">
-                        <span
-                            aria-hidden="true"
-                            className="absolute inline-flex size-full rounded-full bg-aq-success animate-[aq-pulse-ring_2.4s_ease-out_infinite]"
-                        />
-                        <span
-                            aria-hidden="true"
-                            className="relative inline-flex size-2 rounded-full bg-aq-success"
-                        />
-                    </span>
+                    <LiveDot />
                     <span>
                         {`${greeting} — workspace online ·`}{' '}
                         <span className="whitespace-nowrap">
@@ -120,7 +113,7 @@ export default function WelcomeHero() {
 
                 <motion.h1
                     id="welcome-heading"
-                    className="mt-6 text-[clamp(2.5rem,min(9vw,10vh),7rem)] leading-[0.98] font-bold tracking-[-0.04em] text-aq-ink"
+                    className="mt-6 text-[clamp(2.5rem,1rem_+_min(5vw,8vh),6.25rem)] leading-[0.98] font-bold tracking-[-0.04em] text-aq-ink"
                 >
                     <span className="sr-only">{HEADLINE.join(' ')}</span>
                     {HEADLINE.map((line, lineIndex) => (
@@ -149,8 +142,8 @@ export default function WelcomeHero() {
                     variants={rise}
                     className="mt-6 max-w-xl text-base leading-relaxed text-pretty text-aq-ink-soft sm:text-lg"
                 >
-                    The internal workspace for AquaShield operations — dispatch, jobs, customers,
-                    invoicing and insurance claims in one place.
+                    The internal workspace for AquaShield operations — leads, inspections,
+                    customers, properties and insurance claims in one place.
                 </motion.p>
 
                 <motion.div variants={rise} className="mt-8 flex justify-center">
@@ -162,19 +155,11 @@ export default function WelcomeHero() {
                             aria-hidden="true"
                             className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 bg-aq-sheen/45 blur-sm transition-opacity duration-300 group-hover:opacity-100 group-hover:animate-[aq-shine_1.1s_ease-out] group-focus-visible:opacity-100 group-focus-visible:animate-[aq-shine_1.1s_ease-out]"
                         />
-                        <svg
+                        <PanelsTopLeft
                             aria-hidden="true"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
                             strokeWidth={1.8}
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
                             className="size-4 shrink-0"
-                        >
-                            <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-13Z" />
-                            <path d="M4 9.5h16M9 9.5V20" />
-                        </svg>
+                        />
                         Open dashboard
                     </Link>
                 </motion.div>

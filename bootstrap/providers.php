@@ -13,14 +13,14 @@ use Modules\Backups\Providers\BackupsServiceProvider;
 use Modules\Blog\Providers\BlogServiceProvider;
 use Modules\Campaigns\Providers\CampaignServiceProvider;
 use Modules\CauseOfLosses\Providers\CauseOfLossesServiceProvider;
+use Modules\Claims\Providers\ClaimsServiceProvider;
 use Modules\ClaimStatuses\Providers\ClaimStatusesServiceProvider;
 use Modules\CompanyData\Providers\CompanyServiceProvider;
-use Modules\Customers\Providers\CustomersServiceProvider;
 use Modules\ContactSupport\Providers\ContactSupportServiceProvider;
+use Modules\Customers\Providers\CustomersServiceProvider;
 use Modules\DocumentTemplates\Providers\DocumentTemplatesServiceProvider;
-use Modules\EsxFiles\Providers\EsxFilesServiceProvider;
-use Modules\TaxDocuments\Providers\TaxDocumentsServiceProvider;
 use Modules\EmailData\Providers\EmailDataServiceProvider;
+use Modules\EsxFiles\Providers\EsxFilesServiceProvider;
 use Modules\InsuranceCompanies\Providers\InsuranceCompaniesServiceProvider;
 use Modules\LeadAppointment\Providers\LeadAppointmentServiceProvider;
 use Modules\MortgageCompanies\Providers\MortgageCompaniesServiceProvider;
@@ -30,6 +30,7 @@ use Modules\Products\Providers\ProductsServiceProvider;
 use Modules\PublicCompanies\Providers\PublicCompaniesServiceProvider;
 use Modules\ServiceCategories\Providers\ServiceCategoriesServiceProvider;
 use Modules\SocialMedia\Providers\SocialMediaServiceProvider;
+use Modules\TaxDocuments\Providers\TaxDocumentsServiceProvider;
 use Modules\TypeDamages\Providers\TypeDamagesServiceProvider;
 use Modules\Users\Providers\UsersServiceProvider;
 use Modules\Zones\Providers\ZonesServiceProvider;
@@ -69,4 +70,5 @@ return [
     TaxDocumentsServiceProvider::class,
     EsxFilesServiceProvider::class,
     CustomersServiceProvider::class,
+    ClaimsServiceProvider::class,
 ];

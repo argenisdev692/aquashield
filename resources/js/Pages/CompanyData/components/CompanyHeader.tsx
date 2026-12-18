@@ -71,7 +71,7 @@ export default function CompanyHeader({ company, assets, canUpdate }: CompanyHea
                                 <dd className="min-w-0 truncate">
                                     <a
                                         href={`mailto:${company.email}`}
-                                        className="text-surface-700 underline-offset-2 transition-colors duration-150 hover:text-aq-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-accent motion-reduce:transition-none dark:text-surface-200"
+                                        className="text-surface-700 underline-offset-2 transition-colors duration-150 hover:text-aq-accent-text hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-accent motion-reduce:transition-none dark:text-surface-200"
                                     >
                                         {company.email}
                                     </a>
@@ -92,7 +92,7 @@ export default function CompanyHeader({ company, assets, canUpdate }: CompanyHea
                                             href={company.website}
                                             target="_blank"
                                             rel="noreferrer noopener"
-                                            className="text-surface-700 underline-offset-2 transition-colors duration-150 hover:text-aq-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-accent motion-reduce:transition-none dark:text-surface-200"
+                                            className="text-surface-700 underline-offset-2 transition-colors duration-150 hover:text-aq-accent-text hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-accent motion-reduce:transition-none dark:text-surface-200"
                                         >
                                             {company.website}
                                         </a>

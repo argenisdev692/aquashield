@@ -1,3 +1,7 @@
+/**
+ * Local edit: focus uses the shell's `aq-focus` colour. Upstream's half-opacity
+ * ring is under the 3:1 floor (WCAG 1.4.11).
+ */
 import { Radio as RadioPrimitive } from '@base-ui/react/radio';
 import { RadioGroup as RadioGroupPrimitive } from '@base-ui/react/radio-group';
 import { cn } from 'cn';
@@ -17,7 +21,7 @@ function RadioGroupItem<Value>({ className, ...props }: RadioPrimitive.Root.Prop
         <RadioPrimitive.Root
             data-slot="radio-group-item"
             className={cn(
-                'group/radio-group-item peer relative flex aspect-square size-4 shrink-0 rounded-full border border-surface-300 outline-none group-has-[:focus-visible]/field-label:ring-0 group-has-[:focus-visible]/field-label:not-data-checked:border-surface-300 after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:border-aq-accent focus-visible:ring-3 focus-visible:ring-aq-accent/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 aria-invalid:aria-checked:border-aq-accent dark:bg-surface-950/30 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 data-checked:border-aq-accent data-checked:bg-aq-accent data-checked:text-aq-void group-has-[:focus-visible]/field-label:data-checked:border-aq-accent dark:data-checked:bg-aq-accent',
+                'group/radio-group-item peer relative flex aspect-square size-4 shrink-0 rounded-full border border-surface-300 group-has-[:focus-visible]/field-label:ring-0 group-has-[:focus-visible]/field-label:not-data-checked:border-surface-300 after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 aria-invalid:aria-checked:border-aq-accent dark:bg-surface-950/30 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 data-checked:border-aq-accent data-checked:bg-aq-accent data-checked:text-aq-void group-has-[:focus-visible]/field-label:data-checked:border-aq-accent dark:data-checked:bg-aq-accent',
                 className,
             )}
             {...props}

@@ -276,7 +276,7 @@ export default function PropertyPeopleCard({
                                             <span className="flex min-w-0 items-center gap-3">
                                                 <span
                                                     aria-hidden="true"
-                                                    className="grid size-9 shrink-0 place-items-center rounded-full bg-aq-accent/10 text-xs font-semibold text-aq-accent"
+                                                    className="grid size-9 shrink-0 place-items-center rounded-full bg-aq-accent/10 text-xs font-semibold text-aq-accent-text"
                                                 >
                                                     {initialsOf(person.full_name)}
                                                 </span>

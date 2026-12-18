@@ -342,6 +342,12 @@ export default function DataTableKit<TData extends RowData>({
     const [exportError, setExportError] = useState<string | null>(null);
     const [exporting, setExporting] = useState<string | null>(null);
     const exportAbort = useRef<AbortController | null>(null);
+    /*
+     * A bulk action removes its own bar, and the focused button with it. The
+     * table region outlives the reload, so focus lands there.
+     */
+    const regionRef = useRef<HTMLDivElement>(null);
+    const bulkConfirmed = useRef(false);
     const rowsPerPageId = useId();
     const searchId = useId();
 
@@ -502,6 +508,8 @@ export default function DataTableKit<TData extends RowData>({
         exportFormats.length > 0 && (exportHref !== undefined || onExport !== undefined);
 
     const filtered = hasActiveFilters || filterCount > 0 || search.trim() !== '';
+    const draftLength = draftSearch.trim().length;
+    const searchTooShort = draftLength > 0 && draftLength < SEARCH_MIN_LENGTH;
 
     const resolvedEmptyTitle = emptyTitle ?? (filtered ? 'No matching records' : 'No records yet');
     const resolvedEmptyDescription =
@@ -607,11 +615,13 @@ export default function DataTableKit<TData extends RowData>({
     };
 
     const handleBulkDelete = (): void => {
+        bulkConfirmed.current = true;
         setConfirmDeleteOpen(false);
         onBulkDelete?.(bulkDeleteRows);
     };
 
     const handleBulkRestore = (): void => {
+        regionRef.current?.focus();
         onBulkRestore?.(bulkRestoreRows);
     };
 
@@ -679,15 +689,16 @@ export default function DataTableKit<TData extends RowData>({
                             ) : null}
                         </div>
 
-                        {draftSearch.trim().length > 0 &&
-                        draftSearch.trim().length < SEARCH_MIN_LENGTH ? (
-                            <span
-                                aria-live="polite"
-                                className="text-xs font-medium text-surface-500 dark:text-surface-300"
-                            >
-                                Type at least {SEARCH_MIN_LENGTH} characters
-                            </span>
-                        ) : null}
+                        {/* Always mounted: a live region added with its text is often not read. */}
+                        <span
+                            aria-live="polite"
+                            className={cn(
+                                'text-xs font-medium text-surface-500 dark:text-surface-300',
+                                !searchTooShort && 'sr-only',
+                            )}
+                        >
+                            {searchTooShort ? `Type at least ${SEARCH_MIN_LENGTH} characters` : ''}
+                        </span>
 
                         {views}
                     </div>
@@ -821,7 +832,10 @@ export default function DataTableKit<TData extends RowData>({
                                 <Button
                                     size="sm"
                                     variant="destructive"
-                                    onClick={() => setConfirmDeleteOpen(true)}
+                                    onClick={() => {
+                                        bulkConfirmed.current = false;
+                                        setConfirmDeleteOpen(true);
+                                    }}
                                     disabled={controlsDisabled}
                                 >
                                     <Trash2 className="mr-1.5 size-3.5" aria-hidden="true" />
@@ -838,6 +852,7 @@ export default function DataTableKit<TData extends RowData>({
              * (WCAG 2.1.1); the LeadKanban board uses the same contract.
              */}
             <div
+                ref={regionRef}
                 role="region"
                 aria-label={title ?? 'Data table'}
                 tabIndex={0}
@@ -1254,7 +1269,11 @@ export default function DataTableKit<TData extends RowData>({
             ) : null}
 
             <Dialog open={confirmDeleteOpen} onOpenChange={setConfirmDeleteOpen}>
-                <DialogContent className="sm:max-w-md">
+                <DialogContent
+                    className="sm:max-w-md"
+                    // Cancelled: back to the opener. Confirmed: the opener is about to go.
+                    finalFocus={() => (bulkConfirmed.current ? regionRef.current : true)}
+                >
                     <DialogHeader>
                         <DialogTitle>
                             Delete {bulkDeleteRows.length}{' '}

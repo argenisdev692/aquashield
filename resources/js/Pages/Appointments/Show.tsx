@@ -289,7 +289,7 @@ export default function AppointmentsShow() {
                             {appointment.customer_phone !== null ? (
                                 <a
                                     href={`tel:${appointment.customer_phone}`}
-                                    className="flex items-center gap-2 text-sm text-surface-700 transition-colors duration-150 hover:text-aq-accent dark:text-surface-200"
+                                    className="flex items-center gap-2 text-sm text-surface-700 transition-colors duration-150 hover:text-aq-accent-text dark:text-surface-200"
                                 >
                                     <Phone className="size-4 text-surface-400" aria-hidden="true" />
                                     {appointment.customer_phone}
@@ -304,7 +304,7 @@ export default function AppointmentsShow() {
                             {appointment.customer_email !== null ? (
                                 <a
                                     href={`mailto:${appointment.customer_email}`}
-                                    className="flex items-center gap-2 break-all text-sm text-surface-700 transition-colors duration-150 hover:text-aq-accent dark:text-surface-200"
+                                    className="flex items-center gap-2 break-all text-sm text-surface-700 transition-colors duration-150 hover:text-aq-accent-text dark:text-surface-200"
                                 >
                                     <Mail className="size-4 text-surface-400" aria-hidden="true" />
                                     {appointment.customer_email}

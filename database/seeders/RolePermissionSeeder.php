@@ -188,8 +188,16 @@ class RolePermissionSeeder extends Seeder
     private const string INSPECTOR_ROLE = 'TECHNICAL_SERVICES';
 
     /**
-     * No delete and no export. A permission cannot say "only the assigned
-     * ones": the Claim module owes a policy for that before it ships routes.
+     * A claim is its referrer's own. Reaching every claim is the manager's, so a
+     * read or write grant never lifts that limit (`Claims\Support\ClaimAccess`).
+     *
+     * @var list<string>
+     */
+    private const array CLAIM_MANAGER_ACTIONS = ['MANAGE_ALL'];
+
+    /**
+     * No delete and no export. Without `MANAGE_ALL_CLAIM` the Claims module
+     * limits these to the claims referred by the inspector.
      *
      * @var list<string>
      */
@@ -419,6 +427,7 @@ class RolePermissionSeeder extends Seeder
                 ...$this->matrix(self::DOCUMENT_MODULES, self::MODULES_ACTIONS),
                 // PROPERTY replaces the legacy PROPERTIES name, so an existing install has no grant yet.
                 ...$this->matrix(['PROPERTY'], self::MODULES_ACTIONS),
+                ...$this->matrix(['CLAIM'], self::CLAIM_MANAGER_ACTIONS),
                 ...$this->matrix(['ESX_FILE'], [...self::MODULES_ACTIONS, ...self::ESX_FILE_MANAGER_ACTIONS]),
                 ...$this->matrix(['TAX_DOCUMENT'], array_values(array_diff(self::TAX_DOCUMENT_ACTIONS, ['VIEW_TAX_ID', 'SIGN']))),
             ],
@@ -455,6 +464,7 @@ class RolePermissionSeeder extends Seeder
             ...$this->matrix(self::SINGLETON_MODULES, self::SINGLETON_ACTIONS),
             ...$this->inboxPermissionNames(),
             ...$this->matrix(['USER'], self::USER_ACCESS_ACTIONS),
+            ...$this->matrix(['CLAIM'], self::CLAIM_MANAGER_ACTIONS),
             ...$this->matrix(['SOCIAL_MEDIA'], self::SOCIAL_MEDIA_PUBLISH_ACTIONS),
             ...$this->matrix(['CAMPAIGNS'], self::CAMPAIGN_PUBLISH_ACTIONS),
             ...$this->matrix(['CAMPAIGNS'], self::CAMPAIGN_GENERATE_ACTIONS),

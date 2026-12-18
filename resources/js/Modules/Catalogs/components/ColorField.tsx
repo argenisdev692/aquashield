@@ -6,9 +6,9 @@ import { Check } from 'lucide-react';
 import { TextField } from '@/Components/Forms';
 import { Button } from '@/Components/ui/button';
 import { cn } from '@/lib/utils';
-import { EMPTY_PICKER_COLOR, formatHexInput, HEX_COLOR, readableInk } from '../color';
+import { EMPTY_PICKER_COLOR, formatHexInput, HEX_COLOR, readableInk } from '@/lib/color';
 import type { CatalogOption } from '../definitions';
-import ColorBadge, { INK_CLASS } from './ColorBadge';
+import ColorBadge, { INK_CLASS } from '@/Components/ColorBadge';
 
 const CONTROL_FOCUS =
     'transition-shadow duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none';

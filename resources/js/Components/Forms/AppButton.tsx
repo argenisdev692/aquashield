@@ -4,7 +4,7 @@
  *
  * Two treatments, deliberately exclusive:
  * - default: subtle hover sheen + lift — feedback for any submit button.
- * - shine (`aq-btn-shine`): the view's single primary CTA. A looping glare.
+ * - shine (`aq-btn-shine`): the view's single primary CTA. One glare and one ring lap when it appears.
  */
 import type { ComponentProps } from 'react';
 import { Button } from '@/Components/ui/button';
@@ -14,7 +14,7 @@ interface AppButtonProps {
     type?: 'button' | 'submit' | 'reset';
     loading?: boolean;
     disabled?: boolean;
-    /** Opt into the looping CTA shine for the one primary action on a view. */
+    /** Opt into the one-shot CTA shine for the one primary action on a view. */
     shine?: boolean;
     className?: string;
     onClick?: ComponentProps<typeof Button>['onClick'];

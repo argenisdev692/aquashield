@@ -7,8 +7,7 @@
     {{-- Favicon + PWA manifest. The assets ship under /img/favicon/, but they
         were never referenced from the head: every page fell back to the
         default /favicon.ico probe (404) and the manifest was orphaned. The
-        manifest carries the dark-first brand colors matching the theme
-        script below. --}}
+        manifest carries the brand navy for the splash screen. --}}
     <link rel="icon" href="/img/favicon/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/img/favicon/favicon-96x96.png" type="image/png" sizes="96x96" />
     <link rel="shortcut icon" href="/img/favicon/favicon.ico" />
@@ -25,7 +24,7 @@
         `--color-aq-void` (#071827) and `--p-surface-50` (#f1f6fa); the
         post-load source is resources/js/lib/theme.ts, which reads those tokens
         instead of repeating these hexes. Change the palette, change all three. --}}
-    <meta name="theme-color" content="#071827" />
+    <meta name="theme-color" content="#f1f6fa" />
 
     {{-- Internal staff surface. The title is server-rendered because
         Inertia SSR is off: a non-JS crawler (and every link preview) would
@@ -43,13 +42,13 @@
 
     {{-- Theme FOUC-killer: `.dark` on <html> BEFORE first paint. The key
         `app:theme` is owned by `resources/js/lib/theme.ts` (`useTheme`), the
-        single source of persistence. Dark-first project policy: no stored
-        preference = dark. --}}
+        single source of persistence. Light is the default: no stored
+        preference = light. --}}
     <script @cspNonce>
         (function () {
             try {
                 var stored = localStorage.getItem('app:theme');
-                var theme = stored || 'dark';
+                var theme = stored || 'light';
                 if (theme === 'dark') {
                     document.documentElement.classList.add('dark');
                 }
@@ -84,9 +83,8 @@
     auth shell (`bg-aq-void`, always dark). Only the last one shows body text,
     and it needs the light ink on navy.
 
-    First paint is unchanged: the script above adds `.dark` before this
-    stylesheet resolves, and dark-first means an unvisited browser still gets
-    the navy canvas.
+    The script above adds `.dark` before this stylesheet resolves, so a stored
+    dark choice never flashes light; an unvisited browser gets the light canvas.
 --}}
 <body class="bg-surface-50 text-aq-ink dark:bg-aq-void h-full font-sans antialiased">
     @inertia

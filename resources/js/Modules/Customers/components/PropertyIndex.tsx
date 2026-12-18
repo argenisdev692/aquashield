@@ -27,7 +27,7 @@ import {
     singleLineAddress,
     type Property,
 } from '../definitions';
-import { useRecordWrites } from '../hooks/useRecordWrites';
+import { useRecordWrites } from '@/lib/record-writes';
 import { MUTED, RECORD_LINK } from './styles';
 
 export interface PropertyIndexProps {

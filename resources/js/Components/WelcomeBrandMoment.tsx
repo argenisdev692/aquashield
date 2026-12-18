@@ -6,6 +6,9 @@
  */
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
+import { ArrowDown, Check } from 'lucide-react';
+import LiveDot from '@/Components/LiveDot';
+import ErrorBoundary from '@/Components/ErrorBoundary';
 import { cn } from '@/lib/utils';
 
 /**
@@ -16,7 +19,11 @@ import { cn } from '@/lib/utils';
  */
 const BrandMarkScene = lazy(() => import('@/Components/BrandMarkScene'));
 
-const WORKFLOW_PILLS: readonly string[] = ['Live Dispatch', 'Claim Tracking', 'Instant Invoicing'];
+const WORKFLOW_PILLS: readonly string[] = [
+    'Lead Pipeline',
+    'Claim Tracking',
+    'Inspection Scheduling',
+];
 
 export default function WelcomeBrandMoment() {
     const reduceMotion = useReducedMotion();
@@ -101,8 +108,8 @@ export default function WelcomeBrandMoment() {
                     </h2>
 
                     <p className="mt-5 max-w-md leading-relaxed text-pretty text-aq-ink-soft">
-                        Dispatch, jobs, customers, invoices and claims — one surface. The shield is
-                        the reminder that every ticket is someone&apos;s home.
+                        Leads, inspections, customers and claims — one surface. The shield is the
+                        reminder that every claim is someone&apos;s home.
                     </p>
 
                     <ul
@@ -129,18 +136,11 @@ export default function WelcomeBrandMoment() {
                             className="group inline-flex items-center gap-2 text-sm font-semibold text-aq-accent transition-colors duration-200 hover:text-aq-accent-soft focus-visible:rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-aq-accent"
                         >
                             <span>Explore live workspace</span>
-                            <svg
+                            <ArrowDown
                                 aria-hidden="true"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
                                 strokeWidth={1.8}
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
                                 className="size-4 transition-transform duration-200 group-hover:translate-y-0.5 motion-reduce:transform-none"
-                            >
-                                <path d="M12 5v14m-6-6 6 6 6-6" />
-                            </svg>
+                            />
                         </a>
                     </div>
                 </div>
@@ -158,7 +158,7 @@ export default function WelcomeBrandMoment() {
                              swap never shifts layout. */}
                         <div
                             className={cn(
-                                'absolute inset-0 flex items-center justify-center transition-opacity duration-500 motion-reduce:transition-none',
+                                'absolute inset-0 flex items-center justify-center transition-opacity duration-300 motion-reduce:transition-none',
                                 sceneReady ? 'opacity-0' : 'opacity-100',
                             )}
                         >
@@ -173,14 +173,18 @@ export default function WelcomeBrandMoment() {
                         {showScene ? (
                             <div
                                 className={cn(
-                                    'absolute inset-0 transition-opacity duration-700 motion-reduce:transition-none',
+                                    'absolute inset-0 transition-opacity duration-300 motion-reduce:transition-none',
                                     sceneReady ? 'opacity-100' : 'opacity-0',
                                 )}
                                 aria-hidden="true"
                             >
-                                <Suspense fallback={null}>
-                                    <BrandMarkScene onReady={() => setSceneReady(true)} />
-                                </Suspense>
+                                {/* The scene is decoration: no WebGL or a failed chunk
+                                     must leave the poster, not take down the page. */}
+                                <ErrorBoundary fallback={() => null}>
+                                    <Suspense fallback={null}>
+                                        <BrandMarkScene onReady={() => setSceneReady(true)} />
+                                    </Suspense>
+                                </ErrorBoundary>
                             </div>
                         ) : null}
 
@@ -189,11 +193,8 @@ export default function WelcomeBrandMoment() {
                             aria-hidden="true"
                             className="pointer-events-none absolute top-3 right-2 hidden items-center gap-2 rounded-full border border-aq-line bg-aq-base/75 px-3.5 py-1.5 text-xs font-medium text-aq-ink-soft shadow-lg shadow-aq-void/50 backdrop-blur-md sm:inline-flex"
                         >
-                            <span className="relative flex size-2 shrink-0">
-                                <span className="absolute inline-flex size-full animate-[aq-pulse-ring_2.4s_ease-out_infinite] rounded-full bg-aq-success" />
-                                <span className="relative inline-flex size-2 rounded-full bg-aq-success" />
-                            </span>
-                            <span className="tabular-nums">Job · 4082 · Active Mitigation</span>
+                            <LiveDot />
+                            <span className="tabular-nums">Inspection · Scheduled</span>
                         </div>
 
                         {/* Floating Glassmorphism HUD Chip — Bottom-left */}
@@ -201,18 +202,12 @@ export default function WelcomeBrandMoment() {
                             aria-hidden="true"
                             className="pointer-events-none absolute bottom-3 left-2 hidden items-center gap-2 rounded-full border border-aq-line bg-aq-base/75 px-3.5 py-1.5 text-xs font-medium text-aq-ink-soft shadow-lg shadow-aq-void/50 backdrop-blur-md sm:inline-flex"
                         >
-                            <svg
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
+                            <Check
+                                aria-hidden="true"
                                 strokeWidth={2.2}
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
                                 className="size-3.5 shrink-0 text-aq-accent"
-                            >
-                                <path d="M20 6 9 17l-5-5" />
-                            </svg>
-                            <span>Claim &amp; Invoice Synced</span>
+                            />
+                            <span>Claim · Tracked</span>
                         </div>
                     </div>
                 </div>

@@ -6,8 +6,8 @@ namespace Modules\Customers\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Modules\Customers\Support\PropertyValidation;
-use Modules\Customers\Support\StaleEditRule;
 use Shared\Domain\Enums\Permission;
+use Shared\Support\StaleEditRule;
 
 /** Address fields only: who is linked changes through the ownership endpoints. */
 final class UpdatePropertyRequest extends FormRequest

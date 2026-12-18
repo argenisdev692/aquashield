@@ -28,7 +28,7 @@ import {
     mailtoHref,
     type Customer,
 } from '../definitions';
-import { useRecordWrites } from '../hooks/useRecordWrites';
+import { useRecordWrites } from '@/lib/record-writes';
 import { CONTACT_LINK, MUTED, RECORD_LINK } from './styles';
 
 export interface CustomerIndexProps {
@@ -88,7 +88,7 @@ function columnsFor(canView: boolean): SimpleColumn<Customer>[] {
                 <span className="flex min-w-0 items-center gap-3">
                     <span
                         aria-hidden="true"
-                        className="grid size-9 shrink-0 place-items-center rounded-full bg-aq-accent/10 text-xs font-semibold text-aq-accent"
+                        className="grid size-9 shrink-0 place-items-center rounded-full bg-aq-accent/10 text-xs font-semibold text-aq-accent-text"
                     >
                         {initialsOf(row.full_name)}
                     </span>

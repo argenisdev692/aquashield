@@ -5,6 +5,7 @@
  */
 import { useRef } from 'react';
 import { motion, useInView } from 'framer-motion';
+import LiveDot from '@/Components/LiveDot';
 import { useEntrance, useRise, useSettle } from '@/lib/motion';
 
 export default function WelcomeMockup() {
@@ -61,11 +62,8 @@ export default function WelcomeMockup() {
                             <span className="size-2.5 rounded-full bg-aq-ink-disabled" />
                         </span>
                         <span className="flex min-w-0 items-center gap-2">
-                            <span aria-hidden="true" className="relative flex size-2 shrink-0">
-                                <span className="absolute inline-flex size-full rounded-full bg-aq-success animate-[aq-pulse-ring_2.4s_ease-out_infinite]" />
-                                <span className="relative inline-flex size-2 rounded-full bg-aq-success" />
-                            </span>
-                            <span className="truncate text-xs font-medium text-aq-ink-muted">
+                            <LiveDot />
+                            <span className="truncate text-xs font-medium text-aq-ink-soft">
                                 AquaShield · Operations workspace
                             </span>
                         </span>

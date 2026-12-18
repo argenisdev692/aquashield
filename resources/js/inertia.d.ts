@@ -38,6 +38,19 @@ declare module '@inertiajs/core' {
              * `null` and mounts nothing.
              */
             authIdle: App.Data.Auth.IdleSessionData | null;
+
+            /** The signed-in account; null for a guest. */
+            user: App.Data.Auth.UserData | null;
+
+            /** Messages flashed by the previous request. */
+            flash: { status: string | null; error: string | null };
+
+            /** Capabilities behind the Users and access-control destinations. */
+            canManageStaff: boolean;
+            canManageAccess: boolean;
+
+            /** True while a signed-in user still has no passkey; null for a guest. */
+            passkeyPrompt: boolean | null;
         };
     }
 }

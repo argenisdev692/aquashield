@@ -12,7 +12,7 @@
  */
 import { useReducedMotion, type Variants } from 'framer-motion';
 
-export const MOTION_DURATION = 0.45;
+export const MOTION_DURATION = 0.4;
 export const MOTION_EASE = 'circOut';
 
 /** Hero / mockup container: one entrance stagger across children. */
@@ -68,7 +68,7 @@ export function useWord(): Variants {
             opacity: 1,
             y: 0,
             filter: 'blur(0px)',
-            transition: { duration: 0.5, ease: MOTION_EASE },
+            transition: { duration: MOTION_DURATION, ease: MOTION_EASE },
         },
     };
 }
@@ -103,7 +103,7 @@ export function useSettle(): Variants {
                   opacity: 1,
                   y: 0,
                   scale: 1,
-                  transition: { duration: 0.55, ease: MOTION_EASE },
+                  transition: { duration: MOTION_DURATION, ease: MOTION_EASE },
               },
     };
 }

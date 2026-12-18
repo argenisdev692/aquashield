@@ -104,6 +104,14 @@ export const PRIMARY_NAV: readonly NavItem[] = [
         section: 'primary',
     },
     {
+        label: 'Claims',
+        href: '/claims',
+        icon: FileText,
+        keywords: 'claims insurance claim new intake damage policy',
+        section: 'primary',
+        permission: 'VIEW_ANY_CLAIM',
+    },
+    {
         label: 'Leads',
         href: '/leads',
         icon: KanbanSquare,

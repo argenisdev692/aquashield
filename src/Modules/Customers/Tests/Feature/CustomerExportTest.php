@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Modules\Customers\Exports\ExportRows;
 use Modules\Customers\Models\Customer;
+use Shared\Infrastructure\Export\ExportRows;
 
 uses(RefreshDatabase::class);
 

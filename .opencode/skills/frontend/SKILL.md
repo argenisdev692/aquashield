@@ -61,7 +61,7 @@ The `.dark` class on `<html>`, and nothing else. No `data-theme`, no `.light`.
   and writes `.dark` before the stylesheet.
 - `useTheme()` in `resources/js/lib/theme.ts` owns persistence afterwards. It is the only source of
   truth; do not add a second theme store.
-- Dark-first is the project policy: no stored preference means dark. If you change that default,
+- Light is the default: no stored preference means light. If you change that default,
   change the blade script and `lib/theme.ts` together or the page flashes.
 - The storage key is `app:theme`. `app:theme` and `theme` are different stores.
 
@@ -588,7 +588,7 @@ unchanged, so a `require-trusted-types-for 'script'` policy is compatible.
 ```html
 <script @cspNonce>
   var stored = localStorage.getItem('app:theme');
-  var theme = stored || 'dark';
+  var theme = stored || 'light';
   if (theme === 'dark') document.documentElement.classList.add('dark');
   document.documentElement.style.colorScheme = theme;
 </script>
@@ -598,7 +598,7 @@ The canonical copy lives in `resources/views/app.blade.php` — `@cspNonce`, not
 such helper in spatie/laravel-csp v3). The storage key is `app:theme`, matching `useTheme()` in
 `resources/js/lib/theme.ts`; a `theme` key is a different store and will not persist.
 
-**Dark-first is the project policy:** no stored preference means dark. Do not switch the default to
+**Light is the default:** no stored preference means light. Do not switch the default to
 system without changing the blade first-paint script and `lib/theme.ts` together, or the page
 flashes.
 

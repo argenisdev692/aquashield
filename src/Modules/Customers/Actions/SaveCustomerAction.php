@@ -8,7 +8,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Customers\Models\Customer;
-use Modules\Customers\Support\StaleEditRule;
+use Shared\Support\StaleEditRule;
 
 /**
  * The only create and update path of a customer, web and API. The validation

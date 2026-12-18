@@ -82,7 +82,7 @@ customer's file or from the property list.
 - An update that moves a property (street, city, state, ZIP or country, not the unit) drops any
   coordinate it did not send. Exported times are UTC and labelled so.
 - An edit screen sends back the `updated_at` it opened with and a save over a newer change is
-  refused (`Support/StaleEditRule.php`, under the row lock). An API `PATCH` without it keeps the
+  refused (`Shared/Support/StaleEditRule.php`, under the row lock). An API `PATCH` without it keeps the
   last write, and two saves within one second are not told apart.
 - Every route is authenticated, throttled and behind a `*_CUSTOMER` / `*_PROPERTY` permission; web adds
   `verified`, the API adds `account.active`. Exports have their own right (`EXPORT_*`), a 10/min
@@ -121,17 +121,19 @@ customer's file or from the property list.
 - Pages exist (`Pages/Customers/*`, `Pages/Properties/*`, logic in `resources/js/Modules/Customers/`). A property
   form started from a customer's file (`/properties/create?customer=<uuid>`) receives that customer by name only
   (`initialCustomer`); both property forms receive the browser Maps key (`googleMapsApiKey`).
-- Property delete is unconditional. When the Claims module lands it must refuse (or cascade by policy)
-  a property with open claims, and the claim must reference `properties.id`.
+- A property or customer with claims is not deleted: the Claims module refuses it from a model
+  `deleting` hook (`ClaimsServiceProvider`), so this module does not import Claims.
+- Other modules reach customers and properties through `Adapters/`, which implement the
+  `CustomerDirectory` and `PropertyDirectory` ports over the same actions and validation as the screens.
 - Only `owner` counts toward the rule. Whether a claim needs a signer on file is a Claims decision.
 - `address`, `city`, `state` and `zip_code` are optional apart from `address`, as in 2024; a stricter
   claim-intake contract belongs with the Claims module.
 - No duplicate-person detection beyond the e-mail (two spellings of one person with different e-mails are two customers).
-- Seeded role grants: `ADMIN` holds both modules. Inspectors (`TECHNICAL_SERVICES`) are not granted
-  customers or properties; decide with the Claims module, because they take the claim.
+- Seeded role grants: `ADMIN` holds both modules. Inspectors (`TECHNICAL_SERVICES`) hold neither; they
+  pick and register customers and properties through claim intake only.
 - Search is a substring match over several columns, served on PostgreSQL by one trigram index per
   table. A search column added later must join that index, or the whole `OR` scans again.
-- Exports load a set of ids fixed at the start (`Exports/ExportRows.php`). A PDF holds 500 rows as
+- Exports load a set of ids fixed at the start (`Shared/Infrastructure/Export/ExportRows.php`). A PDF holds 500 rows as
   short tables; CSV and XLSX hold 10,000. Larger PDFs would need a queued export, which is not built.
 - The property `state` filter compares `lower(state)`, which the `(state, city)` index cannot serve. It
   stays a scan on purpose: the fix is either a rewrite of free-text states ("Texas" is not "TEXAS") or a

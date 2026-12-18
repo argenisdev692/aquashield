@@ -312,6 +312,18 @@ const pairs: Pair[] = [
         mode: 'brand',
     },
     {
+        label: 'menu text on the navy rail',
+        foreground: '--p-surface-300',
+        background: '--color-aq-base',
+        mode: 'brand',
+    },
+    {
+        label: 'active menu text on the navy rail',
+        foreground: '--p-surface-0',
+        background: '--color-aq-base',
+        mode: 'brand',
+    },
+    {
         label: 'error text on a light card',
         foreground: '--color-aq-danger-strong',
         background: '--p-surface-0',
@@ -416,6 +428,83 @@ describe('design token contrast (WCAG AA, normal text)', () => {
                 expect(Number(ratio.toFixed(2))).toBeGreaterThanOrEqual(NON_TEXT);
             }
         }
+    });
+
+    it('keeps accent text readable on its own tint (count badge, avatar initials)', () => {
+        // The darkest case: a 15% badge inside a 10% trigger fill on white.
+        const trigger = mix(
+            token('--color-aq-accent', 'light'),
+            token('--p-surface-0', 'light'),
+            0.1,
+        );
+        const badge = mix(token('--color-aq-accent', 'light'), trigger, 0.15);
+
+        expect(contrast(token('--color-aq-accent-text', 'light'), badge)).toBeGreaterThanOrEqual(
+            AA,
+        );
+    });
+
+    /*
+     * `--destructive` is the shadcn name for the danger text colour. The raw
+     * Tailwind red it replaced was 4.01:1 on the button's own tint.
+     */
+    it('keeps a destructive button readable at rest and hovered', () => {
+        const app = readFileSync(
+            fileURLToPath(new URL('../../css/app.css', import.meta.url)),
+            'utf8',
+        );
+
+        expect(app.match(/--destructive: var\(--color-aq-danger-strong\);/g)).toHaveLength(2);
+
+        const classes = buttonVariants({ variant: 'destructive' }).split(' ');
+        const states = [
+            { mode: 'light', card: '--p-surface-0', alphas: [0.1, 0.15], prefix: '' },
+            { mode: 'dark', card: '--p-surface-900', alphas: [0.15, 0.2], prefix: 'dark:' },
+        ] as const;
+
+        for (const { mode, card, alphas, prefix } of states) {
+            const [rest, hover] = alphas;
+
+            expect(classes).toContain(`${prefix}bg-destructive/${rest * 100}`);
+            expect(classes).toContain(`${prefix}hover:bg-destructive/${hover * 100}`);
+
+            const ink = token('--color-aq-danger-strong', mode);
+
+            for (const alpha of alphas) {
+                const fill = mix(ink, token(card, mode), alpha);
+
+                expect(contrast(ink, fill)).toBeGreaterThanOrEqual(AA);
+            }
+        }
+    });
+
+    it('keeps a warning button readable on a card', () => {
+        expect(buttonVariants({ variant: 'warning' }).split(' ')).toContain(
+            'text-aq-warning-strong',
+        );
+
+        for (const [mode, card] of [
+            ['light', '--p-surface-0'],
+            ['dark', '--p-surface-900'],
+        ] as const) {
+            const ink = token('--color-aq-warning-strong', mode);
+            const hover = mix(
+                token('--color-aq-warning', mode),
+                token(card, mode),
+                mode === 'light' ? 0.1 : 0.15,
+            );
+
+            expect(contrast(ink, hover)).toBeGreaterThanOrEqual(AA);
+        }
+    });
+
+    it('gives buttons the same focus outline as the shell, and never cancels it', () => {
+        const classes = buttonVariants().split(' ');
+
+        expect(classes).toContain('focus-visible:outline-aq-focus');
+        expect(classes).toContain('focus-visible:outline-2');
+        // Tailwind's `outline-none` sets the style that `outline-2` reads.
+        expect(classes).not.toContain('outline-none');
     });
 
     it('documents why surface-400 is not a text token on a card', () => {
