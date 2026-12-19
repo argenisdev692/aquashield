@@ -348,6 +348,12 @@ const pairs: Pair[] = [
         mode: 'brand',
     },
     {
+        label: 'menu text on the petrol foot of the dark rail',
+        foreground: '--p-surface-300',
+        background: '--color-aq-petrol',
+        mode: 'brand',
+    },
+    {
         label: 'error text on a light card',
         foreground: '--color-aq-danger-strong',
         background: '--p-surface-0',
@@ -399,6 +405,18 @@ describe('design token contrast (WCAG AA, normal text)', () => {
             Number(ratio.toFixed(2)),
             `${foreground} (${fg}) on ${tint} @10% over ${base} (${background}) = ${ratio.toFixed(2)}:1`,
         ).toBeGreaterThanOrEqual(AA);
+    });
+
+    it('keeps the active rail row readable on both ends of the dark gradient', () => {
+        for (const ground of ['--color-aq-base', '--color-aq-petrol']) {
+            const fill = mix(
+                token('--color-aq-accent-deep', 'brand'),
+                token(ground, 'brand'),
+                0.35,
+            );
+
+            expect(contrast(token('--p-surface-0', 'brand'), fill)).toBeGreaterThanOrEqual(AA);
+        }
     });
 
     it('keeps the focus indicator above the non-text 3:1 floor', () => {

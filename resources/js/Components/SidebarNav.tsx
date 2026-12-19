@@ -12,8 +12,9 @@
  * A single-destination group keeps a plain heading — an arrow that hides one row
  * is noise.
  *
- * Active state is never colour-only: a 2px accent bar, a tinted row and
- * `aria-current="page"` all fire together, and the row keeps its shape when the
+ * Active state is never colour-only: a 2px accent bar, a tinted, outlined row
+ * (`data-active`, styled by `.aq-rail-item`) and `aria-current="page"` all
+ * fire together, and the row keeps its shape when the
  * rail collapses to icons (labels swap to `sr-only` and the tooltip takes over).
  */
 import { useId } from 'react';
@@ -46,11 +47,11 @@ interface SidebarNavProps {
 
 const rowClass = (active: boolean, collapsed: boolean): string =>
     cn(
-        'group relative flex h-10 items-center gap-3 rounded-lg text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none',
+        'aq-rail-item group relative flex h-10 items-center gap-3 rounded-lg text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none',
         collapsed ? 'justify-center px-0' : 'px-2.5',
         active
-            ? 'bg-aq-accent/10 text-surface-900 transition-colors duration-150 dark:bg-aq-accent-deep/35 dark:text-surface-0'
-            : 'text-surface-600 hover:bg-surface-100 hover:text-surface-900 dark:text-surface-300 dark:hover:bg-aq-sheen/10 dark:hover:text-surface-0',
+            ? 'text-surface-900 dark:text-surface-0'
+            : 'text-surface-600 hover:text-surface-900 dark:text-surface-300 dark:hover:text-surface-0',
     );
 
 export default function SidebarNav({
@@ -114,6 +115,7 @@ export default function SidebarNav({
                     href={item.href}
                     onClick={(event) => onActivate(item, event)}
                     aria-current={ariaCurrent}
+                    data-active={isItemActive || undefined}
                     className={rowClass(isItemActive, collapsed)}
                 >
                     {content}
@@ -123,6 +125,7 @@ export default function SidebarNav({
                     href={item.href}
                     onClick={(event) => onActivate(item, event)}
                     aria-current={ariaCurrent}
+                    data-active={isItemActive || undefined}
                     className={rowClass(isItemActive, collapsed)}
                 >
                     {content}
@@ -180,7 +183,7 @@ export default function SidebarNav({
                                     onClick={() => setSectionOpen(label, !isOpen)}
                                     aria-expanded={isOpen}
                                     aria-controls={panelId}
-                                    className="mb-0.5 flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-xs font-semibold tracking-wider text-surface-600 uppercase transition-colors duration-150 hover:bg-surface-100 hover:text-surface-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none dark:text-surface-300 dark:hover:bg-aq-sheen/10 dark:hover:text-surface-0"
+                                    className="aq-rail-item mb-0.5 flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-xs font-semibold tracking-wider text-surface-600 uppercase transition-colors duration-150 hover:text-surface-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none dark:text-surface-300 dark:hover:text-surface-0"
                                 >
                                     <span>{label}</span>
 

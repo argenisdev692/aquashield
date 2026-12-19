@@ -133,6 +133,9 @@
     --color-aq-base: #0c2340;
     --color-aq-elevated: #1a3a5c;
     --color-aq-overlay: #244166;
+    /* Petrol blue: the foot of the dark-theme rail gradient (navy → petrol).
+       Kept this deep so muted menu text still clears 4.5:1 on it. */
+    --color-aq-petrol: #004764;
 
     --color-aq-accent: #00b5e2;
     --color-aq-accent-soft: #33c4e8;
@@ -744,11 +747,22 @@
 }
 
 /*
- * The navy rail and drawer look the same in both themes. Their elements also
- * carry `.dark`, so every `dark:` utility inside them applies on a light page.
+ * The rail and drawer are dark in both themes. Their elements also carry
+ * `.dark`, so every `dark:` utility inside them applies on a light page. What
+ * follows the app theme is the colour of the water: royal blue (the photo as
+ * shot) in light, re-tinted navy → petrol in dark, via `.dark .aq-rail`, which
+ * only matches under `<html class="dark">`.
  */
 @layer components {
     .aq-rail {
+        /* One set of state colours for every control on the rail. */
+        --aq-rail-veil: var(--color-aq-base);
+        --aq-rail-hover: color-mix(in srgb, var(--color-aq-sheen) 8%, transparent);
+        --aq-rail-press: color-mix(in srgb, var(--color-aq-sheen) 14%, transparent);
+        --aq-rail-line: color-mix(in srgb, var(--color-aq-sheen) 12%, transparent);
+        --aq-rail-active: color-mix(in srgb, var(--color-aq-accent-deep) 35%, transparent);
+        --aq-rail-active-line: color-mix(in srgb, var(--color-aq-accent) 45%, transparent);
+
         background-color: var(--color-aq-base);
         background-image: linear-gradient(to bottom, var(--color-aq-base), var(--color-aq-void));
         color: var(--p-surface-0);
@@ -766,18 +780,88 @@
         pointer-events: none;
     }
 
-    /* Navy over the photo where the menu rows sit, clearing towards the foot so
-       the splash shows at full strength under the last row. */
+    /* Navy over the photo where the menu rows sit, clearing towards the foot.
+       The stops ease out in small steps: a single ramp to transparent leaves a
+       visible edge where the splash starts. */
     .aq-rail-veil {
         position: absolute;
         inset: 0;
         pointer-events: none;
         background-image: linear-gradient(
             to bottom,
-            color-mix(in srgb, var(--color-aq-base) 45%, transparent),
-            color-mix(in srgb, var(--color-aq-base) 55%, transparent) 65%,
-            transparent 92%
+            color-mix(in srgb, var(--aq-rail-veil) 45%, transparent),
+            color-mix(in srgb, var(--aq-rail-veil) 55%, transparent) 55%,
+            color-mix(in srgb, var(--aq-rail-veil) 48%, transparent) 67%,
+            color-mix(in srgb, var(--aq-rail-veil) 34%, transparent) 77%,
+            color-mix(in srgb, var(--aq-rail-veil) 18%, transparent) 86%,
+            color-mix(in srgb, var(--aq-rail-veil) 6%, transparent) 93%,
+            transparent
         );
+    }
+
+    .dark .aq-rail {
+        --aq-rail-veil: var(--color-aq-void);
+
+        background-image: linear-gradient(
+            to bottom,
+            var(--color-aq-base) 25%,
+            var(--color-aq-petrol)
+        );
+    }
+
+    /* The photo's royal blue is rotated to petrol, so one image serves both
+       themes and the foam stays bright. The mask fades it in from the top over
+       the gradient, which also lowers the rail's contrast against the canvas.
+       `.aq-rail` must stay in this selector: the rail carries `.dark` itself,
+       so a bare `.dark .aq-rail-water` would match on a light page too. */
+    .dark .aq-rail .aq-rail-water {
+        filter: hue-rotate(-9deg) saturate(1.25);
+        mask-image: linear-gradient(
+            to bottom,
+            rgb(0 0 0 / 0.4),
+            rgb(0 0 0 / 0.5) 45%,
+            rgb(0 0 0 / 0.65) 62%,
+            rgb(0 0 0 / 0.82) 78%,
+            #000
+        );
+    }
+
+    /* Every control on the rail shares one shape, hairline and state ladder.
+       The border is always there, transparent at rest, so no state shifts the
+       layout. The active rule comes last so hover cannot repaint it. */
+    .aq-rail-item {
+        border: 1px solid transparent;
+    }
+
+    .aq-rail-item:hover {
+        background-color: var(--aq-rail-hover);
+        border-color: var(--aq-rail-line);
+    }
+
+    .aq-rail-item:active {
+        background-color: var(--aq-rail-press);
+    }
+
+    .aq-rail-item[data-active] {
+        background-color: var(--aq-rail-active);
+        border-color: var(--aq-rail-active-line);
+    }
+
+    .aq-rail-panel {
+        border: 1px solid var(--aq-rail-line);
+        background-color: color-mix(in srgb, var(--aq-rail-veil) 82%, transparent);
+    }
+
+    /* Forced colours paint transparent borders: keep the outline for the
+       current page only. */
+    @media (forced-colors: active) {
+        .aq-rail-item {
+            border-color: Canvas;
+        }
+
+        .aq-rail-item[data-active] {
+            border-color: Highlight;
+        }
     }
 
     .aq-rail-shore {

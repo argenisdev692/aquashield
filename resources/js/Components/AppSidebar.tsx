@@ -10,8 +10,9 @@
  * the top 64px row, destinations own the scrollable middle and the account block
  * closes the rail. Settings opens from that block, so it has no row of its own.
  *
- * The rail and the drawer are navy in both themes, with water at the foot and no
- * dividing lines; see `.aq-rail` in globals.css.
+ * The rail and the drawer are dark in both themes, with water at the foot and no
+ * dividing lines: royal blue in the light theme, navy → petrol in the dark one.
+ * See `.aq-rail` in globals.css.
  *
  * Collapsed state follows the hover-reveal rail pattern: the mark is the
  * default face of the expand control, and on hover or keyboard focus it swaps
@@ -78,7 +79,7 @@ function CollapseControl({
                 aria-label="Expand navigation"
                 aria-expanded={false}
                 aria-controls={controlsId}
-                className="group relative grid size-10 place-items-center rounded-lg text-surface-500 transition-colors duration-150 hover:bg-surface-100 hover:text-surface-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none dark:text-surface-300 dark:hover:bg-aq-sheen/10 dark:hover:text-surface-0"
+                className="aq-rail-item group relative grid size-10 place-items-center rounded-lg text-surface-500 transition-colors duration-150 hover:text-surface-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none dark:text-surface-300 dark:hover:text-surface-0"
             >
                 <BrandMark
                     compact
@@ -103,7 +104,7 @@ function CollapseControl({
             aria-label={label}
             aria-expanded={true}
             aria-controls={controlsId}
-            className="grid size-8 shrink-0 place-items-center rounded-md text-surface-500 transition-colors duration-150 hover:bg-surface-100 hover:text-surface-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none dark:text-surface-300 dark:hover:bg-aq-sheen/10 dark:hover:text-surface-0"
+            className="aq-rail-item grid size-8 shrink-0 place-items-center rounded-lg text-surface-500 transition-colors duration-150 hover:text-surface-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none dark:text-surface-300 dark:hover:text-surface-0"
         >
             <PanelLeftClose className="size-4 shrink-0" aria-hidden="true" />
         </button>
@@ -216,10 +217,10 @@ export default function AppSidebar({ open, onOpenChange, currentPath, panelId }:
 
                 <SidebarWater />
 
-                {/* A navy panel keeps the account text readable over the water. */}
+                {/* A tinted panel keeps the account text readable over the water. */}
                 <div
                     className={cn(
-                        'mb-3 shrink-0 rounded-xl bg-aq-base/85',
+                        'aq-rail-panel mb-3 shrink-0 rounded-xl',
                         collapsed ? 'mx-2 py-2' : 'mx-3 p-2',
                     )}
                 >
@@ -252,7 +253,7 @@ export default function AppSidebar({ open, onOpenChange, currentPath, panelId }:
 
                         <SidebarWater />
 
-                        <div className="mx-3 mb-3 shrink-0 rounded-xl bg-aq-base/85 p-2">
+                        <div className="aq-rail-panel mx-3 mb-3 shrink-0 rounded-xl p-2">
                             <SidebarAccountFooter collapsed={false} />
                         </div>
                     </SheetContent>

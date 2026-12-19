@@ -42,12 +42,12 @@ export default function SidebarAccountFooter({ collapsed = false }: SidebarAccou
             href={SETTINGS_NAV.href}
             aria-label={collapsed ? `Account settings for ${user.name}` : undefined}
             aria-current={onSettings ? 'page' : undefined}
+            data-active={onSettings || undefined}
             className={cn(
-                'transition-[box-shadow,background-color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none',
+                'aq-rail-item rounded-lg transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none',
                 collapsed
-                    ? 'rounded-full hover:ring-2 hover:ring-aq-accent/50'
-                    : 'flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1 hover:bg-surface-0 dark:hover:bg-aq-sheen/10',
-                onSettings && 'ring-2 ring-aq-accent',
+                    ? 'grid size-11 place-items-center'
+                    : 'flex min-w-0 flex-1 items-center gap-2.5 p-1',
             )}
         >
             <Avatar className="size-9 shrink-0">
@@ -101,7 +101,7 @@ export default function SidebarAccountFooter({ collapsed = false }: SidebarAccou
                                     logout();
                                 }
                             }}
-                            className="grid size-9 shrink-0 place-items-center rounded-md text-surface-500 transition-colors duration-150 hover:bg-surface-0 hover:text-surface-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none dark:text-surface-300 dark:hover:bg-aq-sheen/10 dark:hover:text-surface-0"
+                            className="aq-rail-item grid size-9 shrink-0 place-items-center rounded-lg text-surface-500 transition-colors duration-150 hover:text-surface-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none dark:text-surface-300 dark:hover:text-surface-0"
                         >
                             <LogOut className="size-4" aria-hidden="true" />
                         </button>
