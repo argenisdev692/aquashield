@@ -163,7 +163,7 @@ export default function WelcomeHero() {
                     >
                         <span
                             aria-hidden="true"
-                            className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 bg-aq-sheen/45 blur-sm transition-opacity duration-300 group-hover:opacity-100 group-hover:animate-[aq-shine_1.1s_ease-out] group-focus-visible:opacity-100 group-focus-visible:animate-[aq-shine_1.1s_ease-out]"
+                            className="aq-cta-shine pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 bg-aq-sheen/45 blur-sm"
                         />
                         <PanelsTopLeft
                             aria-hidden="true"

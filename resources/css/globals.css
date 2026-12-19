@@ -442,6 +442,17 @@
         }
     }
 
+    /* The welcome CTA's glare: one pass across the button, a rest, and again. */
+    .aq-cta-shine {
+        animation: aq-cta-shine 5s ease-in-out infinite;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .aq-cta-shine {
+            animation: none;
+        }
+    }
+
     /* ── CTA shine ─────────────────────────────────────────────────────
        The one primary call to action on a view (login submit), ported from
        argenis-hub's `btn-shine`. Two decorative layers ride the pill:
@@ -1009,6 +1020,16 @@
     50% {
         opacity: 0.58;
         transform: translate(28px, -22px) scale(1.14);
+    }
+}
+
+@keyframes aq-cta-shine {
+    0%,
+    62% {
+        transform: translateX(-40%) skewX(-18deg);
+    }
+    100% {
+        transform: translateX(440%) skewX(-18deg);
     }
 }
 
