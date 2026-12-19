@@ -202,17 +202,19 @@ export default function AppSidebar({ open, onOpenChange, currentPath, panelId }:
                     )}
                 </div>
 
-                <div
-                    ref={keepRailScroll}
-                    className="aq-scroll-quiet min-h-0 flex-1 overflow-y-auto p-3"
-                >
-                    <SidebarNav
-                        groups={groups}
-                        currentPath={currentPath}
-                        collapsed={collapsed}
-                        badges={badges}
-                        onNavigate={closeDrawer}
-                    />
+                <div className="aq-rail-menu">
+                    <div
+                        ref={keepRailScroll}
+                        className="aq-scroll-quiet min-h-0 overflow-y-auto p-3"
+                    >
+                        <SidebarNav
+                            groups={groups}
+                            currentPath={currentPath}
+                            collapsed={collapsed}
+                            badges={badges}
+                            onNavigate={closeDrawer}
+                        />
+                    </div>
                 </div>
 
                 <SidebarWater />
@@ -241,14 +243,16 @@ export default function AppSidebar({ open, onOpenChange, currentPath, panelId }:
                             <BrandLockup onClick={closeDrawer} />
                         </div>
 
-                        <div className="aq-scroll-quiet min-h-0 flex-1 overflow-y-auto p-3">
-                            <SidebarNav
-                                groups={groups}
-                                currentPath={currentPath}
-                                collapsed={false}
-                                badges={badges}
-                                onNavigate={closeDrawer}
-                            />
+                        <div className="aq-rail-menu">
+                            <div className="aq-scroll-quiet min-h-0 overflow-y-auto p-3">
+                                <SidebarNav
+                                    groups={groups}
+                                    currentPath={currentPath}
+                                    collapsed={false}
+                                    badges={badges}
+                                    onNavigate={closeDrawer}
+                                />
+                            </div>
                         </div>
 
                         <SidebarWater />

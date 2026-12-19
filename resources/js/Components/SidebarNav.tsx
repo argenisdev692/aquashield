@@ -231,6 +231,7 @@ export default function SidebarNav({
                                 <ul
                                     className={cn(
                                         'flex flex-col gap-0.5',
+                                        collapsible && !collapsed && 'aq-rail-submenu',
                                         /*
                                          * Mounted only while open: a height
                                          * animation would have to keep the rows

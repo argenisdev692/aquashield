@@ -136,6 +136,30 @@ describe('SidebarNav sections', () => {
         });
     });
 
+    it('indents the rows of a section under its heading, but not on the icon rail', () => {
+        const groups = groupedPrimaryNav(['VIEW_ANY_CLAIM', 'VIEW_ANY_CUSTOMER']);
+        const { rerender } = render(<SidebarNav groups={groups} currentPath="/dashboard" />);
+        const list = () => screen.getByRole('link', { name: 'Customers' }).closest('ul');
+        const claims = screen.getByRole('button', { name: 'Claims' });
+
+        // The section store outlives a test, so an earlier one may have folded it.
+        if (claims.getAttribute('aria-expanded') === 'false') {
+            fireEvent.click(claims);
+        }
+
+        expect(list()?.classList.contains('aq-rail-submenu')).toBe(true);
+        expect(
+            screen
+                .getByRole('link', { name: 'Dashboard' })
+                .closest('ul')
+                ?.classList.contains('aq-rail-submenu'),
+        ).toBe(false);
+
+        rerender(<SidebarNav groups={groups} currentPath="/dashboard" collapsed />);
+
+        expect(list()?.classList.contains('aq-rail-submenu')).toBe(false);
+    });
+
     it('keeps every destination reachable when the rail collapses to icons', () => {
         render(
             <SidebarNav

@@ -419,6 +419,24 @@ describe('design token contrast (WCAG AA, normal text)', () => {
         }
     });
 
+    it('keeps menu text readable on the menu backdrop, even over white foam', () => {
+        const alpha = /\.aq-rail-menu::before \{[^}]*var\(--aq-rail-veil\) (\d+)%/.exec(CSS);
+
+        expect(alpha).not.toBeNull();
+
+        for (const veil of ['--color-aq-base', '--color-aq-void']) {
+            const backdrop = mix(
+                token(veil, 'brand'),
+                token('--p-surface-0', 'brand'),
+                Number(alpha?.[1]) / 100,
+            );
+
+            expect(contrast(token('--p-surface-300', 'brand'), backdrop)).toBeGreaterThanOrEqual(
+                AA,
+            );
+        }
+    });
+
     it('keeps the focus indicator above the non-text 3:1 floor', () => {
         const backgrounds = {
             light: ['--p-surface-0', '--p-surface-50'],

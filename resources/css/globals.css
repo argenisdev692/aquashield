@@ -852,6 +852,42 @@
         background-color: color-mix(in srgb, var(--aq-rail-veil) 82%, transparent);
     }
 
+    /* Rows inside a section step in from their heading along a hairline. */
+    .aq-rail-submenu {
+        margin-inline-start: 1rem;
+        padding-inline-start: 0.5rem;
+        border-inline-start: 1px solid color-mix(in srgb, var(--color-aq-sheen) 18%, transparent);
+    }
+
+    /* The menu dims the water behind its own rows. The backdrop is only as tall
+       as the menu, comes in from 40% down the screen, where the splash starts,
+       and fades out below the last row, so open water keeps its colour. `4rem`
+       is the brand header above. 86% keeps a muted label at 4.5:1 even over
+       white foam. */
+    .aq-rail-menu {
+        --aq-rail-fade: 2rem;
+
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        margin-bottom: auto;
+        padding-bottom: var(--aq-rail-fade);
+    }
+
+    .aq-rail-menu::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background-color: color-mix(in srgb, var(--aq-rail-veil) 86%, transparent);
+        mask-image:
+            linear-gradient(to bottom, transparent calc(40dvh - 4rem), #000 calc(56dvh - 4rem)),
+            linear-gradient(to top, transparent, #000 var(--aq-rail-fade));
+        mask-composite: intersect;
+    }
+
     /* Forced colours paint transparent borders: keep the outline for the
        current page only. */
     @media (forced-colors: active) {
@@ -864,14 +900,19 @@
         }
     }
 
+    /* The menu's fade already takes 2rem of the open strip. */
     .aq-rail-shore {
-        height: 10dvh;
+        height: calc(10dvh - 2rem);
         flex-shrink: 0;
     }
 
     @media (max-height: 40rem) {
         .aq-rail-shore {
             display: none;
+        }
+
+        .aq-rail-menu {
+            --aq-rail-fade: 0.75rem;
         }
     }
 

@@ -115,6 +115,16 @@
     background-color: color-mix(in oklab, var(--p-surface-400) 65%, transparent);
 }
 
+/* On the rail the thumb waits for the pointer or keyboard focus. The width stays
+   reserved, so nothing shifts when it appears. */
+.aq-rail .aq-scroll-quiet:not(:hover, :focus-within) {
+    scrollbar-color: transparent transparent;
+}
+
+.aq-rail .aq-scroll-quiet:not(:hover, :focus-within)::-webkit-scrollbar-thumb {
+    background-color: transparent;
+}
+
 /*
  * The active navigation bar is the one piece of sidebar chrome that gets
  * motion. It is a one-shot 220ms reveal when the row becomes current, not a
