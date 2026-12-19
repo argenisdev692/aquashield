@@ -1,101 +1,76 @@
 /**
- * Decorative flowing wave behind the top right of every app page. Dark mode and
- * tablet up only: a light page shows `HeaderWavePhoto`, and on a narrow screen it
- * competes with text. With `drift` it slides in once (`aq-wave-drift`), then
- * stays still; the shell asks for that on the dashboard alone, so list pages do
- * not replay it on each visit. The whole SVG moves and there are no filters, so
- * the strands are not recalculated.
+ * The gradient water behind the title of every app page, tablet up only: on a
+ * narrow screen it competes with the text. One drawing serves both themes,
+ * filled from the brand tokens; `.aq-header-wave` (globals.css) holds the fades
+ * and the dark strength. The three layers glide in once and then rest
+ * (`aq-wave-drift`): motion that never ends would need a pause control.
  */
 import { useId } from 'react';
 import { cn } from '@/lib/utils';
 
-/* The wave is the space between two curves; the strands are interpolated across it. */
-const CREST = [360, 150, 560, 190, 700, 20, 880, 40, 1000, 52, 1070, 130, 1240, 20];
-const TROUGH = [330, 205, 580, 215, 690, 110, 880, 105, 1030, 100, 1090, 200, 1240, 140];
-const STRANDS = 18;
+/* Back to front: each swell sits a little lower and arrives a little later. */
+const LAYERS = [
+    {
+        id: 'far',
+        path: 'M0 150 C190 70 330 190 540 130 S900 20 1200 50 L1200 0 L0 0 Z',
+        from: 'text-aq-accent-soft',
+        to: 'text-aq-accent',
+        opacity: 0.22,
+        motion: '',
+    },
+    {
+        id: 'mid',
+        path: 'M0 110 C220 30 380 160 620 118 S930 40 1200 122 L1200 0 L0 0 Z',
+        from: 'text-aq-accent',
+        to: 'text-aq-accent-deep',
+        opacity: 0.24,
+        motion: 'aq-wave-drift-mid',
+    },
+    {
+        id: 'near',
+        path: 'M360 0 C520 92 690 36 850 88 S1090 174 1200 150 L1200 0 Z',
+        from: 'text-aq-accent-soft',
+        to: 'text-aq-accent-deep',
+        opacity: 0.3,
+        motion: 'aq-wave-drift-near',
+    },
+] as const;
 
-const curve = ([x0, y0, ...rest]: number[]): string =>
-    `M${x0} ${y0} C${rest.slice(0, 6).join(' ')} C${rest.slice(6).join(' ')}`;
-
-const between = (ratio: number): number[] =>
-    CREST.map((value, index) => Math.round(value + ((TROUGH[index] ?? value) - value) * ratio));
-
-const strands = Array.from({ length: STRANDS }, (_, index) => ({
-    path: curve(between(index / (STRANDS - 1))),
-    opacity: (0.5 - index * 0.022).toFixed(2),
-}));
-
-const [t0, t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13] = TROUGH;
-const ribbon = `${curve(CREST)} L${t12} ${t13} C${t10} ${t11} ${t8} ${t9} ${t6} ${t7} C${t4} ${t5} ${t2} ${t3} ${t0} ${t1} Z`;
-
-export default function AqWaveBackground({ drift = false }: { drift?: boolean }) {
+export default function AqWaveBackground() {
     const id = useId();
-    const fadeId = `${id}-fade`;
-    const glowId = `${id}-glow`;
 
     return (
         <svg
             data-wave
             aria-hidden="true"
             focusable="false"
-            viewBox="320 0 880 240"
+            viewBox="0 0 1200 200"
             preserveAspectRatio="none"
-            className={cn(
-                'pointer-events-none absolute -top-8 -right-4 -z-10 hidden h-72 w-3/5 opacity-55 sm:-right-6 lg:-right-8 dark:md:block',
-                drift && 'aq-wave-drift',
-            )}
+            className="aq-header-wave -z-10 hidden md:block"
         >
             <defs>
-                {/* Transparent at the left edge, so the strands never reach the page title. */}
-                <linearGradient id={fadeId} gradientUnits="userSpaceOnUse" x1="330" x2="1200">
-                    <stop
-                        offset="0"
-                        className="text-aq-accent"
-                        stopColor="currentColor"
-                        stopOpacity="0"
-                    />
-                    <stop offset="0.55" className="text-aq-accent-soft" stopColor="currentColor" />
-                    <stop
-                        offset="1"
-                        className="text-aq-accent-deep"
-                        stopColor="currentColor"
-                        stopOpacity="0.1"
-                    />
-                </linearGradient>
-                <radialGradient id={glowId}>
-                    <stop
-                        offset="0"
-                        className="text-aq-accent"
-                        stopColor="currentColor"
-                        stopOpacity="0.2"
-                    />
-                    <stop
-                        offset="1"
-                        className="text-aq-accent"
-                        stopColor="currentColor"
-                        stopOpacity="0"
-                    />
-                </radialGradient>
+                {LAYERS.map((layer) => (
+                    <linearGradient key={layer.id} id={`${id}-${layer.id}`} x1="0" x2="1">
+                        <stop
+                            offset="0"
+                            className={layer.from}
+                            stopColor="currentColor"
+                            stopOpacity="0.2"
+                        />
+                        <stop offset="1" className={layer.to} stopColor="currentColor" />
+                    </linearGradient>
+                ))}
             </defs>
 
-            <ellipse cx="900" cy="110" rx="300" ry="110" fill={`url(#${glowId})`} />
-            <path d={ribbon} fill={`url(#${fadeId})`} opacity="0.13" />
-            <g fill="none" stroke={`url(#${fadeId})`}>
-                {strands.map((strand) => (
-                    <path
-                        key={strand.path}
-                        d={strand.path}
-                        opacity={strand.opacity}
-                        vectorEffect="non-scaling-stroke"
-                    />
-                ))}
+            {LAYERS.map((layer) => (
                 <path
-                    d={curve(CREST)}
-                    strokeWidth="2"
-                    opacity="0.75"
-                    vectorEffect="non-scaling-stroke"
+                    key={layer.id}
+                    d={layer.path}
+                    fill={`url(#${id}-${layer.id})`}
+                    fillOpacity={layer.opacity}
+                    className={cn('aq-wave-drift', layer.motion)}
                 />
-            </g>
+            ))}
         </svg>
     );
 }

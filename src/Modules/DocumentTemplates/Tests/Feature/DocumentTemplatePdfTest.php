@@ -61,6 +61,16 @@ function uploadCompanyHtml(User $actor, UploadedFile $file)
     );
 }
 
+it('takes the page size only from a fixed-layout export, never from typed text', function (): void {
+    $pdf = new DompdfHtmlPdfAdapter;
+    $typed = $pdf->render('<!DOCTYPE html><html><body><p>#p0{width:1px;height:1px</p></body></html>');
+    $fixed = $pdf->render(str_replace('width:816px;height:1056px', 'width:400px;height:600px', fixedLayoutPage()));
+
+    // US Letter in points, then the export's own 400x600 pixels.
+    expect($typed)->toContain('/MediaBox [0.000 0.000 612.000 792.000]')
+        ->and($fixed)->toContain('/MediaBox [0.000 0.000 300.000 450.000]');
+});
+
 it('accepts a self-contained page', function (): void {
     $png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
     $font = base64_encode("wOFF\0\1\0\0");

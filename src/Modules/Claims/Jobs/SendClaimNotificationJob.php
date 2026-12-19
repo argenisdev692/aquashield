@@ -15,6 +15,7 @@ use Modules\Claims\Mail\ClaimOfficeNotificationMail;
 use Modules\Claims\Models\Claim;
 use Modules\Claims\Support\ClaimDocuments;
 use Modules\Customers\Models\Customer;
+use Shared\Domain\Ports\AuditPort;
 use Shared\Infrastructure\Mail\MailInterface;
 use Shared\Infrastructure\Mail\OfficeMailRecipients;
 
@@ -62,6 +63,17 @@ final class SendClaimNotificationJob implements ShouldQueue
         $pdf = $path === null ? null : app(ClaimDocuments::class)->read($path);
 
         $mail->send($customer->email, ClaimCustomerNotificationMail::of($claim, $customer, $pdf));
+    }
+
+    /** Which e-mail never left, without the address. */
+    public function failed(): void
+    {
+        $claim = Claim::query()->where('uuid', $this->claimUuid)->first();
+
+        if ($claim !== null) {
+            $recipient = $this->customerUuid === null ? 'office' : 'signer';
+            app(AuditPort::class)->log('claim.notification_failed', $claim, ['recipient' => $recipient], null, 'claim');
+        }
     }
 
     private function toOffice(Claim $claim, MailInterface $mail): void

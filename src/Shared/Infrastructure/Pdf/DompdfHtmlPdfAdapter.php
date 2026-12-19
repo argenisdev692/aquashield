@@ -112,7 +112,9 @@ final readonly class DompdfHtmlPdfAdapter implements HtmlPdfPort
     /** @return array{int, int} page size in CSS pixels */
     private function pageSize(string $html): array
     {
-        return preg_match('/#p0\{width:(\d+)px;height:(\d+)px/', $html, $size) === 1
+        // Only a fixed-layout export states its page size. Any other HTML may carry
+        // typed text that reads like one.
+        return $this->isFixedLayout($html) && preg_match('/#p0\{width:(\d+)px;height:(\d+)px/', $html, $size) === 1
             ? [(int) $size[1], (int) $size[2]]
             : [self::DEFAULT_WIDTH, self::DEFAULT_HEIGHT];
     }

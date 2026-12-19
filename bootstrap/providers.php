@@ -28,6 +28,7 @@ use Modules\Portfolios\Providers\PortfoliosServiceProvider;
 use Modules\Post\Providers\PostServiceProvider;
 use Modules\Products\Providers\ProductsServiceProvider;
 use Modules\PublicCompanies\Providers\PublicCompaniesServiceProvider;
+use Modules\ScopeSheets\Providers\ScopeSheetsServiceProvider;
 use Modules\ServiceCategories\Providers\ServiceCategoriesServiceProvider;
 use Modules\SocialMedia\Providers\SocialMediaServiceProvider;
 use Modules\TaxDocuments\Providers\TaxDocumentsServiceProvider;
@@ -71,4 +72,5 @@ return [
     EsxFilesServiceProvider::class,
     CustomersServiceProvider::class,
     ClaimsServiceProvider::class,
+    ScopeSheetsServiceProvider::class,
 ];

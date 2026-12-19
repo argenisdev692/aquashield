@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\CompanyData\Support;
 
+use Illuminate\Contracts\Container\Container;
 use Illuminate\Support\Str;
 use Intervention\Image\Drivers\Gd\Driver as GdDriver;
 use Intervention\Image\Format;
@@ -11,6 +12,7 @@ use Intervention\Image\ImageManager;
 use LogicException;
 use Modules\CompanyData\Enums\CompanyAsset;
 use Shared\Domain\Ports\CompanyBrandingPort;
+use Shared\Domain\Ports\PrivateStoragePort;
 use Shared\Domain\Ports\StoragePort;
 use SplFileInfo;
 use Throwable;
@@ -22,6 +24,9 @@ use Throwable;
  * strips EXIF/GPS payloads, normalises the format and kills a polyglot file
  * that is a valid image *and* a valid script. The declared MIME type is
  * therefore irrelevant — only bytes GD can decode survive.
+ *
+ * Logos live in the public bucket. The signature lives in the private one: R2
+ * ignores object visibility, so only the bucket keeps it from being read.
  */
 final class R2CompanyAssetStorage
 {
@@ -34,6 +39,7 @@ final class R2CompanyAssetStorage
     public function __construct(
         private readonly StoragePort $storage,
         private readonly CompanyBrandingPort $branding,
+        private readonly Container $container,
     ) {}
 
     public function store(CompanyAsset $asset, string $companyUuid, SplFileInfo $file): string
@@ -61,7 +67,7 @@ final class R2CompanyAssetStorage
             $asset->extension(),
         );
 
-        return $this->storage->put(
+        return $this->bucket($asset)->put(
             $key,
             $encoded->toString(),
             $asset->isPrivate() ? 'private' : 'public',
@@ -76,7 +82,7 @@ final class R2CompanyAssetStorage
             }
 
             try {
-                return $this->storage->temporaryUrl($key, now()->addMinutes(self::SIGNED_URL_MINUTES));
+                return $this->bucket($asset)->temporaryUrl($key, now()->addMinutes(self::SIGNED_URL_MINUTES));
             } catch (Throwable) {
                 // Storage unreachable: the page shows "no signature on file"
                 // rather than a broken image, and the next render retries.
@@ -87,19 +93,25 @@ final class R2CompanyAssetStorage
         return $this->branding->logoUrl($key, $this->logoFallback($asset));
     }
 
-    public function forget(?string $key): void
+    public function forget(CompanyAsset $asset, ?string $key): void
     {
         if ($key === null || $key === '' || str_starts_with($key, 'img/') || self::isAbsoluteUrl($key)) {
             return;
         }
 
         try {
-            $this->storage->delete($key);
+            $this->bucket($asset)->delete($key);
         } catch (Throwable) {
             // A failed cleanup must not roll back a save that already points at
             // the new object. Orphans are best-effort debt and can be reconciled
             // by a storage lifecycle policy.
         }
+    }
+
+    /** Resolved on use: logos keep working on an install without a private bucket. */
+    private function bucket(CompanyAsset $asset): StoragePort
+    {
+        return $asset->isPrivate() ? $this->container->make(PrivateStoragePort::class) : $this->storage;
     }
 
     private function logoFallback(CompanyAsset $asset): string

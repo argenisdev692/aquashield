@@ -75,7 +75,7 @@ describe('StickyFormBar action heights', () => {
 });
 
 describe('StickyFormBar action colours', () => {
-    it('adds a module colour to each action and keeps the bar geometry', () => {
+    it('adds a module colour to Cancel and keeps the theme colour on submit', () => {
         render(
             <StickyFormBar
                 summary="AQ-000123"
@@ -83,7 +83,6 @@ describe('StickyFormBar action colours', () => {
                 processing={false}
                 cancelLabel="Cancel"
                 onCancel={vi.fn<() => void>()}
-                submitClassName="from-aq-elevated"
                 cancelClassName="border-aq-accent-text"
             />,
         );
@@ -93,7 +92,7 @@ describe('StickyFormBar action colours', () => {
 
         expect(cancel.className).toContain('border-aq-accent-text');
         expect(cancel.className).toContain('h-11');
-        expect(submit.className).toContain('from-aq-elevated');
+        expect(submit.className).toContain('bg-aq-action');
         expect(submit.className).toContain('h-11');
     });
 });

@@ -40,6 +40,9 @@ Both are listed in `backend-php/SKILL-ARCHITECTURE.md` §3.
 | `PropertyDirectory`                                                               | `Customers\Adapters\PropertyDirectoryAdapter`                 |
 | `DocumentTemplateDirectory`                                                       | `DocumentTemplates\Adapters\DocumentTemplateDirectoryAdapter` |
 
+It also offers `ClaimDirectory` (who reaches a claim and the values printed on its documents, used by
+`ScopeSheets`) and reads `ScopeSheetDirectory` for the photos of the claim screen.
+
 Adapters live with the data they write and are bound in `SharedServiceProvider`. The claim module never
 calls another module's action or validation class. Model imports are the exception declared above.
 
@@ -49,11 +52,13 @@ calls another module's action or validation class. Model imports are the excepti
 | --------------------------------------------------------------------------------------------- | ----------------------------------------------------- | -------------- |
 | A claimant has first name, last name, e-mail and cell phone                                   | `ClaimValidation` (new), `SaveClaimAction` (existing) | `ClaimApiTest` |
 | The claimant is on the property; intake never hands over the owner                            | `PropertyDirectoryAdapter::attach`                    | `ClaimApiTest` |
+| A new person joins a property on file only with `UPDATE_PROPERTY` or by whoever registered it | `SaveClaimAction`, `PropertyDirectoryAdapter::attach` | `ClaimApiTest` |
 | An existing customer joins a property through a claim only with `UPDATE_PROPERTY`             | `SaveClaimAction`, `PropertyDirectoryAdapter::attach` | `ClaimApiTest` |
 | Without `MANAGE_ALL_CLAIM` a person reaches only the claims they referred                     | `ClaimAccess`, `ClaimBuilder::visibleTo`              | `ClaimApiTest` |
 | Other signers come with the claim, one per free place on the property                         | `ClaimValidation`, `SignerPlaces`                     | `ClaimApiTest` |
 | Only a claim manager assigns a claim to someone else                                          | `SaveClaimAction`                                     | `ClaimApiTest` |
 | One claim per internal id, deleted claims included                                            | unique index, `ClaimValidation`                       | `ClaimApiTest` |
+| An identical filing without an internal id is refused for a minute                            | `SaveClaimAction`                                     | `ClaimApiTest` |
 | An unlisted company is reused by name (ignoring case) or created                              | `CatalogCompanyDirectory::findOrCreate`               | `ClaimApiTest` |
 | Claimant, property, companies and claim commit together or not at all                         | `SaveClaimAction` transaction                         | `ClaimApiTest` |
 | A property or customer with claims is not deleted; a claim does not return onto a deleted one | `ClaimsServiceProvider`, `RestoreClaimsAction`        | `ClaimApiTest` |
@@ -96,7 +101,7 @@ signature, from `CompanyData`, is applied.
 - A written document is not regenerated. A missing agreement is requested again by a manager, and
   assigning the same adjuster again retries a missing adjuster document. There is no unassign.
 - Delivery is at least once: a retry after the provider accepted a message can send it twice.
-- `claim_services` waits for `service_requests`. Scope sheets are a later module.
+- `claim_services` waits for `service_requests`. Scope sheets live in `Modules\ScopeSheets`.
 - Filing on behalf of an existing customer who lacks a last name or cell phone is refused; completing them
   needs `UPDATE_CUSTOMER`, which inspectors do not hold.
 - Anyone who may file a claim may register an unlisted company, a claimant and a property through it,

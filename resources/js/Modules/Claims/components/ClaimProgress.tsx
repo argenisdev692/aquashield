@@ -1,6 +1,7 @@
 /**
- * The path of a claim from agreement to closing. Only the agreement is recorded
- * today; the later stages show their name until their modules exist.
+ * The path of a claim from agreement to closing. The agreement and the scope
+ * sheet are recorded today; the later stages show their name until their modules
+ * exist.
  */
 import {
     Check,
@@ -13,6 +14,7 @@ import {
     Wrench,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { formatDateTime } from '@/lib/date';
 import { cn } from '@/lib/utils';
 import { ICON_STROKE } from '../definitions';
 import ClaimSection from './ClaimSection';
@@ -25,7 +27,13 @@ interface Stage {
     done?: boolean;
 }
 
-export default function ClaimProgress({ agreementReady }: { agreementReady: boolean }) {
+export default function ClaimProgress({
+    agreementReady,
+    scopeSheetRegisteredAt = null,
+}: {
+    agreementReady: boolean;
+    scopeSheetRegisteredAt?: string | null;
+}) {
     const stages: Stage[] = [
         {
             label: 'Claim agreement',
@@ -33,7 +41,15 @@ export default function ClaimProgress({ agreementReady }: { agreementReady: bool
             note: agreementReady ? 'Ready' : 'Pending',
             done: agreementReady,
         },
-        { label: 'Scope sheet', icon: Ruler },
+        {
+            label: 'Scope sheet',
+            icon: Ruler,
+            note:
+                scopeSheetRegisteredAt === null
+                    ? undefined
+                    : formatDateTime(scopeSheetRegisteredAt),
+            done: scopeSheetRegisteredAt !== null,
+        },
         { label: 'Estimate', icon: ReceiptText },
         { label: 'Invoice', icon: FileText },
         { label: 'Payment', icon: CreditCard },
@@ -65,7 +81,7 @@ export default function ClaimProgress({ agreementReady }: { agreementReady: bool
                             className={cn(
                                 'grid size-9 place-items-center rounded-full border',
                                 stage.done
-                                    ? 'border-aq-accent-deep bg-aq-accent-deep text-surface-0'
+                                    ? 'border-aq-action bg-aq-action text-aq-action-ink'
                                     : 'border-surface-300 text-surface-900 dark:border-surface-700 dark:text-surface-0',
                                 !stage.done &&
                                     stage.note !== undefined &&

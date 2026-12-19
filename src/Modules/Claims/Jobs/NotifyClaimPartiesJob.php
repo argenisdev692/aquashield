@@ -10,6 +10,7 @@ use Illuminate\Queue\Attributes\Backoff;
 use Illuminate\Queue\Attributes\Timeout;
 use Illuminate\Queue\Attributes\Tries;
 use Modules\Claims\Models\Claim;
+use Shared\Domain\Ports\AuditPort;
 
 /**
  * Splits the announcement of a claim into one job per e-mail, so a retry of one
@@ -47,6 +48,15 @@ final class NotifyClaimPartiesJob implements ShouldQueue
 
         if ($this->toOffice) {
             SendClaimNotificationJob::dispatch($claim->uuid);
+        }
+    }
+
+    public function failed(): void
+    {
+        $claim = Claim::query()->where('uuid', $this->claimUuid)->first();
+
+        if ($claim !== null) {
+            app(AuditPort::class)->log('claim.notification_failed', $claim, [], null, 'claim');
         }
     }
 }

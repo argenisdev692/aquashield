@@ -12,6 +12,7 @@ use Illuminate\Queue\Attributes\Tries;
 use Modules\Claims\Mail\ClaimAssignedAdjusterMail;
 use Modules\Claims\Models\ClaimPublicAdjuster;
 use Modules\Claims\Support\ClaimDocuments;
+use Shared\Domain\Ports\AuditPort;
 use Shared\Infrastructure\Mail\MailInterface;
 
 /** Tells the public adjuster about their claim, with the document when there is one. */
@@ -48,5 +49,14 @@ final class EmailAssignedAdjusterJob implements ShouldQueue
             : app(ClaimDocuments::class)->read($assignment->full_pdf_path);
 
         $mail->send($assignment->adjuster->email, ClaimAssignedAdjusterMail::of($claim, $assignment->adjuster, $pdf));
+    }
+
+    public function failed(): void
+    {
+        $claim = ClaimPublicAdjuster::query()->where('uuid', $this->assignmentUuid)->first()?->claim;
+
+        if ($claim !== null) {
+            app(AuditPort::class)->log('claim.adjuster_email_failed', $claim, [], null, 'claim');
+        }
     }
 }

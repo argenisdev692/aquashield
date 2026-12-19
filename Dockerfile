@@ -108,4 +108,4 @@ EXPOSE 8080
 # supervisord restarts it in a crash loop. The scheduler is what actually runs
 # backup:run, backup:clean, backups:purge-quarantine, backup:monitor and
 # activitylog:clean; without it those tasks never execute on Railway.
-CMD ["sh", "-c", "php artisan migrate --force && php artisan config:cache && (php artisan permission:cache-reset || true) && php artisan route:cache && php artisan view:cache && exec supervisord -c docker/supervisord.conf"]
+CMD ["sh", "-c", "php artisan migrate --force && php artisan config:cache && (php artisan permission:cache-reset || true) && (php artisan company-data:secure-signature || true) && php artisan route:cache && php artisan view:cache && exec supervisord -c docker/supervisord.conf"]

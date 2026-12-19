@@ -26,6 +26,7 @@ use Modules\TypeDamages\Models\TypeDamage;
 use Shared\Application\DTOs\BulkUuidsData;
 use Shared\Application\DTOs\SelectOptionData;
 use Shared\Domain\Enums\Permission;
+use Shared\Domain\Ports\ScopeSheetDirectory;
 
 final readonly class ClaimController
 {
@@ -74,11 +75,13 @@ final readonly class ClaimController
     }
 
     /** Includes deleted claims: the screen offers to restore them. */
-    public function show(Request $request, string $uuid): InertiaResponse
+    public function show(Request $request, ScopeSheetDirectory $scopeSheets, string $uuid): InertiaResponse
     {
         $actor = $this->actor($request);
         $claim = ClaimAccess::find($actor, $uuid, withTrashed: true);
         $deleted = $claim->deleted_at !== null;
+        $canViewScopeSheet = ! $deleted && $actor->can(Permission::ViewScopeSheet->value);
+        $scopeSheet = $canViewScopeSheet ? $scopeSheets->overview($claim->id) : null;
 
         return inertia('Claims/Show', [
             'claim' => $this->detail($claim),
@@ -86,6 +89,10 @@ final readonly class ClaimController
             'canDelete' => ! $deleted && $actor->can(Permission::DeleteClaim->value),
             'canRestore' => $deleted && $actor->can(Permission::RestoreClaim->value),
             'canAssignPublicAdjuster' => ! $deleted && $actor->can(Permission::UpdateClaim->value) && ClaimAccess::managesAll($actor),
+            'canViewScopeSheet' => $canViewScopeSheet,
+            'propertyPhotoUrl' => $scopeSheet?->frontPhotoUrl,
+            'scopeSheetPhotos' => $scopeSheet === null ? [] : $scopeSheet->damagePhotoUrls,
+            'scopeSheetRegisteredAt' => $scopeSheet?->registeredAt,
         ]);
     }
 

@@ -9,7 +9,7 @@ import { CheckboxField, FormAlert, StickyFormBar, UnsavedChangesDialog } from '@
 import { useFocusOnRejection, useUnsavedChangesWarning, useZodForm } from '@/lib/forms';
 import { writeFailureHandlers } from '@/lib/inertia-errors';
 import { useNavigationGuard } from '@/lib/leave-guard';
-import { claimUrl, CTA, OUTLINE_ACCENT, withSaved, type ClaimDetail } from '../definitions';
+import { claimUrl, OUTLINE_ACCENT, withSaved, type ClaimDetail } from '../definitions';
 import { useClaimCatalog } from '../hooks/useClaimCatalog';
 import { claimSchema, claimValues, toUpdatePayload } from '../schemas/claim';
 import CatalogAlert from './CatalogAlert';
@@ -149,7 +149,6 @@ export default function ClaimEditForm({
                     onCancel={() => router.visit(claimUrl(claim.summary.uuid))}
                     idleLabel="Claim loaded"
                     idleTone="neutral"
-                    submitClassName={CTA}
                     cancelClassName={OUTLINE_ACCENT}
                 />
             </form>

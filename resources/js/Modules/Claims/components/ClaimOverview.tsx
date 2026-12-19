@@ -73,7 +73,7 @@ export default function ClaimOverview({
                     width={480}
                     height={300}
                     decoding="async"
-                    className="hidden w-full lg:block dark:opacity-75"
+                    className="hidden w-full lg:block dark:opacity-75 dark:brightness-75"
                 />
             </Card>
         </aside>

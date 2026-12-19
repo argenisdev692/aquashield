@@ -211,8 +211,8 @@ Nothing is stored before the final submit: leaving the page loses the draft, aft
 
 ## 12. Not built yet
 
-Customer signatures and DocuSign, alliance and full agreements, claim services, scope sheets,
-unassigning an adjuster.
+Customer signatures and DocuSign, alliance and full agreements, claim services, unassigning an
+adjuster. Scope sheets are built: `src/Modules/ScopeSheets/ARCHITECTURE.md`.
 
 ## 13. Checks
 

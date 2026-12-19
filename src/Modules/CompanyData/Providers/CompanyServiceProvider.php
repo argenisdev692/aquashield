@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Modules\CompanyData\Console\ProvisionCompanyDataCommand;
+use Modules\CompanyData\Console\SecureCompanySignatureCommand;
 
 final class CompanyServiceProvider extends ServiceProvider
 {
@@ -16,6 +17,7 @@ final class CompanyServiceProvider extends ServiceProvider
         if ($this->app->runningInConsole()) {
             $this->commands([
                 ProvisionCompanyDataCommand::class,
+                SecureCompanySignatureCommand::class,
             ]);
         }
 

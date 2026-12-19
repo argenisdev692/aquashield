@@ -8,7 +8,7 @@
  * The chrome is borderless on purpose: the rail is solid navy, the header is a
  * translucent sheet and the footer is whitespace. A 1px line around each region
  * draws three boxes over a page that already has cards. Every page shares the
- * water behind its title: a photo on light, a drawn wave on dark.
+ * gradient water behind its title.
  */
 import { useEffect, useId, useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
@@ -22,7 +22,6 @@ import Breadcrumb from '@/Components/Breadcrumb';
 import CookieConsentBanner from '@/Components/CookieConsentBanner';
 import CursorOrb from '@/Components/CursorOrb';
 import FlashToasts from '@/Components/FlashToasts';
-import HeaderWavePhoto from '@/Components/HeaderWavePhoto';
 import HeaderFeeds from '@/Components/HeaderFeeds';
 import CommandPalette from '@/Components/CommandPalette';
 import ThemeToggle from '@/Components/ThemeToggle';
@@ -252,17 +251,15 @@ export default function AppLayout({
                     data table scrolls inside its own card scroller — never the
                     browser viewport. Removing any of the three brings back the
                     page-wide scrollbar a wide TanStack table used to create. */}
-                {/* Its own stacking context, so the photo stays behind this page and under the header. */}
+                {/* Its own stacking context, so the wave stays behind this page and under the header. */}
                 <div className="relative isolate flex flex-1 flex-col">
-                    <HeaderWavePhoto />
+                    <AqWaveBackground />
                     <main
                         id="main"
                         tabIndex={-1}
                         className="mx-auto focus:outline-none w-full max-w-7xl min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-8"
                     >
-                        {/* The stacking context keeps the wave behind this page and above the shell. */}
                         <div className="relative isolate">
-                            <AqWaveBackground drift={currentPath === DASHBOARD_PATH} />
                             {breadcrumb === undefined ? null : <Breadcrumb trail={breadcrumb} />}
                             <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 sm:items-center">
                                 <div className="min-w-0">

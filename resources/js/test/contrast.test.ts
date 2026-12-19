@@ -246,6 +246,30 @@ const pairs: Pair[] = [
         mode: 'light',
     },
     {
+        label: 'primary button label on a light ground',
+        foreground: '--aq-action-ink',
+        background: '--aq-action',
+        mode: 'light',
+    },
+    {
+        label: 'hovered primary button label on a light ground',
+        foreground: '--aq-action-ink',
+        background: '--aq-action-hover',
+        mode: 'light',
+    },
+    {
+        label: 'primary button label on a dark ground',
+        foreground: '--aq-action-ink',
+        background: '--aq-action',
+        mode: 'dark',
+    },
+    {
+        label: 'hovered primary button label on a dark ground',
+        foreground: '--aq-action-ink',
+        background: '--aq-action-hover',
+        mode: 'dark',
+    },
+    {
         label: 'body text on a dark card',
         foreground: '--p-surface-300',
         background: '--p-surface-900',

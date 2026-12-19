@@ -551,7 +551,7 @@ describe('claim screen', () => {
         expect(document.body.textContent).not.toContain('$');
     });
 
-    it('shows the first scope sheet photo as the property, or the illustration', () => {
+    it('shows the scope sheet front photo as the property, or the illustration', () => {
         const props = {
             claim: DETAIL,
             canUpdate: false,
@@ -563,7 +563,13 @@ describe('claim screen', () => {
 
         expect(document.querySelector('img[src="/img/house.webp"]')).toBeTruthy();
 
-        view.rerender(<ClaimShow {...props} scopeSheetPhotos={['/front.webp', '/hall.webp']} />);
+        view.rerender(
+            <ClaimShow
+                {...props}
+                propertyPhotoUrl="/front.webp"
+                scopeSheetPhotos={['/kitchen.webp', '/hall.webp']}
+            />,
+        );
 
         expect(screen.getByRole('img', { name: 'Front of the property' })).toHaveProperty(
             'src',

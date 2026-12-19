@@ -7,6 +7,7 @@ namespace Modules\Claims\Http\Controllers;
 use App\Models\User;
 use Dedoc\Scramble\Attributes\Parameter;
 use Dedoc\Scramble\Attributes\PathParameter;
+use Dedoc\Scramble\Attributes\Response as OpenApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\AllianceCompanies\Models\AllianceCompany;
@@ -58,6 +59,7 @@ final readonly class ClaimOptionsController
      */
     #[PathParameter('type', description: 'Which picker.', type: 'string', example: 'insurance-companies')]
     #[Parameter('query', 'search', type: 'string')]
+    #[OpenApiResponse(403, 'Missing the permission, or a people picker asked by a non-manager', type: 'array{message: string}')]
     public function __invoke(Request $request, string $type): JsonResponse
     {
         $actor = $request->user();

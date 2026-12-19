@@ -15,6 +15,7 @@ import {
     Pencil,
     Phone,
     RotateCcw,
+    Ruler,
     ShieldCheck,
     Trash2,
     UserRound,
@@ -35,9 +36,9 @@ import { useRecordWrites } from '@/lib/record-writes';
 import {
     CLAIMS,
     claimUrl,
-    CTA,
     day,
     OUTLINE_ACCENT,
+    scopeSheetUrl,
     SIGNER_ROLES,
     type ClaimDetail,
 } from '../definitions';
@@ -55,8 +56,14 @@ export interface ClaimShowProps {
     canRestore: boolean;
     /** Claim managers: also who may ask for a missing agreement. */
     canAssignPublicAdjuster: boolean;
-    /** Photos of the scope sheet, the property's front first. None until that module exists. */
+    /** Whether this person opens the claim's scope sheet. */
+    canViewScopeSheet?: boolean;
+    /** The scope sheet's photo of the front of the house. */
+    propertyPhotoUrl?: string | null;
+    /** The photos of its affected areas, in the order of the areas. */
     scopeSheetPhotos?: readonly string[];
+    /** When its PDF was written; null before the sheet is registered. */
+    scopeSheetRegisteredAt?: string | null;
     /** Where the estimate opens. None until estimates exist. */
     estimateUrl?: string;
 }
@@ -65,15 +72,14 @@ const MUTED = 'text-surface-600 dark:text-surface-300';
 const CONTACT =
     'flex items-center gap-2 rounded-sm transition-colors duration-150 hover:text-aq-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none';
 
-/** Filled pills instead of the underline strip. */
+/** Filled pills instead of the underline strip; the selected one is the primary action blue. */
 const PILL =
-    'mb-0 rounded-xl border border-aq-content-line bg-surface-100 py-2.5 text-surface-900 aria-selected:border-transparent aria-selected:bg-linear-to-r aria-selected:from-aq-elevated aria-selected:to-aq-accent-text aria-selected:text-surface-0 data-active:border-transparent data-active:bg-linear-to-r data-active:from-aq-elevated data-active:to-aq-accent-text data-active:text-surface-0 dark:bg-surface-800 dark:text-surface-200 dark:aria-selected:bg-aq-accent-text dark:aria-selected:bg-none dark:aria-selected:text-aq-void dark:data-active:bg-aq-accent-text dark:data-active:bg-none dark:data-active:text-aq-void';
+    'mb-0 rounded-xl border border-aq-content-line bg-surface-100 py-2.5 text-surface-900 aria-selected:border-transparent aria-selected:bg-aq-action aria-selected:text-aq-action-ink data-active:border-transparent data-active:bg-aq-action data-active:text-aq-action-ink dark:bg-surface-800 dark:text-surface-200 dark:aria-selected:bg-aq-action dark:aria-selected:text-aq-action-ink dark:data-active:bg-aq-action dark:data-active:text-aq-action-ink';
 
 /** Figures the backend does not record yet. */
 const MONEY = ['Estimate amount', 'Invoiced', 'Balance'] as const;
 
 const LATER_TABS = [
-    { value: 'photos', label: 'Photos' },
     { value: 'activity', label: 'Activity log' },
     { value: 'notes', label: 'Notes' },
 ] as const;
@@ -95,13 +101,33 @@ function Line({ label, value }: { label: string; value: string | null | undefine
     );
 }
 
+function DamagePhotos({ photos }: { photos: readonly string[] }) {
+    return (
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {photos.map((photo, index) => (
+                <li key={photo}>
+                    <img
+                        src={photo}
+                        alt={`Damage ${index + 1}`}
+                        loading="lazy"
+                        className="aspect-[3/2] w-full rounded-lg object-cover"
+                    />
+                </li>
+            ))}
+        </ul>
+    );
+}
+
 export default function ClaimShow({
     claim,
     canUpdate,
     canDelete,
     canRestore,
     canAssignPublicAdjuster,
+    canViewScopeSheet = false,
+    propertyPhotoUrl = null,
     scopeSheetPhotos = [],
+    scopeSheetRegisteredAt = null,
     estimateUrl,
 }: ClaimShowProps) {
     const { summary } = claim;
@@ -117,7 +143,7 @@ export default function ClaimShow({
     const focusHeading = (): void => headingRef.current?.focus();
     const [adjuster, setAdjuster] = useState<string | null>(null);
 
-    const [front] = scopeSheetPhotos;
+    const scopeSheetLink = canViewScopeSheet ? scopeSheetUrl(summary.uuid) : null;
     const others = claim.signers.filter((signer) => !signer.is_claimant);
     const notes = [
         ['Description of loss', claim.description_of_loss],
@@ -158,7 +184,7 @@ export default function ClaimShow({
                         className="relative grid size-24 shrink-0 place-items-center rounded-full bg-aq-accent/15 text-aq-accent-text dark:text-surface-0"
                     >
                         <ClaimIcon icon={Home} className="size-12" />
-                        <Droplet className="absolute right-5 bottom-5 size-6 fill-aq-base stroke-aq-card dark:fill-aq-accent" />
+                        <Droplet className="absolute right-5 bottom-5 size-6 fill-aq-accent-deep stroke-aq-card dark:fill-aq-accent" />
                     </span>
                     <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
                         <h2
@@ -212,6 +238,9 @@ export default function ClaimShow({
                     <TabsTab value="documents" className={PILL}>
                         Documents
                     </TabsTab>
+                    <TabsTab value="photos" className={PILL}>
+                        Photos
+                    </TabsTab>
                     {LATER_TABS.map((tab) => (
                         <TabsTab key={tab.value} value={tab.value} className={PILL}>
                             {tab.label}
@@ -261,13 +290,16 @@ export default function ClaimShow({
                                 {/* Fills what the row leaves, so it never makes the card taller. */}
                                 <div className="relative min-h-24 flex-1">
                                     <img
-                                        src={front ?? '/img/house.webp'}
-                                        alt={front === undefined ? '' : 'Front of the property'}
+                                        src={propertyPhotoUrl ?? '/img/house.webp'}
+                                        alt={
+                                            propertyPhotoUrl === null ? '' : 'Front of the property'
+                                        }
                                         width={480}
                                         height={300}
                                         className={cn(
                                             'absolute inset-0 size-full rounded-lg object-cover',
-                                            front === undefined && 'dark:opacity-75',
+                                            propertyPhotoUrl === null &&
+                                                'dark:opacity-75 dark:brightness-75',
                                         )}
                                     />
                                 </div>
@@ -332,7 +364,11 @@ export default function ClaimShow({
                         <ClaimSection
                             icon={Camera}
                             title="Claim photos"
-                            description={scopeSheetPhotos.length === 0 ? 'Coming soon' : undefined}
+                            description={
+                                scopeSheetPhotos.length === 0
+                                    ? 'Taken with the scope sheet.'
+                                    : undefined
+                            }
                             fill
                         >
                             {scopeSheetPhotos.length === 0 ? (
@@ -350,17 +386,7 @@ export default function ClaimShow({
                                     ))}
                                 </div>
                             ) : (
-                                <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                                    {scopeSheetPhotos.map((photo, index) => (
-                                        <li key={photo}>
-                                            <img
-                                                src={photo}
-                                                alt={`Damage ${index + 1}`}
-                                                className="aspect-[3/2] w-full rounded-lg object-cover"
-                                            />
-                                        </li>
-                                    ))}
-                                </ul>
+                                <DamagePhotos photos={scopeSheetPhotos.slice(0, 4)} />
                             )}
                         </ClaimSection>
 
@@ -375,13 +401,20 @@ export default function ClaimShow({
                                         View estimate (coming soon)
                                     </Button>
                                 ) : (
-                                    <Button
-                                        className={CTA}
-                                        render={<a href={estimateUrl} />}
-                                        nativeButton={false}
-                                    >
+                                    <Button render={<a href={estimateUrl} />} nativeButton={false}>
                                         <Eye className="size-4" aria-hidden="true" />
                                         View estimate
+                                    </Button>
+                                )}
+                                {scopeSheetLink === null ? null : (
+                                    <Button
+                                        variant="outline"
+                                        className={OUTLINE_ACCENT}
+                                        render={<Link href={scopeSheetLink} />}
+                                        nativeButton={false}
+                                    >
+                                        <Ruler className="size-4" aria-hidden="true" />
+                                        Scope sheet
                                     </Button>
                                 )}
                                 {agreementAction}
@@ -426,7 +459,10 @@ export default function ClaimShow({
                         </ClaimSection>
                     </div>
 
-                    <ClaimProgress agreementReady={claim.agreement_ready} />
+                    <ClaimProgress
+                        agreementReady={claim.agreement_ready}
+                        scopeSheetRegisteredAt={scopeSheetRegisteredAt}
+                    />
                 </TabsPanel>
 
                 <TabsPanel value="documents" padded={false}>
@@ -467,7 +503,6 @@ export default function ClaimShow({
                                     />
                                 </div>
                                 <Button
-                                    className={CTA}
                                     disabled={adjuster === null || documents.pending}
                                     onClick={() => {
                                         if (adjuster !== null) {
@@ -479,6 +514,34 @@ export default function ClaimShow({
                                 </Button>
                             </div>
                         ) : null}
+                    </ClaimSection>
+                </TabsPanel>
+
+                <TabsPanel value="photos" padded={false}>
+                    <ClaimSection
+                        icon={Camera}
+                        title="Photos"
+                        description={
+                            scopeSheetPhotos.length === 0
+                                ? 'No area photos yet. They come from the scope sheet.'
+                                : 'From the affected areas of the scope sheet.'
+                        }
+                        action={
+                            scopeSheetLink === null ? null : (
+                                <Button
+                                    variant="outline"
+                                    className={OUTLINE_ACCENT}
+                                    render={<Link href={scopeSheetLink} />}
+                                    nativeButton={false}
+                                >
+                                    Open scope sheet
+                                </Button>
+                            )
+                        }
+                    >
+                        {scopeSheetPhotos.length === 0 ? null : (
+                            <DamagePhotos photos={scopeSheetPhotos} />
+                        )}
                     </ClaimSection>
                 </TabsPanel>
 

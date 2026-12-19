@@ -34,8 +34,13 @@ interface SortableListProps<T extends SortableItem> {
     /**
      * `grid` lays the items out as cards (an image gallery): the content on
      * top, the grip, the move buttons and `renderActions` in a row below it.
+     * `stack` is for tall items with their own controls (a form section): the
+     * grip, `renderHeader` and the buttons on top, the content below. Only the
+     * grip starts a drag there.
      */
-    layout?: 'list' | 'grid';
+    layout?: 'list' | 'grid' | 'stack';
+    /** The title line of a `stack` item. */
+    renderHeader?: (item: T, index: number) => React.ReactNode;
     /** Extra per-item controls, after the move buttons (for example "Remove"). */
     renderActions?: (item: T, index: number) => React.ReactNode;
     disabled?: boolean;
@@ -55,6 +60,8 @@ interface SortableRowProps {
     count: number;
     name: string;
     grid: boolean;
+    stack: boolean;
+    header: React.ReactNode;
     handle: boolean;
     disabled: boolean;
     reduceMotion: boolean;
@@ -72,6 +79,8 @@ function SortableRow({
     count,
     name,
     grid,
+    stack,
+    header,
     handle,
     disabled,
     reduceMotion,
@@ -83,7 +92,10 @@ function SortableRow({
         id,
         index,
         disabled,
-        transition: reduceMotion ? null : { duration: 200, easing: 'ease-out' },
+        // `idle` also animates a move made with the buttons, not only a drag.
+        transition: reduceMotion
+            ? null
+            : { duration: 250, easing: 'cubic-bezier(0.25, 1, 0.5, 1)', idle: true },
     });
 
     return (
@@ -91,11 +103,14 @@ function SortableRow({
             ref={ref}
             role="listitem"
             className={cn(
-                'flex items-center rounded-md border border-surface-300 bg-surface-0 transition-colors duration-150 motion-reduce:transition-none',
+                'flex items-center rounded-md border border-surface-300 bg-surface-0 transition-[color,background-color,border-color,box-shadow] duration-150 motion-reduce:transition-none',
                 'dark:border-surface-700 dark:bg-surface-900',
-                grid ? 'flex-wrap gap-2 p-2' : 'gap-3 px-3 py-2',
-                isDragSource && 'ring-2 ring-aq-accent',
-                disabled && 'opacity-50',
+                grid && 'flex-wrap gap-2 p-2',
+                stack && 'flex-wrap gap-3 rounded-xl p-4',
+                !grid && !stack && 'gap-3 px-3 py-2',
+                isDragSource && 'shadow-lg ring-2 ring-aq-accent',
+                // A stack holds whole forms: dimming them on every save would flash.
+                disabled && !stack && 'opacity-50',
             )}
         >
             {handle ? (
@@ -111,16 +126,20 @@ function SortableRow({
                 </button>
             ) : null}
 
-            <div
-                ref={handle ? undefined : handleRef}
-                className={cn(
-                    'min-w-0 flex-1 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-accent',
-                    grid && 'order-first basis-full',
-                    !handle && !disabled && 'cursor-grab active:cursor-grabbing',
-                )}
-            >
-                {content}
-            </div>
+            {stack ? (
+                <div className="min-w-0 flex-1">{header}</div>
+            ) : (
+                <div
+                    ref={handle ? undefined : handleRef}
+                    className={cn(
+                        'min-w-0 flex-1 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-accent',
+                        grid && 'order-first basis-full',
+                        !handle && !disabled && 'cursor-grab active:cursor-grabbing',
+                    )}
+                >
+                    {content}
+                </div>
+            )}
 
             <div className={cn('flex shrink-0 items-center gap-0.5', grid && 'ml-auto')}>
                 <button
@@ -145,6 +164,8 @@ function SortableRow({
 
                 {actions}
             </div>
+
+            {stack ? <div className="min-w-0 basis-full">{content}</div> : null}
         </div>
     );
 }
@@ -155,6 +176,7 @@ export default function SortableList<T extends SortableItem>({
     renderItem,
     itemLabel,
     layout = 'list',
+    renderHeader,
     renderActions,
     disabled = false,
     handle = true,
@@ -163,6 +185,7 @@ export default function SortableList<T extends SortableItem>({
     className,
 }: SortableListProps<T>) {
     const grid = layout === 'grid';
+    const stack = layout === 'stack';
     const reduceMotion = useReducedMotion() ?? false;
     const [announcement, setAnnouncement] = useState('');
 
@@ -223,7 +246,8 @@ export default function SortableList<T extends SortableItem>({
                     className={cn(
                         grid
                             ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4'
-                            : 'flex flex-col gap-2',
+                            : 'flex flex-col',
+                        !grid && (stack ? 'gap-4' : 'gap-2'),
                     )}
                 >
                     {items.map((item, index) => (
@@ -234,7 +258,9 @@ export default function SortableList<T extends SortableItem>({
                             count={items.length}
                             name={nameOf(item, index)}
                             grid={grid}
-                            handle={handle}
+                            stack={stack}
+                            header={renderHeader?.(item, index)}
+                            handle={handle || stack}
                             disabled={disabled}
                             reduceMotion={reduceMotion}
                             content={renderItem(item, index)}

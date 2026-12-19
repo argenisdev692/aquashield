@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Modules\AllianceCompanies\Models\AllianceCompany;
 use Modules\CauseOfLosses\Models\CauseOfLoss;
@@ -185,8 +186,10 @@ it('keeps nothing when a later step fails', function (): void {
 });
 
 it('asks for a role before putting a new claimant on an existing property', function (): void {
-    Sanctum::actingAs(claimUser(claimPermissions(manager: false)));
+    $actor = claimUser(claimPermissions(manager: false));
+    Sanctum::actingAs($actor);
     [$property] = claimedHome();
+    $property->forceFill(['created_by_id' => $actor->id])->save();
     $payload = claimPayload(['property_uuid' => $property->uuid, 'customer' => newClaimant()]);
     unset($payload['customer_uuid']);
 
@@ -232,6 +235,49 @@ it('numbers a claim whose internal id is blank and keeps a typed one', function 
     $this->postJson('/api/claims', claimPayload(['claim_internal_id' => 'JOB-77']))
         ->assertCreated()
         ->assertJsonPath('summary.claim_internal_id', 'JOB-77');
+});
+
+it('files an unnumbered claim once when the same request arrives twice', function (): void {
+    Sanctum::actingAs(claimUser(claimPermissions(manager: false)));
+    $payload = claimPayload();
+    unset($payload['claim_internal_id']);
+
+    $this->postJson('/api/claims', $payload)->assertCreated();
+    $this->postJson('/api/claims', $payload)->assertStatus(422)->assertJsonValidationErrors(['claim_internal_id']);
+    expect(Claim::query()->count())->toBe(1);
+
+    $this->travel(61)->seconds();
+    $this->postJson('/api/claims', $payload)->assertCreated();
+});
+
+it('lets a refused unnumbered claim be sent again', function (): void {
+    Sanctum::actingAs(claimUser(claimPermissions(manager: false)));
+    $payload = claimPayload(['type_damage_uuid' => (string) Str::uuid7()]);
+    unset($payload['claim_internal_id']);
+
+    // Twice the same answer: the refusal is about the record, not about a repeat.
+    $this->postJson('/api/claims', $payload)->assertStatus(422)->assertJsonValidationErrors(['type_damage_uuid']);
+    $this->postJson('/api/claims', $payload)->assertStatus(422)->assertJsonValidationErrors(['type_damage_uuid']);
+});
+
+it('draws another number when a second filing took the first one', function (): void {
+    Sanctum::actingAs(claimUser(claimPermissions(manager: false)));
+    $taken = Claim::factory()->create();
+    $collided = false;
+    // The other request commits between the number being drawn and the insert.
+    Claim::creating(static function (Claim $claim) use ($taken, &$collided): void {
+        if (! $collided) {
+            $collided = true;
+            $claim->claim_internal_id = $taken->claim_internal_id;
+        }
+    });
+    $payload = claimPayload();
+    unset($payload['claim_internal_id']);
+
+    $number = $this->postJson('/api/claims', $payload)->assertCreated()->json('summary.claim_internal_id');
+
+    expect($collided)->toBeTrue()
+        ->and($number)->toStartWith('AQ-')->not->toBe($taken->claim_internal_id);
 });
 
 it('limits a user without MANAGE_ALL_CLAIM to their own claims', function (): void {
@@ -359,7 +405,8 @@ it('lists options without contact data for a user who cannot read customers', fu
 });
 
 it('keeps personal data out of the audit log', function (): void {
-    Sanctum::actingAs(claimUser(claimPermissions(manager: false)));
+    // May add the new claimant to the property on file.
+    Sanctum::actingAs(claimUser([...claimPermissions(manager: false), PermissionName::UpdateProperty]));
     $payload = claimPayload(['customer' => newClaimant(), 'customer_role' => 'co-owner', 'description_of_loss' => 'Secret story']);
     unset($payload['customer_uuid']);
 
@@ -393,8 +440,28 @@ it('registers a new claimant, property and both other signers in one request', f
         ->and($response->json('signers.1.name'))->toBe('Juan Lopez');
 });
 
+it('will not put a new person on a property the filer neither registered nor manages', function (bool $manager): void {
+    // Managing claims is not managing properties.
+    Sanctum::actingAs(claimUser(claimPermissions(manager: $manager)));
+    $asClaimant = claimPayload(['customer' => newClaimant(), 'customer_role' => 'co-owner']);
+    unset($asClaimant['customer_uuid']);
+    $asSigner = claimPayload(['signers' => [['role' => 'co-owner', 'customer' => newClaimant()]]]);
+    $links = CustomerProperty::query()->count();
+    $customers = Customer::query()->count();
+
+    $this->postJson('/api/claims', $asClaimant)->assertUnprocessable()->assertJsonValidationErrors('customer');
+    $this->postJson('/api/claims', $asSigner)->assertUnprocessable()->assertJsonValidationErrors('signers.0.customer');
+
+    expect(Claim::query()->count())->toBe(0)
+        ->and(CustomerProperty::query()->count())->toBe($links)
+        ->and(Customer::query()->count())->toBe($customers);
+
+    Sanctum::actingAs(claimUser([...claimPermissions(manager: false), PermissionName::UpdateProperty]));
+    $this->postJson('/api/claims', $asSigner)->assertCreated();
+})->with(['an inspector' => false, 'a claim manager' => true]);
+
 it('adds the other signers to an existing property', function (): void {
-    Sanctum::actingAs(claimUser(claimPermissions(manager: true)));
+    Sanctum::actingAs(claimUser([...claimPermissions(manager: true), PermissionName::UpdateProperty]));
     $payload = claimPayload([
         'signers' => [['role' => 'co-owner', 'customer' => newClaimant()]],
     ]);
@@ -403,7 +470,7 @@ it('adds the other signers to an existing property', function (): void {
 });
 
 it('refuses a taken place and saves nothing', function (): void {
-    Sanctum::actingAs(claimUser(claimPermissions(manager: true)));
+    Sanctum::actingAs(claimUser([...claimPermissions(manager: true), PermissionName::UpdateProperty]));
     [$property, $owner] = claimedHome();
     CustomerProperty::link(Customer::factory()->create()->id, $property->id, PropertyRole::CoOwner);
     $payload = claimPayload([

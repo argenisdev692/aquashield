@@ -13,6 +13,7 @@ use Modules\Claims\Jobs\EmailAssignedAdjusterJob;
 use Modules\Claims\Jobs\GenerateClaimAdjusterPdfJob;
 use Modules\Claims\Jobs\GenerateClaimAgreementJob;
 use Modules\Claims\Jobs\NotifyClaimPartiesJob;
+use Modules\Claims\Jobs\SendClaimNotificationJob;
 use Modules\Claims\Mail\ClaimAssignedAdjusterMail;
 use Modules\Claims\Mail\ClaimCustomerNotificationMail;
 use Modules\Claims\Mail\ClaimOfficeNotificationMail;
@@ -29,6 +30,7 @@ use Modules\DocumentTemplates\Models\DocumentTemplateAdjuster;
 use Shared\Domain\Enums\Permission as PermissionName;
 use Shared\Domain\Enums\Role as RoleName;
 use Shared\Domain\Ports\HtmlPdfPort;
+use Spatie\Activitylog\Models\Activity;
 
 require_once __DIR__.'/../Support/claim-helpers.php';
 
@@ -183,6 +185,19 @@ it('fills the template with the claim and leaves signatures blank', function ():
         ->and($values['address'])->toBe('12 Bayou Road')
         ->and($values['policy_number'])->toBe($claim->policy_number)
         ->and($values)->not->toHaveKeys(['customer_signature_0', 'adjuster_signature', 'primary_client_initials', 'contract_price']);
+});
+
+it('prints the company signature from the private bucket only', function (): void {
+    [$claim] = claimWithTwoCustomers();
+    $claim->forceFill(['signature_path' => 'company/x/signature-a.png'])->save();
+    Storage::disk('r2')->put('company/x/signature-a.png', 'public copy');
+
+    expect(app(ClaimDocumentVariables::class)->for($claim)['signature_image'])->toBe('');
+
+    Storage::disk('r2_private')->put('company/x/signature-a.png', 'private copy');
+
+    expect(app(ClaimDocumentVariables::class)->for($claim)['signature_image'])
+        ->toBe('data:image/png;base64,'.base64_encode('private copy'));
 });
 
 it('still tells an adjuster who has no template', function (): void {
@@ -341,4 +356,15 @@ it('holds one agreement per claim in the database', function (): void {
     $write();
 
     expect($write)->toThrow(UniqueConstraintViolationException::class);
+});
+
+it('records an e-mail that never left, without the address', function (): void {
+    $claim = Claim::factory()->create();
+
+    (new NotifyClaimPartiesJob($claim->uuid))->failed();
+    (new SendClaimNotificationJob($claim->uuid))->failed();
+
+    $records = Activity::query()->where('description', 'claim.notification_failed')->get();
+    expect($records)->toHaveCount(2)
+        ->and($records->toJson())->not->toContain('@');
 });

@@ -17,19 +17,13 @@ export const CLAIMS = {
 export const ICON_INK = 'text-aq-accent-text dark:text-surface-0';
 export const ICON_STROKE = 2.5;
 
-/**
- * The main action: the brand blue gradient under white. Dark keeps the flat aqua,
- * where the navy end of the gradient would hide the dark label.
- */
-export const CTA =
-    'bg-linear-to-r from-aq-elevated to-aq-accent-text hover:brightness-110 dark:bg-none';
-
 /** The second action: blue line and label. */
 export const OUTLINE_ACCENT =
     'border-aq-accent-text text-aq-accent-text hover:text-aq-accent-text dark:border-aq-accent-text dark:text-aq-accent-text dark:hover:text-aq-accent-text';
 
 /** A small aqua label, for example "Optional". */
-export const SOFT_TAG = 'bg-aq-accent/15 text-aq-accent-text normal-case tracking-normal';
+export const SOFT_TAG =
+    'bg-aq-accent/15 text-aq-accent-text normal-case tracking-normal dark:bg-aq-accent/15 dark:text-aq-accent-text';
 
 export const EXPORT_FORMATS = ['csv', 'xlsx', 'pdf'] as const;
 export const DATE_RANGE_KEYS = ['created_from', 'created_to'] as const;
@@ -40,6 +34,16 @@ export const day = (value: string | null): string =>
 
 export const claimUrl = (uuid?: string, tail = ''): string =>
     uuid === undefined ? `/claims${tail}` : `/claims/${uuid}${tail}`;
+
+export const scopeSheetUrl = (claimUuid: string, tail = ''): string =>
+    claimUrl(claimUuid, `/scope-sheet${tail}`);
+
+/** The order the sheet is filled in, which is the order it prints. */
+export const SCOPE_SHEET_STEPS = [
+    { id: 'property', label: 'Property photos' },
+    { id: 'areas', label: 'Affected areas' },
+    { id: 'review', label: 'Review & register' },
+] as const;
 
 export const isDeleted = (record: { deleted_at: string | null }): boolean =>
     record.deleted_at !== null;

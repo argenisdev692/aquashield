@@ -22,7 +22,6 @@ import { useRecordWrites } from '@/lib/record-writes';
 import {
     CLAIMS,
     claimUrl,
-    CTA,
     DATE_RANGE_KEYS,
     day,
     EXPORT_FORMATS,
@@ -372,7 +371,7 @@ export default function ClaimIndex({
                             <Button
                                 render={<Link href={claimUrl(undefined, '/create')} />}
                                 nativeButton={false}
-                                className={`h-9 ${CTA}`}
+                                size="header"
                             >
                                 <Plus className="size-4" aria-hidden="true" />
                                 New claim

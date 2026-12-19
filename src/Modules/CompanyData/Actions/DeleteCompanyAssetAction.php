@@ -43,7 +43,7 @@ final class DeleteCompanyAssetAction
 
         [$updated, $previous] = $result;
 
-        $this->storage->forget($previous);
+        $this->storage->forget($asset, $previous);
 
         return $updated;
     }

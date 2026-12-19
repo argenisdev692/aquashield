@@ -49,6 +49,14 @@ demoted on 2026-11-22 and the files moved — the logic was not deleted.
   pre-commit reader can only populate the previous version. Model listeners
   invalidate the legacy cache key after commit.
 
+## Where the assets live
+
+Logos are in the public bucket. The signature is in the private bucket
+(`PrivateStoragePort`), behind a 15-minute signed link: R2 ignores object
+visibility, so the bucket is what protects it. Signatures uploaded before
+2026-12-19 are moved with `php artisan company-data:secure-signature` (safe to
+run again; `--dry-run` lists them). The container start command runs it.
+
 ## Accepted debt
 
 - `R2CompanyAssetStorage` reaches R2 through `Shared\Domain\Ports\StoragePort`.

@@ -337,6 +337,12 @@ enum Permission: string
     case BulkRestoreProperty = 'BULK_RESTORE_PROPERTY';
     case ExportProperty = 'EXPORT_PROPERTY';
 
+    // The scope sheet of a claim. Which claim is reached is the claim's rule.
+    case ViewScopeSheet = 'VIEW_SCOPE_SHEET';
+    case CreateScopeSheet = 'CREATE_SCOPE_SHEET';
+    case UpdateScopeSheet = 'UPDATE_SCOPE_SHEET';
+    case DeleteScopeSheet = 'DELETE_SCOPE_SHEET';
+
     case ViewAnyClaim = 'VIEW_ANY_CLAIM';
     case ViewClaim = 'VIEW_CLAIM';
     case CreateClaim = 'CREATE_CLAIM';

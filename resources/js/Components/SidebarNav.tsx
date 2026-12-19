@@ -4,11 +4,11 @@
  * route: the shell passes the groups in and listens for `navigate`, so the same
  * list cannot drift between the two surfaces.
  *
- * Section headings are disclosures, not decoration: Workspace, Organization
- * and System fold away with a real `<button aria-expanded>` that controls the
- * `<ul>` of links (WAI-ARIA disclosure-navigation). Sections are folded by
- * default: the one that owns the current route opens, and a section the user
- * leaves open stays open across visits (`useSidebarSections`, persisted).
+ * Section headings are disclosures, not decoration: they fold away with a real
+ * `<button aria-expanded>` that controls the `<ul>` of links (WAI-ARIA
+ * disclosure-navigation). Sections are folded by default, except the one marked
+ * `defaultOpen`: the one that owns the current route opens, and what the user
+ * opens or folds is kept across visits (`useSidebarSections`, persisted).
  * A single-destination group keeps a plain heading — an arrow that hides one row
  * is noise.
  *
@@ -158,14 +158,18 @@ export default function SidebarNav({
 
                 /*
                  * Folded by default: a group opens while it owns the current
-                 * route, or because the user left it open. The explicit choice
-                 * wins, so an opened section survives a visit to another group.
+                 * route, because it is the daily-work group, or because the user
+                 * left it open. The explicit choice wins, so an opened section
+                 * survives a visit to another group.
                  * The icon rail has no room for a heading, let alone an arrow,
                  * so every group stays open there: the toggle is a full-width
                  * text affordance, not something a 72px column can carry.
                  */
                 const isOpen =
-                    collapsed || !collapsible || (sectionOverrides[label ?? ''] ?? hasActiveItem);
+                    collapsed ||
+                    !collapsible ||
+                    (sectionOverrides[label ?? ''] ??
+                        (hasActiveItem || group.defaultOpen === true));
 
                 return (
                     <div key={label ?? `group-${groupIndex}`}>

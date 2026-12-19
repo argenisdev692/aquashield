@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -41,13 +42,19 @@ use Throwable;
  * - a claimant set on a claim has a first name, last name, e-mail and cell phone;
  * - a claimant set on a claim is on the claim's property;
  * - only someone who manages properties puts an existing customer on a property;
+ * - a new person joins a property already on file only through someone who
+ *   manages properties or who registered that one;
  * - only a claim manager gives a claim to someone else;
- * - every claim has an internal id, numbered here when none was typed.
+ * - every claim has an internal id, numbered here when none was typed;
+ * - an identical filing that would be numbered again is refused for a while.
  *
  * @phpstan-import-type ClaimInput from ClaimValidation
  */
 final readonly class SaveClaimAction
 {
+    /** How long an identical filing without an internal id is refused, in seconds. */
+    private const int RESUBMIT_SECONDS = 60;
+
     public function __construct(
         private CustomerDirectory $customers,
         private PropertyDirectory $properties,
@@ -66,6 +73,18 @@ final readonly class SaveClaimAction
     {
         $numbered = $uuid === null && blank($input['claim_internal_id'] ?? null);
 
+        // A claim numbered here has no unique value of its own, so a double post or a
+        // retried request is recognised by who sent it and what it says.
+        $filing = $numbered
+            ? 'claims:filing:'.$actor->id.':'.hash('xxh128', json_encode($input, JSON_THROW_ON_ERROR))
+            : null;
+
+        if ($filing !== null && ! Cache::add($filing, true, self::RESUBMIT_SECONDS)) {
+            throw ValidationException::withMessages([
+                'claim_internal_id' => 'This claim was just filed. Check the claim list before filing it again.',
+            ]);
+        }
+
         try {
             // Two claims filed at once can draw the same number; the loser draws again.
             $claim = retry(
@@ -75,11 +94,22 @@ final readonly class SaveClaimAction
                     && in_array('claim_internal_id', $exception->columns, true),
             );
         } catch (UniqueConstraintViolationException $exception) {
+            if ($filing !== null) {
+                Cache::forget($filing);
+            }
+
             if (! in_array('claim_internal_id', $exception->columns, true)) {
                 throw $exception;
             }
 
             throw ValidationException::withMessages(['claim_internal_id' => 'A claim with this internal id already exists.']);
+        } catch (Throwable $exception) {
+            // Nothing was saved, so the same request may be sent again.
+            if ($filing !== null) {
+                Cache::forget($filing);
+            }
+
+            throw $exception;
         }
 
         if ($uuid === null) {
@@ -250,13 +280,16 @@ final readonly class SaveClaimAction
             return;
         }
 
+        // Filing a claim on someone's property is no right to put people on it.
+        $mayAddRegistered = $managesProperties || $this->properties->wasRegisteredBy($property, $actor->id);
+
         $claim->property_id = $this->attach(
             $property,
             $contact->uuid ?? ($currentClaimant === null ? null : $claim->customer()->value('uuid')),
             $input['customer_role'] ?? null,
             roleField: 'customer_role',
-            customerField: 'customer_uuid',
-            mayAdd: $mayAddClaimant,
+            customerField: isset($input['customer']) ? 'customer' : 'customer_uuid',
+            mayAdd: isset($input['customer']) ? $mayAddRegistered : $managesProperties,
         );
 
         foreach ($signers as $index => $signer) {
@@ -265,8 +298,8 @@ final readonly class SaveClaimAction
                 $signer['customer_uuid'],
                 $signer['role'],
                 roleField: 'signers.'.$index.'.role',
-                customerField: 'signers.'.$index.'.customer_uuid',
-                mayAdd: $signer['registered'] || $managesProperties,
+                customerField: 'signers.'.$index.($signer['registered'] ? '.customer' : '.customer_uuid'),
+                mayAdd: $signer['registered'] ? $mayAddRegistered : $managesProperties,
             );
         }
     }

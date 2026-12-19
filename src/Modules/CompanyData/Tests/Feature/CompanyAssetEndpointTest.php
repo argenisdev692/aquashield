@@ -9,7 +9,9 @@ use Illuminate\Http\UploadedFile;
 use Modules\CompanyData\Actions\StoreCompanyAssetAction;
 use Modules\CompanyData\Enums\CompanyAsset;
 use Modules\CompanyData\Models\CompanyData;
+use Modules\CompanyData\Tests\Support\FakePrivateStoragePort;
 use Modules\CompanyData\Tests\Support\FakeStoragePort;
+use Shared\Domain\Ports\PrivateStoragePort;
 use Shared\Domain\Ports\StoragePort;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\PermissionRegistrar;
@@ -26,6 +28,8 @@ beforeEach(function (): void {
     $this->storage = new FakeStoragePort;
 
     $this->app->instance(StoragePort::class, $this->storage);
+    $this->vault = new FakePrivateStoragePort;
+    $this->app->instance(PrivateStoragePort::class, $this->vault);
 });
 
 function assetCompanyRecord(User $owner): CompanyData
@@ -123,7 +127,8 @@ it('keeps the signature private, as png, behind a signed url', function (): void
     expect($key)->toBeString()
         ->and($key)->toEndWith('.png');
 
-    expect($this->storage->objects[$key]['visibility'])->toBe('private');
+    expect($this->vault->objects)->toHaveKey($key)
+        ->and($this->storage->objects)->not->toHaveKey($key);
 
     $response->assertJsonPath('signature_url', 'https://cdn.aquashield.test/signed/'.$key);
 });

@@ -3,32 +3,19 @@ import { readFileSync } from 'node:fs';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import AqWaveBackground from './AqWaveBackground';
-import HeaderWavePhoto from './HeaderWavePhoto';
 
 const css = readFileSync('resources/css/globals.css', 'utf8');
 
 describe('AqWaveBackground', () => {
     afterEach(cleanup);
 
-    it('is the dark theme wave and stays still unless asked to drift', () => {
+    it('is one decorative wave for both themes, tablet up', () => {
         const wave = render(<AqWaveBackground />).container.querySelector('svg');
 
-        expect(wave?.classList.contains('dark:md:block')).toBe(true);
-        expect(wave?.classList.contains('aq-wave-drift')).toBe(false);
-    });
-
-    it('gives the light theme a decorative photo instead', () => {
-        const photo = render(<HeaderWavePhoto />).container.querySelector('img');
-
-        expect(photo?.getAttribute('alt')).toBe('');
-        expect(photo?.classList.contains('dark:md:hidden')).toBe(true);
-    });
-
-    it('is decoration that drifts in once', () => {
-        const wave = render(<AqWaveBackground drift />).container.querySelector('svg');
-
         expect(wave?.getAttribute('aria-hidden')).toBe('true');
-        expect(wave?.classList.contains('aq-wave-drift')).toBe(true);
+        expect(wave?.classList.contains('md:block')).toBe(true);
+        expect(wave?.getAttribute('class')).not.toContain('dark:');
+        expect(wave?.querySelectorAll('path.aq-wave-drift')).toHaveLength(3);
     });
 
     /*
@@ -36,15 +23,16 @@ describe('AqWaveBackground', () => {
      * pause control. This one has none, so it must stay short and never loop.
      */
     it('stops before five seconds and only moves when motion is welcome', () => {
-        const rule =
-            /@media \(prefers-reduced-motion: no-preference\) \{\s*\.aq-wave-drift \{\s*animation: ([^;]+);/.exec(
-                css,
-            )?.[1] ?? '';
-        const seconds = Number(/([\d.]+)s\b/.exec(rule)?.[1]);
+        const block =
+            /@media \(prefers-reduced-motion: no-preference\) \{([\s\S]*?)\n\}/.exec(css)?.[1] ??
+            '';
+        const seconds = [...block.matchAll(/(?<![\w-])([\d.]+)s\b/g)].map((match) =>
+            Number(match[1]),
+        );
 
-        expect(rule).toContain('aq-wave-drift');
-        expect(rule).not.toContain('infinite');
-        expect(seconds).toBeGreaterThan(0);
-        expect(seconds).toBeLessThan(5);
+        expect(block).toContain('aq-wave-drift');
+        expect(block).not.toContain('infinite');
+        expect(seconds.length).toBeGreaterThan(0);
+        expect(Math.max(...seconds)).toBeLessThan(5);
     });
 });

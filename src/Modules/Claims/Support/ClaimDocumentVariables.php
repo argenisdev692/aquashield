@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace Modules\Claims\Support;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Container\Container;
 use Modules\CauseOfLosses\Models\CauseOfLoss;
 use Modules\Claims\Models\Claim;
 use Modules\Customers\Models\Customer;
 use Shared\Domain\Ports\CompanyBrandingPort;
-use Shared\Domain\Ports\StoragePort;
+use Shared\Domain\Ports\PrivateStoragePort;
 use Shared\Support\PhoneFormatter;
 
 /**
@@ -25,7 +26,7 @@ final readonly class ClaimDocumentVariables
 
     public function __construct(
         private CompanyBrandingPort $company,
-        private StoragePort $storage,
+        private Container $container,
     ) {}
 
     /** @return array<string, string> */
@@ -96,14 +97,21 @@ final readonly class ClaimDocumentVariables
     private function companySignature(Claim $claim): string
     {
         foreach ([$claim->signature_path, $claim->companyData?->signature_path] as $path) {
-            if ($path === null || $path === '' || ! $this->storage->exists($path)) {
+            if ($path === null || $path === '') {
+                continue;
+            }
+
+            // Resolved only when there is a signature to read.
+            $storage = $this->container->make(PrivateStoragePort::class);
+
+            if (! $storage->exists($path)) {
                 continue;
             }
 
             $copy = (string) tempnam(sys_get_temp_dir(), 'sig');
 
             try {
-                $this->storage->copyToLocal($path, $copy);
+                $storage->copyToLocal($path, $copy);
 
                 // Signatures are stored re-encoded as PNG.
                 return 'data:image/png;base64,'.base64_encode((string) file_get_contents($copy));

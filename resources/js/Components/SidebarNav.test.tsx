@@ -57,24 +57,24 @@ describe('SidebarNav sections', () => {
             />,
         );
 
-        const workspace = screen.getByRole('button', { name: 'Workspace' });
-        const organization = screen.getByRole('button', { name: 'Organization' });
+        const sales = screen.getByRole('button', { name: 'Sales' });
+        const administration = screen.getByRole('button', { name: 'Administration' });
 
         // Dashboard is a standalone row, so no group owns this route and every
         // section starts folded.
-        expect(workspace.getAttribute('aria-expanded')).toBe('false');
-        expect(organization.getAttribute('aria-expanded')).toBe('false');
+        expect(sales.getAttribute('aria-expanded')).toBe('false');
+        expect(administration.getAttribute('aria-expanded')).toBe('false');
         expect(
-            document.getElementById(organization.getAttribute('aria-controls') ?? ''),
+            document.getElementById(administration.getAttribute('aria-controls') ?? ''),
         ).not.toBeNull();
         expect(screen.queryByRole('link', { name: 'Users' })).toBeNull();
 
-        fireEvent.click(organization);
+        fireEvent.click(administration);
 
-        expect(organization.getAttribute('aria-expanded')).toBe('true');
+        expect(administration.getAttribute('aria-expanded')).toBe('true');
         expect(screen.getByRole('link', { name: 'Users' })).toBeTruthy();
         expect(JSON.parse(localStorage.getItem('aq:nav:sections') ?? '{}')).toEqual({
-            Organization: true,
+            Administration: true,
         });
         expect(await a11yViolations(container)).toEqual([]);
 
@@ -88,12 +88,12 @@ describe('SidebarNav sections', () => {
         );
 
         expect(
-            screen.getByRole('button', { name: 'Organization' }).getAttribute('aria-expanded'),
+            screen.getByRole('button', { name: 'Administration' }).getAttribute('aria-expanded'),
         ).toBe('true');
         expect(screen.getByRole('link', { name: 'Users' })).toBeTruthy();
-        expect(
-            screen.getByRole('button', { name: 'Workspace' }).getAttribute('aria-expanded'),
-        ).toBe('true');
+        expect(screen.getByRole('button', { name: 'Sales' }).getAttribute('aria-expanded')).toBe(
+            'true',
+        );
     });
 
     it('shows what is waiting on the row, or on the folded section that hides it', () => {
@@ -109,15 +109,31 @@ describe('SidebarNav sections', () => {
             />,
         );
 
-        const workspace = screen.getByRole('button', { name: /Workspace/ });
-        expect(workspace.textContent).toContain('3 unread');
+        const sales = screen.getByRole('button', { name: /Sales/ });
+        expect(sales.textContent).toContain('3 unread');
 
-        fireEvent.click(workspace);
+        fireEvent.click(sales);
 
-        expect(workspace.textContent).not.toContain('3 unread');
+        expect(sales.textContent).not.toContain('3 unread');
         expect(screen.getByRole('link', { name: /Contact inbox/ }).textContent).toContain(
             '3 unread',
         );
+    });
+
+    it('starts the Claims group open, and remembers that the user folded it', () => {
+        const groups = groupedPrimaryNav(['VIEW_ANY_CLAIM', 'VIEW_ANY_CUSTOMER']);
+        render(<SidebarNav groups={groups} currentPath="/dashboard" />);
+
+        const claims = screen.getByRole('button', { name: 'Claims' });
+        expect(claims.getAttribute('aria-expanded')).toBe('true');
+        expect(screen.getByRole('link', { name: 'Customers' })).toBeTruthy();
+
+        fireEvent.click(claims);
+
+        expect(claims.getAttribute('aria-expanded')).toBe('false');
+        expect(JSON.parse(localStorage.getItem('aq:nav:sections') ?? '{}')).toMatchObject({
+            Claims: false,
+        });
     });
 
     it('keeps every destination reachable when the rail collapses to icons', () => {
@@ -131,7 +147,7 @@ describe('SidebarNav sections', () => {
 
         // No arrow in a 72px column: the heading is screen-reader text and the
         // rows render unconditionally.
-        expect(screen.queryByRole('button', { name: 'Workspace' })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Sales' })).toBeNull();
         expect(screen.getByRole('link', { name: 'Users' })).toBeTruthy();
     });
 });

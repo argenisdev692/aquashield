@@ -15,7 +15,7 @@ use SplFileInfo;
  * The upload pipeline re-encodes with GD before it ever reaches the port, so a
  * fake that keeps the bytes proves the re-encode happened without needing R2.
  */
-final class FakeStoragePort implements StoragePort
+class FakeStoragePort implements StoragePort
 {
     /** @var array<string, array{contents: string, visibility: string}> */
     public array $objects = [];

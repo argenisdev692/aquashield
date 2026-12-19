@@ -60,13 +60,13 @@ export const CONTACT_INBOX_PATH = '/contact-supports';
  */
 export type NavSection =
     | 'primary'
-    | 'workspace'
-    | 'content'
-    | 'companies'
     | 'claims'
-    | 'pricing'
-    | 'organization'
-    | 'system'
+    | 'sales'
+    | 'marketing'
+    | 'partners'
+    | 'documents'
+    | 'setup'
+    | 'administration'
     | 'account';
 
 export interface NavItem {
@@ -90,13 +90,12 @@ export interface NavGroup {
     /** Omitted for the primary group, which needs no heading. */
     readonly label?: string;
     readonly items: readonly NavItem[];
+    /** Starts unfolded until the user folds it: the group of the daily work. */
+    readonly defaultOpen?: boolean;
 }
 
 export const PRIMARY_NAV: readonly NavItem[] = [
     {
-        // Dashboard anchors the rail: it leads the list on its own and never
-        // folds. The daily work destinations sit under the Workspace disclosure
-        // below it.
         label: 'Dashboard',
         href: DASHBOARD_PATH,
         icon: LayoutDashboard,
@@ -108,23 +107,15 @@ export const PRIMARY_NAV: readonly NavItem[] = [
         href: '/claims',
         icon: FileText,
         keywords: 'claims insurance claim new intake damage policy',
-        section: 'primary',
+        section: 'claims',
         permission: 'VIEW_ANY_CLAIM',
-    },
-    {
-        label: 'Leads',
-        href: '/leads',
-        icon: KanbanSquare,
-        keywords: 'leads pipeline kanban board prospects meta ads inspections crud contacts',
-        section: 'workspace',
-        permission: 'VIEW_ANY_LEAD',
     },
     {
         label: 'Customers',
         href: '/customers',
         icon: Contact,
         keywords: 'customers clients homeowners people contacts owners signers email phone',
-        section: 'workspace',
+        section: 'claims',
         permission: 'VIEW_ANY_CUSTOMER',
     },
     {
@@ -132,23 +123,31 @@ export const PRIMARY_NAV: readonly NavItem[] = [
         href: '/properties',
         icon: House,
         keywords: 'properties addresses homes houses owners co-owners signers street city zip',
-        section: 'workspace',
+        section: 'claims',
         permission: 'VIEW_ANY_PROPERTY',
     },
     {
-        label: 'Contact inbox',
-        href: CONTACT_INBOX_PATH,
-        icon: Inbox,
-        keywords: 'contact support messages inbox website form enquiries unread',
-        section: 'workspace',
-        permission: 'VIEW_ANY_CONTACT_SUPPORT',
+        label: 'ESX files',
+        href: '/esx-files',
+        icon: FileArchive,
+        keywords: 'esx files xactimate estimates public adjusters claims upload share download',
+        section: 'claims',
+        permission: 'VIEW_ANY_ESX_FILE',
+    },
+    {
+        label: 'Leads',
+        href: '/leads',
+        icon: KanbanSquare,
+        keywords: 'leads pipeline kanban board prospects meta ads inspections crud contacts',
+        section: 'sales',
+        permission: 'VIEW_ANY_LEAD',
     },
     {
         label: 'Appointments',
         href: '/appointments',
         icon: CalendarClock,
         keywords: 'appointments calendar inspections estimates visits schedule reschedule cancel',
-        section: 'workspace',
+        section: 'sales',
         permission: 'VIEW_ANY_APPOINTMENT',
     },
     {
@@ -157,39 +156,39 @@ export const PRIMARY_NAV: readonly NavItem[] = [
         icon: CalendarDays,
         keywords:
             'availability days off closures holidays crew schedule weekly hours exceptions blocks',
-        section: 'workspace',
+        section: 'sales',
         permission: 'VIEW_ANY_AVAILABILITY_EXCEPTION',
     },
     {
-        label: 'ESX files',
-        href: '/esx-files',
-        icon: FileArchive,
-        keywords: 'esx files xactimate estimates public adjusters claims upload share download',
-        section: 'workspace',
-        permission: 'VIEW_ANY_ESX_FILE',
-    },
-    {
-        label: 'Blog categories',
-        href: '/blog-categories',
-        icon: Tags,
-        keywords: 'blog categories content taxonomy slugs articles news',
-        section: 'content',
-        permission: 'VIEW_ANY_BLOG_CATEGORY',
+        label: 'Contact inbox',
+        href: CONTACT_INBOX_PATH,
+        icon: Inbox,
+        keywords: 'contact support messages inbox website form enquiries unread',
+        section: 'sales',
+        permission: 'VIEW_ANY_CONTACT_SUPPORT',
     },
     {
         label: 'Posts',
         href: '/posts',
         icon: FileText,
         keywords: 'blog posts articles content editorial news drafts publishing',
-        section: 'content',
+        section: 'marketing',
         permission: 'VIEW_ANY_POST',
+    },
+    {
+        label: 'Blog categories',
+        href: '/blog-categories',
+        icon: Tags,
+        keywords: 'blog categories content taxonomy slugs articles news',
+        section: 'marketing',
+        permission: 'VIEW_ANY_BLOG_CATEGORY',
     },
     {
         label: 'Social media',
         href: '/social-media',
         icon: Sparkles,
         keywords: 'social media content ideas niches linkedin instagram tiktok facebook twitter ai',
-        section: 'content',
+        section: 'marketing',
         permission: 'VIEW_ANY_SOCIAL_MEDIA',
     },
     {
@@ -197,34 +196,55 @@ export const PRIMARY_NAV: readonly NavItem[] = [
         href: '/campaigns',
         icon: Film,
         keywords: 'campaigns ai studio video storyboard reels tiktok youtube meta ads marketing',
-        section: 'content',
+        section: 'marketing',
         permission: 'VIEW_ANY_CAMPAIGNS',
     },
     {
-        // The CompanyData module's one screen. Adding the module to the shell is
-        // this entry and nothing else: the rail, the drawer and the palette read
-        // from here.
-        label: 'Company',
-        href: '/company-data/edit',
-        icon: Building2,
-        keywords: 'company profile settings branding contact address billing bank socials',
-        section: 'organization',
-        permission: 'VIEW_COMPANY_DATA',
+        label: 'Portfolios',
+        href: '/portfolios',
+        icon: Images,
+        keywords: 'portfolios gallery photos images finished work projects showcase',
+        section: 'marketing',
+        permission: 'VIEW_ANY_PORTFOLIO',
     },
     {
-        label: 'Email data',
-        href: '/email-data',
-        icon: AtSign,
-        keywords: 'email data addresses mailboxes company contact',
-        section: 'organization',
-        permission: 'VIEW_ANY_EMAIL_DATA',
+        label: 'Insurance companies',
+        href: '/insurance-companies',
+        icon: Building2,
+        keywords: 'carrier insurer insurance companies claim',
+        section: 'partners',
+        permission: 'VIEW_ANY_INSURANCE_COMPANY',
+    },
+    {
+        label: 'Public companies',
+        href: '/public-companies',
+        icon: Landmark,
+        keywords: 'public adjuster company companies',
+        section: 'partners',
+        permission: 'VIEW_ANY_PUBLIC_COMPANY',
+    },
+    {
+        label: 'Mortgage companies',
+        href: '/mortgage-companies',
+        icon: Banknote,
+        keywords: 'mortgage lender bank servicer',
+        section: 'partners',
+        permission: 'VIEW_ANY_MORTGAGE_COMPANY',
+    },
+    {
+        label: 'Alliance companies',
+        href: '/alliance-companies',
+        icon: Handshake,
+        keywords: 'alliance partner companies',
+        section: 'partners',
+        permission: 'VIEW_ANY_ALLIANCE_COMPANY',
     },
     {
         label: 'Document templates',
         href: '/document-templates',
         icon: FileSignature,
         keywords: 'document templates agreement contract pdf docx html forms w-9 company',
-        section: 'organization',
+        section: 'documents',
         permission: 'VIEW_ANY_DOCUMENT_TEMPLATE',
     },
     {
@@ -232,7 +252,7 @@ export const PRIMARY_NAV: readonly NavItem[] = [
         href: '/document-template-alliances',
         icon: FileCheck,
         keywords: 'alliance document templates agreement partner company pdf docx html',
-        section: 'organization',
+        section: 'documents',
         permission: 'VIEW_ANY_DOCUMENT_TEMPLATE_ALLIANCE',
     },
     {
@@ -240,7 +260,7 @@ export const PRIMARY_NAV: readonly NavItem[] = [
         href: '/document-template-adjusters',
         icon: FileUser,
         keywords: 'adjuster document templates public adjuster agreement pdf docx html',
-        section: 'organization',
+        section: 'documents',
         permission: 'VIEW_ANY_DOCUMENT_TEMPLATE_ADJUSTER',
     },
     {
@@ -248,15 +268,95 @@ export const PRIMARY_NAV: readonly NavItem[] = [
         href: '/tax-documents',
         icon: ReceiptText,
         keywords: 'tax documents w-9 w9 form irs taxpayer tin ein ssn vendor payee 1099',
-        section: 'organization',
+        section: 'documents',
         permission: 'VIEW_ANY_TAX_DOCUMENT',
+    },
+    {
+        label: 'Claim statuses',
+        href: '/claim-statuses',
+        icon: Flag,
+        keywords: 'claim statuses status stages workflow colors',
+        section: 'setup',
+        permission: 'VIEW_ANY_CLAIM_STATU',
+    },
+    {
+        label: 'Damage types',
+        href: '/type-damages',
+        icon: Droplets,
+        keywords: 'damage types severity water roof',
+        section: 'setup',
+        permission: 'VIEW_ANY_TYPE_DAMAGE',
+    },
+    {
+        label: 'Causes of loss',
+        href: '/cause-of-losses',
+        icon: CloudLightning,
+        keywords: 'cause of loss peril storm severity',
+        section: 'setup',
+        permission: 'VIEW_ANY_CAUSE_OF_LOSS',
+    },
+    {
+        label: 'Zones',
+        href: '/zones',
+        icon: MapPin,
+        keywords: 'zones areas rooms interior exterior roof property',
+        section: 'setup',
+        permission: 'VIEW_ANY_ZONE',
+    },
+    {
+        label: 'Products',
+        href: '/products',
+        icon: Package,
+        keywords: 'products price list items units estimate materials equipment services',
+        section: 'setup',
+        permission: 'VIEW_ANY_PRODUCT',
+    },
+    {
+        label: 'Product categories',
+        href: '/category-products',
+        icon: Boxes,
+        keywords: 'product categories groups price list classification',
+        section: 'setup',
+        permission: 'VIEW_ANY_CATEGORY_PRODUCT',
+    },
+    {
+        label: 'Service categories',
+        href: '/service-categories',
+        icon: Wrench,
+        keywords: 'service categories type',
+        section: 'setup',
+        permission: 'VIEW_ANY_SERVICE_CATEGORY',
+    },
+    {
+        label: 'Project types',
+        href: '/project-types',
+        icon: Hammer,
+        keywords: 'project types jobs work kinds service category portfolio',
+        section: 'setup',
+        permission: 'VIEW_ANY_PROJECT_TYPE',
+    },
+    {
+        label: 'Company',
+        href: '/company-data/edit',
+        icon: Building2,
+        keywords: 'company profile settings branding contact address billing bank socials',
+        section: 'administration',
+        permission: 'VIEW_COMPANY_DATA',
+    },
+    {
+        label: 'Email data',
+        href: '/email-data',
+        icon: AtSign,
+        keywords: 'email data addresses mailboxes company contact',
+        section: 'administration',
+        permission: 'VIEW_ANY_EMAIL_DATA',
     },
     {
         label: 'Users',
         href: '/users',
         icon: Users,
         keywords: 'users team staff people accounts access roles permissions invitations',
-        section: 'organization',
+        section: 'administration',
         capability: 'manageStaff',
     },
     {
@@ -264,7 +364,7 @@ export const PRIMARY_NAV: readonly NavItem[] = [
         href: '/roles',
         icon: ShieldCheck,
         keywords: 'roles rbac access control permission matrix catalogue grants',
-        section: 'system',
+        section: 'administration',
         capability: 'manageAccess',
         permission: 'VIEW_ANY_ROLE',
     },
@@ -273,7 +373,7 @@ export const PRIMARY_NAV: readonly NavItem[] = [
         href: '/permissions',
         icon: LockKeyhole,
         keywords: 'permissions capabilities catalogue access control system custom groups',
-        section: 'system',
+        section: 'administration',
         capability: 'manageAccess',
         permission: 'VIEW_ANY_PERMISSION',
     },
@@ -282,7 +382,7 @@ export const PRIMARY_NAV: readonly NavItem[] = [
         href: '/backups',
         icon: Database,
         keywords: 'backups database dumps archives restore download retention quarantine',
-        section: 'system',
+        section: 'administration',
         permission: 'VIEW_ANY_BACKUPS',
     },
     {
@@ -290,112 +390,8 @@ export const PRIMARY_NAV: readonly NavItem[] = [
         href: '/activity',
         icon: History,
         keywords: 'audit activity log history events security trail',
-        section: 'system',
+        section: 'administration',
         permission: 'VIEW_ANY_ACTIVITY_LOGS',
-    },
-    {
-        label: 'Insurance companies',
-        href: '/insurance-companies',
-        icon: Building2,
-        keywords: 'carrier insurer insurance companies claim',
-        section: 'companies',
-        permission: 'VIEW_ANY_INSURANCE_COMPANY',
-    },
-    {
-        label: 'Public companies',
-        href: '/public-companies',
-        icon: Landmark,
-        keywords: 'public adjuster company companies',
-        section: 'companies',
-        permission: 'VIEW_ANY_PUBLIC_COMPANY',
-    },
-    {
-        label: 'Alliance companies',
-        href: '/alliance-companies',
-        icon: Handshake,
-        keywords: 'alliance partner companies',
-        section: 'companies',
-        permission: 'VIEW_ANY_ALLIANCE_COMPANY',
-    },
-    {
-        label: 'Mortgage companies',
-        href: '/mortgage-companies',
-        icon: Banknote,
-        keywords: 'mortgage lender bank servicer',
-        section: 'companies',
-        permission: 'VIEW_ANY_MORTGAGE_COMPANY',
-    },
-    {
-        label: 'Claim statuses',
-        href: '/claim-statuses',
-        icon: Flag,
-        keywords: 'claim statuses status stages workflow colors',
-        section: 'claims',
-        permission: 'VIEW_ANY_CLAIM_STATU',
-    },
-    {
-        label: 'Damage types',
-        href: '/type-damages',
-        icon: Droplets,
-        keywords: 'damage types severity water roof',
-        section: 'claims',
-        permission: 'VIEW_ANY_TYPE_DAMAGE',
-    },
-    {
-        label: 'Causes of loss',
-        href: '/cause-of-losses',
-        icon: CloudLightning,
-        keywords: 'cause of loss peril storm severity',
-        section: 'claims',
-        permission: 'VIEW_ANY_CAUSE_OF_LOSS',
-    },
-    {
-        label: 'Zones',
-        href: '/zones',
-        icon: MapPin,
-        keywords: 'zones areas rooms interior exterior roof property',
-        section: 'claims',
-        permission: 'VIEW_ANY_ZONE',
-    },
-    {
-        label: 'Products',
-        href: '/products',
-        icon: Package,
-        keywords: 'products price list items units estimate materials equipment services',
-        section: 'pricing',
-        permission: 'VIEW_ANY_PRODUCT',
-    },
-    {
-        label: 'Product categories',
-        href: '/category-products',
-        icon: Boxes,
-        keywords: 'product categories groups price list classification',
-        section: 'pricing',
-        permission: 'VIEW_ANY_CATEGORY_PRODUCT',
-    },
-    {
-        label: 'Service categories',
-        href: '/service-categories',
-        icon: Wrench,
-        keywords: 'service categories type',
-        section: 'pricing',
-        permission: 'VIEW_ANY_SERVICE_CATEGORY',
-    },
-    {
-        label: 'Project types',
-        href: '/project-types',
-        icon: Hammer,
-        keywords: 'project types jobs work kinds service category portfolio',
-        section: 'pricing',
-        permission: 'VIEW_ANY_PROJECT_TYPE',
-    },
-    {
-        label: 'Portfolios',
-        href: '/portfolios',
-        icon: Images,
-        keywords: 'portfolios gallery photos images finished work projects showcase',
-        section: 'pricing',
-        permission: 'VIEW_ANY_PORTFOLIO',
     },
 ];
 
@@ -413,23 +409,26 @@ export const SETTINGS_NAV: NavItem = {
 };
 
 /**
- * The rail's section order. Labels are rendered uppercase by the row component,
- * so the source keeps normal sentence case.
+ * The rail's section order, grouped by the job at hand. Labels are rendered
+ * uppercase by the row component, so the source keeps normal sentence case.
  *
  * The primary group carries no label on purpose: Dashboard is a standalone row
- * at the top of the rail, and Workspace folds the daily work destinations
- * beneath that row. A section with no label
- * renders no heading and therefore no disclosure arrow.
+ * at the top of the rail. A section with no label renders no heading and
+ * therefore no disclosure arrow.
  */
-const NAV_SECTIONS: readonly { key: Exclude<NavSection, 'account'>; label?: string }[] = [
+const NAV_SECTIONS: readonly {
+    key: Exclude<NavSection, 'account'>;
+    label?: string;
+    defaultOpen?: boolean;
+}[] = [
     { key: 'primary' },
-    { key: 'workspace', label: 'Workspace' },
-    { key: 'content', label: 'Content' },
-    { key: 'companies', label: 'Companies' },
-    { key: 'claims', label: 'Claim setup' },
-    { key: 'pricing', label: 'Products & services' },
-    { key: 'organization', label: 'Organization' },
-    { key: 'system', label: 'System' },
+    { key: 'claims', label: 'Claims', defaultOpen: true },
+    { key: 'sales', label: 'Sales' },
+    { key: 'marketing', label: 'Marketing' },
+    { key: 'partners', label: 'Partners' },
+    { key: 'documents', label: 'Documents' },
+    { key: 'setup', label: 'Setup' },
+    { key: 'administration', label: 'Administration' },
 ];
 
 export interface NavCapabilities {
@@ -466,7 +465,7 @@ export const DASHBOARD_SECTIONS: readonly NavItem[] = [
         href: '#kpis',
         icon: ChartColumn,
         keywords: 'kpi leads open pipeline value won response time',
-        section: 'workspace',
+        section: 'primary',
         anchor: true,
     },
     {
@@ -474,7 +473,7 @@ export const DASHBOARD_SECTIONS: readonly NavItem[] = [
         href: '#pipeline',
         icon: KanbanSquare,
         keywords: 'kanban stages deals board drag calendar month appointments',
-        section: 'workspace',
+        section: 'primary',
         anchor: true,
     },
 ];
@@ -489,8 +488,9 @@ export const groupedPrimaryNav = (
 ): readonly NavGroup[] => {
     const visible = visiblePrimaryNav(permissions, capabilities);
 
-    return NAV_SECTIONS.map(({ key, label }) => ({
+    return NAV_SECTIONS.map(({ key, label, defaultOpen }) => ({
         label,
+        defaultOpen,
         items: visible.filter((item) => item.section === key),
     })).filter((group) => group.items.length > 0);
 };

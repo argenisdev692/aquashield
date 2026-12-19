@@ -2132,6 +2132,51 @@ declare namespace Modules {
             };
         }
     }
+    namespace ScopeSheets {
+        namespace Data {
+            export type ScopeSheetData = {
+                uuid: string;
+                description: string | null;
+                created_by: string;
+                updated_at: string | null;
+                front_house_photos: Modules.ScopeSheets.Data.ScopeSheetPhotoData[];
+                house_number_photos: Modules.ScopeSheets.Data.ScopeSheetPhotoData[];
+                zones: Modules.ScopeSheets.Data.ScopeSheetZoneData[];
+                registered_at: string | null;
+                pdf_current: boolean;
+            };
+            export type ScopeSheetLinkData = {
+                url: string;
+                expires_at: string;
+            };
+            export type ScopeSheetPageData = {
+                claim_uuid: string;
+                claim_reference: string;
+                claimant_name: string;
+                address: string;
+                max_front_house_photos: number;
+                max_house_number_photos: number;
+                max_zones: number;
+                max_zone_photos: number;
+                max_total_zone_photos: number;
+                max_upload_batch: number;
+            };
+            export type ScopeSheetPhotoData = {
+                uuid: string;
+                url: string;
+            };
+            export type ScopeSheetZoneData = {
+                uuid: string;
+                zone_name: string;
+                position: number;
+                notes: string | null;
+                photos: Modules.ScopeSheets.Data.ScopeSheetPhotoData[];
+            };
+        }
+        namespace Enums {
+            export type PresentationPhotoType = 'front_house' | 'house_number';
+        }
+    }
     namespace ServiceCategories {
         namespace Data {
             export type ServiceCategoryCollectionData = {
@@ -3068,6 +3113,10 @@ declare namespace Shared {
                 | 'BULK_DELETE_PROPERTY'
                 | 'BULK_RESTORE_PROPERTY'
                 | 'EXPORT_PROPERTY'
+                | 'VIEW_SCOPE_SHEET'
+                | 'CREATE_SCOPE_SHEET'
+                | 'UPDATE_SCOPE_SHEET'
+                | 'DELETE_SCOPE_SHEET'
                 | 'VIEW_ANY_CLAIM'
                 | 'VIEW_CLAIM'
                 | 'CREATE_CLAIM'

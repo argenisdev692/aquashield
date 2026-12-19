@@ -138,8 +138,8 @@
     --color-aq-accent-soft: #33c4e8;
     --color-aq-accent-deep: #0090b8;
 
-    /* Theme-adaptive primary action. Light mode fills with the brand navy and
-       white text (15.8:1); dark mode fills with aqua and the void navy label
+    /* Theme-adaptive primary action. Light mode fills with the brand blue and
+       white text (5.6:1); dark mode fills with aqua and the void navy label
        (7.4:1). A single aqua fill in both themes is why the primary button
        looked frozen when the shell switched to light — the surface moved and
        the action did not. The bridge mirrors --color-aq-shell-line. */
@@ -260,10 +260,10 @@
     --aq-line: rgb(0 181 226 / 0.22);
     --aq-line-strong: rgb(0 181 226 / 0.4);
 
-    /* Primary action on a light ground: brand navy, white label. The hover rung
-       moves up the same navy scale so the label stays legible while pressed. */
-    --aq-action: #0c2340;
-    --aq-action-hover: #1a3a5c;
+    /* Primary action on a light ground: brand blue, white label (5.6:1). The
+       hover rung darkens so the label stays legible while pressed. */
+    --aq-action: #00708f;
+    --aq-action-hover: #005a73;
     --aq-action-ink: #ffffff;
 
     /* One neutral hairline: table rows, card edges and the few dividers that
@@ -753,21 +753,31 @@
         background-image: linear-gradient(to bottom, var(--color-aq-base), var(--color-aq-void));
         color: var(--p-surface-0);
         color-scheme: dark;
+        text-shadow: 0 1px 2px rgb(4 12 24 / 0.65);
     }
 
-    /* As tall as the empty shore plus the account block. It stays clear over
-       the last menu row, so no label sits on the droplets. */
     .aq-rail-water {
         position: absolute;
-        inset-inline: 0;
-        bottom: 0;
+        inset: 0;
         width: 100%;
-        height: calc(10dvh + 8.5rem);
+        height: 100%;
         object-fit: cover;
-        object-position: center;
-        opacity: 0.85;
+        object-position: center bottom;
         pointer-events: none;
-        mask-image: linear-gradient(to bottom, transparent 15%, #000 50%);
+    }
+
+    /* Navy over the photo where the menu rows sit, clearing towards the foot so
+       the splash shows at full strength under the last row. */
+    .aq-rail-veil {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background-image: linear-gradient(
+            to bottom,
+            color-mix(in srgb, var(--color-aq-base) 45%, transparent),
+            color-mix(in srgb, var(--color-aq-base) 55%, transparent) 65%,
+            transparent 92%
+        );
     }
 
     .aq-rail-shore {
@@ -776,7 +786,6 @@
     }
 
     @media (max-height: 40rem) {
-        .aq-rail-water,
         .aq-rail-shore {
             display: none;
         }
@@ -792,30 +801,42 @@
     }
 
     /* Across the whole content column and up behind the translucent header (4rem),
-       fading into the page below and to the left. */
-    .aq-header-photo {
+       fading into the page below and to the left, where the title sits. */
+    .aq-header-wave {
         position: absolute;
         inset-inline: 0;
         top: -4rem;
         width: 100%;
         height: 16rem;
-        object-fit: cover;
-        object-position: right center;
         pointer-events: none;
+        opacity: 0.9;
         mask-image:
-            linear-gradient(to right, rgb(0 0 0 / 0.3), #000 65%),
+            linear-gradient(to right, rgb(0 0 0 / 0.15), #000 70%),
             linear-gradient(to bottom, #000 55%, transparent);
         mask-composite: intersect;
     }
+
+    .dark .aq-header-wave {
+        opacity: 0.5;
+    }
 }
 
-/* The dashboard wave settles into place once. This is the declared exception to
+/* The header wave glides into place once. This is the declared exception to
    the 0.4s ceiling (SKILL §13): ambient decoration nobody waits for. It must stay
    under 5s and never loop, or WCAG 2.2.2 would require a pause control. Only
    `from` is set, so it ends on the element's own opacity. */
 @media (prefers-reduced-motion: no-preference) {
     .aq-wave-drift {
         animation: aq-wave-drift 3.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+
+    /* The front layers arrive a beat later, which is what reads as moving water. */
+    .aq-wave-drift-mid {
+        animation-duration: 4s;
+    }
+
+    .aq-wave-drift-near {
+        animation-duration: 4.5s;
     }
 }
 

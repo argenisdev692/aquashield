@@ -54,14 +54,14 @@ final class StoreCompanyAssetAction
         } catch (Throwable $exception) {
             // The row never pointed at this object. Best-effort compensation
             // prevents a failed save from leaving an unreferenced upload.
-            $this->storage->forget($key);
+            $this->storage->forget($asset, $key);
 
             throw $exception;
         }
 
         [$updated, $previous] = $result;
 
-        $this->storage->forget($previous);
+        $this->storage->forget($asset, $previous);
 
         return $updated;
     }

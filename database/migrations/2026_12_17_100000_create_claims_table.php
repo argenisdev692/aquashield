@@ -48,7 +48,7 @@ return new class extends Migration
             $table->timestamps();
 
             // Deleted claims keep their id, so a restore can never collide, and
-            // a double submit cannot create the same claim twice.
+            // a double submit of a typed id cannot create the same claim twice.
             $table->unique('claim_internal_id');
             $table->index('claim_number');
             $table->index('policy_number');

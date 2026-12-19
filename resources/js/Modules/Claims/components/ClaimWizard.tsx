@@ -7,11 +7,11 @@ import { Link } from '@inertiajs/react';
 import { ArrowLeft, ArrowRight, Lock } from 'lucide-react';
 import { Activity, useEffect, useRef, useState } from 'react';
 import { FormAlert, UnsavedChangesDialog } from '@/Components/Forms';
-import { Button } from '@/Components/ui/button';
+import { Button, buttonVariants } from '@/Components/ui/button';
 import { useFocusOnRejection, useUnsavedChangesWarning, useZodForm } from '@/lib/forms';
 import { writeFailureHandlers } from '@/lib/inertia-errors';
 import { useNavigationGuard } from '@/lib/leave-guard';
-import { claimUrl, CTA, OUTLINE_ACCENT, stepOfField, STEPS, type StepId } from '../definitions';
+import { claimUrl, OUTLINE_ACCENT, stepOfField, STEPS, type StepId } from '../definitions';
 import { useClaimCatalog } from '../hooks/useClaimCatalog';
 import { claimSchema, emptyClaim, toCreatePayload } from '../schemas/claim';
 import CatalogAlert from './CatalogAlert';
@@ -214,6 +214,8 @@ export default function ClaimWizard({
                             <span className="sr-only">: {STEPS[current].label}</span>
                         </p>
                         <ClaimStepper
+                            steps={STEPS}
+                            label="Claim steps"
                             current={current}
                             reached={reached}
                             failed={failed}
@@ -262,7 +264,7 @@ export default function ClaimWizard({
                         <div className="ms-auto flex flex-wrap items-center gap-3">
                             <Link
                                 href={claimUrl()}
-                                className="rounded-sm text-sm font-semibold text-aq-accent-text underline underline-offset-4 transition-opacity duration-150 hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none"
+                                className={buttonVariants({ variant: 'ghost', size: 'lg' })}
                             >
                                 Cancel
                             </Link>
@@ -289,12 +291,7 @@ export default function ClaimWizard({
                                     Back to review
                                 </Button>
                             ) : null}
-                            <Button
-                                type="submit"
-                                size="lg"
-                                className={CTA}
-                                disabled={form.processing}
-                            >
+                            <Button type="submit" size="lg" disabled={form.processing}>
                                 {next === undefined
                                     ? form.processing
                                         ? 'Creating…'

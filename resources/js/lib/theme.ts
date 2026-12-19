@@ -280,13 +280,13 @@ export const keepRailScroll = (node: HTMLElement | null): (() => void) | undefin
 };
 
 /**
- * Collapsible navigation sections — Workspace / Organization / System.
+ * Collapsible navigation sections.
  *
- * Folded by default. A section opens while it owns the current route, and it
- * stays open only when the user leaves it open: this module store persists
+ * Folded by default. A section opens while it owns the current route or is
+ * marked `defaultOpen`, and otherwise stays open only when the user leaves it
+ * open: this module store persists
  * those explicit choices (`true` open, `false` closed) under `aq:nav:sections`.
- * A section with no entry falls back to the active-route rule in `SidebarNav`,
- * so a new group ships folded and never looks pre-expanded.
+ * A section with no entry falls back to that rule in `SidebarNav`.
  *
  * A module store rather than `useState` for the same reason the theme is one:
  * the desktop rail and the mobile drawer mount the same list, and two private

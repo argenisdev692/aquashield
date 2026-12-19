@@ -70,6 +70,11 @@ final readonly class PropertyDirectoryAdapter implements PropertyDirectory
         )->id;
     }
 
+    public function wasRegisteredBy(string $propertyUuid, int $userId): bool
+    {
+        return Property::query()->where('uuid', $propertyUuid)->where('created_by_id', $userId)->exists();
+    }
+
     public function attach(string $propertyUuid, ?string $customerUuid, ?string $role, bool $mayAdd): int
     {
         $property = Property::query()->where('uuid', $propertyUuid)->lockForUpdate()->first(['id']);
@@ -84,7 +89,7 @@ final readonly class PropertyDirectoryAdapter implements PropertyDirectory
 
         if (! $mayAdd) {
             throw ValidationException::withMessages([
-                'customer' => 'This customer is not on the property. Only someone who manages properties can add them.',
+                'customer' => 'This person is not on the property. Ask someone who manages properties to add them.',
             ]);
         }
 

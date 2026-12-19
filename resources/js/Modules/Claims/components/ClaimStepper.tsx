@@ -1,28 +1,37 @@
 /**
- * The numbered steps of the wizard. A step already reached is a button back to
- * it; the ones ahead open through Continue, which checks the current step.
+ * The numbered steps of a claim screen. A step already reached is a button back
+ * to it; the ones ahead open through Continue, which checks the current step.
  */
 import { AlertCircle, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { STEPS, type StepId } from '../definitions';
 
 interface ClaimStepperProps {
+    steps: ReadonlyArray<{ id: string; label: string }>;
+    /** Names the navigation, for example "Claim steps". */
+    label: string;
     current: number;
     /** The furthest step reached so far. */
     reached: number;
     /** Steps holding a field the server refused. */
-    failed: ReadonlySet<StepId>;
+    failed?: ReadonlySet<string>;
     onSelect: (index: number) => void;
 }
 
-export default function ClaimStepper({ current, reached, failed, onSelect }: ClaimStepperProps) {
+export default function ClaimStepper({
+    steps,
+    label,
+    current,
+    reached,
+    failed,
+    onSelect,
+}: ClaimStepperProps) {
     return (
-        <nav aria-label="Claim steps">
+        <nav aria-label={label}>
             <ol className="flex items-start">
-                {STEPS.map((step, index) => {
+                {steps.map((step, index) => {
                     const active = index === current;
                     const done = index < reached && !active;
-                    const wrong = failed.has(step.id);
+                    const wrong = failed?.has(step.id) ?? false;
 
                     return (
                         <li key={step.id} className="relative flex flex-1 justify-center">
@@ -51,9 +60,9 @@ export default function ClaimStepper({ current, reached, failed, onSelect }: Cla
                                         wrong
                                             ? 'border-aq-danger bg-aq-danger/10 text-aq-danger-strong'
                                             : active
-                                              ? 'border-aq-accent-deep bg-aq-accent-deep text-surface-0'
+                                              ? 'border-aq-action bg-aq-action text-aq-action-ink ring-4 ring-aq-accent/30'
                                               : done
-                                                ? 'border-aq-action bg-aq-action text-aq-action-ink'
+                                                ? 'border-aq-accent-text bg-aq-accent/15 text-aq-accent-text'
                                                 : 'border-surface-300 bg-surface-0 text-surface-600 dark:border-surface-700 dark:bg-surface-900 dark:text-surface-300',
                                     )}
                                 >

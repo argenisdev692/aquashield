@@ -34,6 +34,9 @@ interface PropertyDirectory
      */
     public function createOwnedBy(array $attributes, string $ownerUuid, ?int $actorId, array $signers = []): int;
 
+    /** Whether this user registered the property. Its owner is a customer, not a user. */
+    public function wasRegisteredBy(string $propertyUuid, int $userId): bool;
+
     /**
      * Lock an active property and make sure the customer is on it, adding them
      * with `$role` when they are not. Call inside a transaction.

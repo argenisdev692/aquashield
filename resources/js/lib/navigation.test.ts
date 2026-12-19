@@ -50,35 +50,56 @@ describe('visiblePrimaryNav access catalogue', () => {
 });
 
 describe('groupedPrimaryNav', () => {
-    it('leads with the unlabelled Dashboard row and folds the work destinations under Workspace', () => {
+    it('leads with the unlabelled Dashboard row, then groups by the job at hand', () => {
         const groups = groupedPrimaryNav(allPermissions, manageBoth);
 
         expect(groups.map((group) => group.label)).toEqual([
             undefined,
-            'Workspace',
-            'Content',
-            'Organization',
-            'System',
+            'Sales',
+            'Marketing',
+            'Administration',
         ]);
         expect(groups[0].items.map((item) => item.href)).toEqual(['/dashboard']);
         expect(groups[1].items.map((item) => item.href)).toEqual([
             '/leads',
-            '/contact-supports',
             '/appointments',
             '/availability',
+            '/contact-supports',
         ]);
         expect(groups[2].items.map((item) => item.href)).toEqual([
-            '/blog-categories',
             '/posts',
+            '/blog-categories',
             '/social-media',
             '/campaigns',
         ]);
-        expect(groups[3].items.map((item) => item.href)).toEqual(['/company-data/edit', '/users']);
-        expect(groups[4].items.map((item) => item.href)).toEqual([
+        expect(groups[3].items.map((item) => item.href)).toEqual([
+            '/company-data/edit',
+            '/users',
             '/roles',
             '/permissions',
             '/backups',
             '/activity',
+        ]);
+    });
+
+    it('puts Claims with its daily records, in the one group that starts open', () => {
+        const groups = groupedPrimaryNav([
+            'VIEW_ANY_CLAIM',
+            'VIEW_ANY_CUSTOMER',
+            'VIEW_ANY_PROPERTY',
+            'VIEW_ANY_ESX_FILE',
+            'VIEW_ANY_LEAD',
+        ]);
+
+        expect(groups[1].label).toBe('Claims');
+        expect(groups[1].items.map((item) => item.href)).toEqual([
+            '/claims',
+            '/customers',
+            '/properties',
+            '/esx-files',
+        ]);
+        expect(groups.filter((group) => group.defaultOpen).map((group) => group.label)).toEqual([
+            'Claims',
         ]);
     });
 
@@ -106,7 +127,7 @@ describe('catalog groups', () => {
         'EMAIL_DATA',
     ].map((module) => `VIEW_ANY_${module}`);
 
-    it('splits the catalogs into companies, claim setup and products', () => {
+    it('splits the catalogs into partners, setup and administration', () => {
         const groups = groupedPrimaryNav(catalogPermissions).map((group) => [
             group.label,
             group.items.map((item) => item.href),
@@ -114,17 +135,27 @@ describe('catalog groups', () => {
 
         expect(groups.slice(1)).toEqual([
             [
-                'Companies',
+                'Partners',
                 [
                     '/insurance-companies',
                     '/public-companies',
-                    '/alliance-companies',
                     '/mortgage-companies',
+                    '/alliance-companies',
                 ],
             ],
-            ['Claim setup', ['/claim-statuses', '/type-damages', '/cause-of-losses', '/zones']],
-            ['Products & services', ['/products', '/category-products', '/service-categories']],
-            ['Organization', ['/email-data']],
+            [
+                'Setup',
+                [
+                    '/claim-statuses',
+                    '/type-damages',
+                    '/cause-of-losses',
+                    '/zones',
+                    '/products',
+                    '/category-products',
+                    '/service-categories',
+                ],
+            ],
+            ['Administration', ['/email-data']],
         ]);
     });
 });
@@ -155,11 +186,13 @@ describe('portfolio destinations', () => {
         expect(portfolioItems(['VIEW_PORTFOLIO', 'CREATE_PROJECT_TYPE'])).toEqual([]);
     });
 
-    it('lists both under Products & services, project types first', () => {
+    it('lists the gallery under Marketing and its work kinds under Setup', () => {
         const groups = groupedPrimaryNav(['VIEW_ANY_PORTFOLIO', 'VIEW_ANY_PROJECT_TYPE']);
-        const pricing = groups.find((group) => group.label === 'Products & services');
+        const hrefs = (label: string) =>
+            groups.find((group) => group.label === label)?.items.map((item) => item.href);
 
-        expect(pricing?.items.map((item) => item.href)).toEqual(['/project-types', '/portfolios']);
+        expect(hrefs('Marketing')).toEqual(['/portfolios']);
+        expect(hrefs('Setup')).toEqual(['/project-types']);
     });
 });
 
@@ -188,14 +221,14 @@ describe('document template destinations', () => {
         ).toEqual([]);
     });
 
-    it('lists them under Organization', () => {
+    it('lists them under Documents', () => {
         const groups = groupedPrimaryNav([
             'VIEW_ANY_DOCUMENT_TEMPLATE',
             'VIEW_ANY_DOCUMENT_TEMPLATE_ALLIANCE',
         ]);
-        const organization = groups.find((group) => group.label === 'Organization');
+        const documents = groups.find((group) => group.label === 'Documents');
 
-        expect(organization?.items.map((item) => item.href)).toEqual([
+        expect(documents?.items.map((item) => item.href)).toEqual([
             '/document-templates',
             '/document-template-alliances',
         ]);
@@ -214,12 +247,12 @@ describe('tax document destination', () => {
         expect(taxItems([])).toEqual([]);
     });
 
-    it('lists it under Organization', () => {
-        const organization = groupedPrimaryNav(['VIEW_ANY_TAX_DOCUMENT']).find(
-            (group) => group.label === 'Organization',
+    it('lists it under Documents', () => {
+        const documents = groupedPrimaryNav(['VIEW_ANY_TAX_DOCUMENT']).find(
+            (group) => group.label === 'Documents',
         );
 
-        expect(organization?.items.map((item) => item.href)).toEqual(['/tax-documents']);
+        expect(documents?.items.map((item) => item.href)).toEqual(['/tax-documents']);
     });
 });
 
@@ -235,11 +268,11 @@ describe('ESX files destination', () => {
         expect(esxItems(['VIEW_ESX_FILE', 'CREATE_ESX_FILE', 'MANAGE_ALL_ESX_FILE'])).toEqual([]);
     });
 
-    it('lists it under Workspace', () => {
-        const workspace = groupedPrimaryNav(['VIEW_ANY_ESX_FILE']).find(
-            (group) => group.label === 'Workspace',
+    it('lists it under Claims', () => {
+        const claims = groupedPrimaryNav(['VIEW_ANY_ESX_FILE']).find(
+            (group) => group.label === 'Claims',
         );
 
-        expect(workspace?.items.map((item) => item.href)).toEqual(['/esx-files']);
+        expect(claims?.items.map((item) => item.href)).toEqual(['/esx-files']);
     });
 });

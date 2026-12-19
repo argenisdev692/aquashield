@@ -287,8 +287,8 @@ it('refuses a PDF over the row ceiling before it renders or audits anything', fu
 
 it('lists with every filter combined, and rejects a bad one', function (): void {
     $this->actingAs(customerActor());
-    Customer::factory()->create(['first_name' => 'Alice', 'last_name' => 'Smith', 'email' => 'alice@example.com', 'cell_phone' => '+17135551234']);
-    $bob = Customer::factory()->create(['first_name' => 'Bob', 'last_name' => 'Jones', 'email' => 'bob@example.com', 'cell_phone' => '+12815559876']);
+    Customer::factory()->create(['first_name' => 'Alice', 'last_name' => 'Smith', 'email' => 'alice@example.com', 'cell_phone' => '+17135551234', 'occupation' => 'Adjuster']);
+    $bob = Customer::factory()->create(['first_name' => 'Bob', 'last_name' => 'Jones', 'email' => 'bob@example.com', 'cell_phone' => '+12815559876', 'occupation' => 'Adjuster']);
     $bob->forceFill(['created_at' => '2026-01-10 15:00:00'])->save();
     $gone = Customer::factory()->create(['email' => 'gone@example.com']);
     $gone->delete();
