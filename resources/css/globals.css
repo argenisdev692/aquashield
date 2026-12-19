@@ -780,9 +780,9 @@
         pointer-events: none;
     }
 
-    /* Navy over the photo where the menu rows sit, clearing towards the foot.
-       The stops ease out in small steps: a single ramp to transparent leaves a
-       visible edge where the splash starts. */
+    /* One even tone from the splash down to the foot, so the menu, the open strip
+       and the account block sit on the same ground. 86% keeps a muted label at
+       4.5:1 even over white foam. */
     .aq-rail-veil {
         position: absolute;
         inset: 0;
@@ -790,17 +790,14 @@
         background-image: linear-gradient(
             to bottom,
             color-mix(in srgb, var(--aq-rail-veil) 45%, transparent),
-            color-mix(in srgb, var(--aq-rail-veil) 55%, transparent) 55%,
-            color-mix(in srgb, var(--aq-rail-veil) 48%, transparent) 67%,
-            color-mix(in srgb, var(--aq-rail-veil) 34%, transparent) 77%,
-            color-mix(in srgb, var(--aq-rail-veil) 18%, transparent) 86%,
-            color-mix(in srgb, var(--aq-rail-veil) 6%, transparent) 93%,
-            transparent
+            color-mix(in srgb, var(--aq-rail-veil) 55%, transparent) 40%,
+            color-mix(in srgb, var(--aq-rail-veil) 86%, transparent) 56%
         );
     }
 
     .dark .aq-rail {
-        --aq-rail-veil: var(--color-aq-void);
+        /* Tinted with petrol so the even tone keeps the hue. */
+        --aq-rail-veil: color-mix(in srgb, var(--color-aq-petrol) 35%, var(--color-aq-void));
 
         background-image: linear-gradient(
             to bottom,
@@ -849,7 +846,6 @@
 
     .aq-rail-panel {
         border: 1px solid var(--aq-rail-line);
-        background-color: color-mix(in srgb, var(--aq-rail-veil) 82%, transparent);
     }
 
     /* Rows inside a section step in from their heading along a hairline. */
@@ -857,35 +853,6 @@
         margin-inline-start: 1rem;
         padding-inline-start: 0.5rem;
         border-inline-start: 1px solid color-mix(in srgb, var(--color-aq-sheen) 18%, transparent);
-    }
-
-    /* The menu dims the water behind its own rows. The backdrop is only as tall
-       as the menu, comes in from 40% down the screen, where the splash starts,
-       and fades out below the last row, so open water keeps its colour. `4rem`
-       is the brand header above. 86% keeps a muted label at 4.5:1 even over
-       white foam. */
-    .aq-rail-menu {
-        --aq-rail-fade: 2rem;
-
-        position: relative;
-        display: flex;
-        flex-direction: column;
-        min-height: 0;
-        margin-bottom: auto;
-        padding-bottom: var(--aq-rail-fade);
-    }
-
-    .aq-rail-menu::before {
-        content: '';
-        position: absolute;
-        inset: 0;
-        z-index: -1;
-        pointer-events: none;
-        background-color: color-mix(in srgb, var(--aq-rail-veil) 86%, transparent);
-        mask-image:
-            linear-gradient(to bottom, transparent calc(40dvh - 4rem), #000 calc(56dvh - 4rem)),
-            linear-gradient(to top, transparent, #000 var(--aq-rail-fade));
-        mask-composite: intersect;
     }
 
     /* Forced colours paint transparent borders: keep the outline for the
@@ -900,19 +867,14 @@
         }
     }
 
-    /* The menu's fade already takes 2rem of the open strip. */
     .aq-rail-shore {
-        height: calc(10dvh - 2rem);
+        height: 10dvh;
         flex-shrink: 0;
     }
 
     @media (max-height: 40rem) {
         .aq-rail-shore {
             display: none;
-        }
-
-        .aq-rail-menu {
-            --aq-rail-fade: 0.75rem;
         }
     }
 

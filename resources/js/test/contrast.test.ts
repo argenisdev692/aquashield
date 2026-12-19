@@ -419,21 +419,30 @@ describe('design token contrast (WCAG AA, normal text)', () => {
         }
     });
 
-    it('keeps menu text readable on the menu backdrop, even over white foam', () => {
-        const alpha = /\.aq-rail-menu::before \{[^}]*var\(--aq-rail-veil\) (\d+)%/.exec(CSS);
+    it('keeps rail text readable on the veil, even over white foam', () => {
+        const rule = /\.aq-rail-veil \{[^}]*\}/.exec(CSS)?.[0] ?? '';
+        // The last stop holds from the splash down to the foot of the rail.
+        const alpha = [...rule.matchAll(/var\(--aq-rail-veil\) (\d+)%/g)].at(-1);
 
-        expect(alpha).not.toBeNull();
+        expect(alpha).toBeDefined();
 
-        for (const veil of ['--color-aq-base', '--color-aq-void']) {
-            const backdrop = mix(
-                token(veil, 'brand'),
-                token('--p-surface-0', 'brand'),
-                Number(alpha?.[1]) / 100,
+        // The dark veil is void navy tinted with petrol; read the tint from the CSS.
+        const tint =
+            /color-mix\(in srgb, var\(--color-aq-petrol\) (\d+)%, var\(--color-aq-void\)\)/.exec(
+                CSS,
             );
+        const darkVeil = mix(
+            token('--color-aq-petrol', 'brand'),
+            token('--color-aq-void', 'brand'),
+            Number(tint?.[1]) / 100,
+        );
 
-            expect(contrast(token('--p-surface-300', 'brand'), backdrop)).toBeGreaterThanOrEqual(
-                AA,
-            );
+        expect(tint).not.toBeNull();
+
+        for (const veil of [token('--color-aq-base', 'brand'), darkVeil]) {
+            const ground = mix(veil, token('--p-surface-0', 'brand'), Number(alpha?.[1]) / 100);
+
+            expect(contrast(token('--p-surface-300', 'brand'), ground)).toBeGreaterThanOrEqual(AA);
         }
     });
 
