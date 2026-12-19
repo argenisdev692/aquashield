@@ -48,10 +48,11 @@ export default function WelcomeWhy() {
                     </h2>
 
                     <ul className="flex flex-wrap items-center gap-3">
-                        {TODAY.map((signal) => (
+                        {TODAY.map((signal, index) => (
                             <li
                                 key={signal.label}
-                                className="flex items-center gap-2.5 rounded-xl border border-aq-line bg-aq-elevated/60 px-4 py-3 shadow-lg shadow-aq-void/50"
+                                className="aq-levitate flex items-center gap-2.5 rounded-xl border border-aq-line bg-aq-elevated/60 px-4 py-3 shadow-lg shadow-aq-void/50"
+                                style={{ animationDelay: `${index * -2}s` }}
                             >
                                 <signal.icon
                                     aria-hidden="true"

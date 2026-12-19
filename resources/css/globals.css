@@ -430,12 +430,24 @@
         background: radial-gradient(closest-side, var(--aq-mesh-green), transparent 72%);
     }
 
+    /* The hero's three fields drift and breathe. Duration, offset and direction
+       differ per field at the call site, so they never move in step. */
+    .aq-orb-drift {
+        animation: aq-orb-drift 26s ease-in-out infinite;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .aq-orb-drift {
+            animation: none;
+        }
+    }
+
     /* ── CTA shine ─────────────────────────────────────────────────────
        The one primary call to action on a view (login submit), ported from
        argenis-hub's `btn-shine`. Two decorative layers ride the pill:
-       `::before` is a diagonal glare that crosses once; `::after` is the
-       runner ring, a 1px conic comet lapped once around the border. Both
-       end within 5s (WCAG 2.2.2). The ring uses the registered angle
+       `::before` is a diagonal glare that keeps crossing; `::after` is the
+       runner ring, a 1px conic comet lapping the border. Both loop and stop
+       under reduced motion. The ring uses the registered angle
        property, masked down to a border-box ring
        (content-box XOR border-box) so one gradient can paint an outline.
        Fill is --aq-grad-glow under the navy label: white-on-aqua measures
@@ -472,7 +484,7 @@
                 transparent 70%
             );
             translate: -100% 0;
-            animation: aq-btn-shine-sweep 4s ease-in-out 1;
+            animation: aq-btn-shine-sweep 5s ease-in-out infinite;
         }
 
         &::after {
@@ -500,7 +512,7 @@
                 linear-gradient(#000 0 0);
             mask-composite: exclude;
             -webkit-mask-composite: xor;
-            animation: aq-btn-runner-lap 3s linear 1;
+            animation: aq-btn-runner-lap 3s linear infinite;
         }
 
         & > * {
@@ -604,8 +616,8 @@
        specular sweep, masked to the artwork's own alpha (--aq-logo-art,
        one URL per variant) so the glint rides the letters instead of
        sliding a rectangle across the logo box, and tinted aqua because
-       a white sheen is invisible on a white mark. Same discipline as
-       the CTA: one breath and one pass, over within 5s. */
+       a white sheen is invisible on a white mark. Both loop: the brand
+       mark is meant to stay alive. */
     .aq-logo-shine {
         --aq-logo-art: url('/img/logo-white.webp');
         position: relative;
@@ -622,7 +634,7 @@
                 color-mix(in oklab, var(--color-aq-accent) 38%, transparent),
                 transparent 72%
             );
-            animation: aq-logo-breathe 4.5s ease-in-out 1 both;
+            animation: aq-logo-breathe 6s ease-in-out infinite;
         }
 
         &::after {
@@ -650,7 +662,7 @@
             -webkit-mask-image: var(--aq-logo-art);
             -webkit-mask-size: 100% 100%;
             -webkit-mask-repeat: no-repeat;
-            animation: aq-logo-sweep 4.5s ease-in-out 1;
+            animation: aq-logo-sweep 7s ease-in-out infinite;
         }
     }
 
@@ -662,7 +674,7 @@
 
     /* ── Hero brand mark: the tide ─────────────────────────────────────
        The shield artwork is the mask; a gradient sheet rises inside it
-       like water finding its level, once. The mask lives on the PARENT so the
+       like water finding its level, then drains. The mask lives on the PARENT so the
        moving sheet is clipped to the mark's own alpha — put the mask on
        the sheet and the shape would travel with it.
        Size is set at the call site; the artwork is 358x402, so an
@@ -691,7 +703,7 @@
             color-mix(in oklab, var(--color-aq-accent-soft) 55%, transparent) 100%
         );
         transform: translateY(100%);
-        animation: aq-mark-tide 4s cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+        animation: aq-mark-tide 10s cubic-bezier(0.22, 1, 0.36, 1) infinite;
     }
 
     /* The crest rides the sheet's top edge: a repeating radial gradient
@@ -709,7 +721,35 @@
             )
             repeat-x;
         background-size: 26px 12px;
-        animation: aq-mark-crest 3.6s linear 1;
+        animation: aq-mark-crest 3.6s linear infinite;
+    }
+
+    /* The welcome page's "In the workspace" cards float. The call site staggers
+       them with a negative `animation-delay`. */
+    .aq-levitate {
+        animation: aq-levitate 6s ease-in-out infinite;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .aq-levitate {
+            animation: none;
+        }
+    }
+}
+
+@keyframes aq-levitate {
+    0%,
+    100% {
+        transform: translateY(0);
+        box-shadow:
+            0 10px 22px -8px color-mix(in srgb, var(--color-aq-void) 55%, transparent),
+            0 2px 6px -2px color-mix(in srgb, var(--color-aq-void) 40%, transparent);
+    }
+    50% {
+        transform: translateY(-10px);
+        box-shadow:
+            0 22px 40px -12px color-mix(in srgb, var(--color-aq-void) 72%, transparent),
+            0 4px 10px -4px color-mix(in srgb, var(--color-aq-void) 50%, transparent);
     }
 }
 
@@ -960,6 +1000,18 @@
     }
 }
 
+@keyframes aq-orb-drift {
+    0%,
+    100% {
+        opacity: 0.4;
+        transform: translate(0, 0) scale(1);
+    }
+    50% {
+        opacity: 0.58;
+        transform: translate(28px, -22px) scale(1.14);
+    }
+}
+
 @keyframes aq-btn-shine-sweep {
     0%,
     62% {
@@ -1006,11 +1058,16 @@
    keep it from reading as a progress bar — the mark spends most of the
    cycle at rest, and the loop seam is the empty state. */
 @keyframes aq-mark-tide {
-    from {
+    0%,
+    6% {
         transform: translateY(100%);
     }
-    to {
+    40%,
+    76% {
         transform: translateY(0);
+    }
+    100% {
+        transform: translateY(100%);
     }
 }
 

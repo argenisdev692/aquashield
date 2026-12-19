@@ -17,15 +17,32 @@ const GUEST_SOURCES = [
 
 /*
  * WCAG 2.2.2: motion that starts by itself and runs past five seconds needs a
- * pause control. These screens have none, so nothing on them may loop.
+ * pause control. These screens have none. The product owner asked for the brand
+ * marks, the three workspace cards, the hero's background fields and the primary
+ * button shine to loop anyway, so exactly those are allowed (all stop under
+ * reduced motion); nothing else may loop.
  */
+const OWNER_APPROVED_LOOPS = [
+    'aq-logo-breathe',
+    'aq-logo-sweep',
+    'aq-mark-tide',
+    'aq-mark-crest',
+    'aq-levitate',
+    'aq-orb-drift',
+    'aq-btn-shine-sweep',
+    'aq-btn-runner-lap',
+];
 describe('guest motion', () => {
     it.each(GUEST_SOURCES)('%s runs no endless animation', (path) => {
         expect(read(path)).not.toMatch(/animate-\[[^\]]*infinite/);
     });
 
-    it('declares no endless animation in the stylesheet', () => {
-        expect(read('css/globals.css').match(/animation:[^;]*\binfinite\b[^;]*;/g)).toBeNull();
+    it('loops only what the owner asked for', () => {
+        const loops = [
+            ...read('css/globals.css').matchAll(/animation:\s*([\w-]+)[^;]*\binfinite\b[^;]*;/g),
+        ].map((match) => match[1]);
+
+        expect(loops.sort()).toEqual([...OWNER_APPROVED_LOOPS].sort());
     });
 
     it('keeps the shared entrance variants within 0.4 s', () => {

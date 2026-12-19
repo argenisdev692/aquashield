@@ -73,9 +73,19 @@ export default function WelcomeHero() {
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
             >
-                <div className="aq-mesh-orb opacity-50 aq-mesh-aqua -top-44 left-1/2 h-152 w-248 -translate-x-1/2" />
-                <div className="aq-mesh-orb opacity-50 aq-mesh-navy top-[16%] -right-44 h-168 w-168" />
-                <div className="aq-mesh-orb opacity-50 aq-mesh-green -bottom-40 left-[6%] h-120 w-120" />
+                <div className="aq-mesh-orb aq-orb-drift opacity-50 aq-mesh-aqua -top-44 left-1/2 h-152 w-248 -translate-x-1/2" />
+                <div
+                    className="aq-mesh-orb aq-orb-drift opacity-50 aq-mesh-navy top-[16%] -right-44 h-168 w-168"
+                    style={{
+                        animationDuration: '31s',
+                        animationDelay: '-14s',
+                        animationDirection: 'reverse',
+                    }}
+                />
+                <div
+                    className="aq-mesh-orb aq-orb-drift opacity-50 aq-mesh-green -bottom-40 left-[6%] h-120 w-120"
+                    style={{ animationDuration: '37s', animationDelay: '-21s' }}
+                />
                 <div className="aq-grid-overlay absolute inset-0" />
             </div>
             <div
