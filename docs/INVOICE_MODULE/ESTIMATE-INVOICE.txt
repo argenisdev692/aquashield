@@ -1,0 +1,158 @@
+1. Claim
+   Inicio del expediente
+   Se registra el siniestro:
+   - Claim number.
+   - Insurance carrier.
+   - Policy number.
+   - Insured / customer.
+   - Property address.
+   - Date of loss.
+   - Cause of loss.
+   - Adjuster information.
+   Es el expediente que agrupa el resto de la documentación.
+2. Scope Sheet / Inspection Report
+   Documentación del daño
+   Se registra qué ha ocurrido físicamente:
+   - Rooms afectados.
+   - Materiales dañados.
+   - Measurements.
+   - Moisture readings.
+   - Photos.
+   - Damage description.
+   - Work required.
+   El scope describe el trabajo necesario. Todavía no es necesariamente el precio final.
+3. Estimate
+   Presupuesto
+   Convierte el scope en partidas económicas:
+   - Labor.
+   - Materials.
+   - Equipment.
+   - Demolition.
+   - Cleaning.
+   - Drying.
+   - Reconstruction.
+   - Overhead & Profit.
+   Puede haber varios estimates y versiones, así como supplements.
+4. Invoice
+   Facturación
+   Refleja el trabajo realizado y lo que se factura:
+   - Completed work.
+   - Actual quantities.
+   - Equipment days.
+   - Labor.
+   - Materials.
+   - Payments.
+   - Balance due.
+   Se genera al completar el trabajo o al alcanzar un hito de facturación acordado.
+
+Esta secuencia está respaldada por la distinción entre scope, estimate e invoice de la documentación especializada del sector. 
+DocuSketch+2
+
+2. Pero hay una particularidad importante: Mitigation vs Reconstruction
+En restauración estadounidense, normalmente debes distinguir dos tipos de trabajo.
+A. Water Mitigation
+advanceddri.com
+
+
+Trabajo de emergencia:
+- Water extraction.
+- Drying.
+- Dehumidification.
+- Demolition.
+- Cleaning.
+- Moisture monitoring.
+Documentos habituales:
+- Mitigation Scope.
+- Mitigation Estimate.
+- Drying Logs.
+- Equipment Logs.
+- Mitigation Invoice.
+  
+  B. Reconstruction
+palmbld.com
+
+
+Reparación y reconstrucción:
+- Drywall replacement.
+- Flooring.
+- Painting.
+- Cabinets.
+- Roofing.
+- Structural repairs.
+Documentos habituales:
+- Reconstruction Scope.
+- Reconstruction Estimate.
+- Change Orders.
+- Supplements.
+- Reconstruction Invoice.
+
+Son dos fases que pueden tener presupuestos y facturas separados. 
+Hand in Hand Restoration+1
+
+3. Qué he podido verificar de las dos empresas
+AquaShield Restoration USA
+
+Su página pública confirma que trabaja en restauración de daños por agua, mitigación de moho, roofing y remodeling. También exige autorización contractual para realizar servicios e incluye Direction to Pay y Limited Power of Attorney en su contrato. 
+AquaShield Restoration USA+1
+
+
+Website: AquaShield Restoration USA.
+
+DocuMitigation
+
+La información pública de su aplicación DocuMit muestra funcionalidades de:
+- Jobs.
+- Estimates.
+- Work authorizations.
+- Photos and reports.
+- Readings.
+- Invoices and payments.
+- Equipment management.
+DocuMitigation · Descripción de la aplicación.
+
+Importante: no he podido verificar públicamente el orden exacto de las pantallas internas de estas empresas. La secuencia que te propongo es el modelo operativo del sector, no una afirmación sobre su software privado.
+4. Cómo lo estructuraría en tu aplicación Laravel
+Mi recomendación sería esta estructura:
+CLAIM
+
+Expediente principal
+
+Mitigation
+
+Job / Project
+
+Scope Sheet
+
+Estimate
+
+Invoice
+
+
+Reconstruction
+
+Job / Project
+
+Scope Sheet
+
+Estimate
+
+Invoice
+
+
+
+
+A nivel de base de datos, no pondría todos estos documentos como campos dentro de claims.
+
+Utilizaría entidades independientes:
+Entidad	Relación
+claims	Expediente principal
+jobs	Pertenece a un claim
+scope_sheets	Pertenece a un job
+estimates	Pertenece a un job
+estimate_items	Pertenece a un estimate
+invoices	Pertenece a un job
+invoice_items	Pertenece a una invoice
+payments	Asociado a una invoice
+Así puedes tener varios estimates, invoices y scopes por claim sin forzar una relación uno a uno.
+
+Un detalle de arquitectura: el Scope Sheet debería ser independiente del Estimate, pero el Estimate debería poder referenciar la versión del Scope Sheet que utilizó. De esta manera, si aparecen daños ocultos, puedes generar un nuevo scope y un supplement sin sobrescribir el presupuesto original.

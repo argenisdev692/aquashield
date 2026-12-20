@@ -36,7 +36,8 @@ export default function ClaimOverview({
 }: ClaimOverviewProps) {
     return (
         <aside aria-label="Claim overview" className="lg:sticky lg:top-20">
-            <Card className="overflow-hidden pb-0">
+            {/* The image closes the card flush; without it the padding stays. */}
+            <Card className="overflow-hidden lg:pb-0 lg:dark:pb-(--card-spacing)">
                 <CardContent className="flex flex-col gap-4">
                     <h2 className="flex items-center gap-2 text-lg font-bold text-surface-900 dark:text-surface-0">
                         <ClaimIcon icon={FileText} className="size-6" />
@@ -73,7 +74,7 @@ export default function ClaimOverview({
                     width={480}
                     height={300}
                     decoding="async"
-                    className="hidden w-full lg:block dark:opacity-75 dark:brightness-75"
+                    className="hidden w-full lg:block lg:dark:hidden"
                 />
             </Card>
         </aside>
