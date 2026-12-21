@@ -14,6 +14,7 @@ import {
     AtSign,
     Boxes,
     Building2,
+    Calculator,
     CalendarClock,
     CalendarDays,
     ChartColumn,
@@ -109,6 +110,14 @@ export const PRIMARY_NAV: readonly NavItem[] = [
         keywords: 'claims insurance claim new intake damage policy',
         section: 'claims',
         permission: 'VIEW_ANY_CLAIM',
+    },
+    {
+        label: 'Estimates',
+        href: '/estimates',
+        icon: Calculator,
+        keywords: 'estimates pricing supplement mitigation reconstruction rcv acv approve claim',
+        section: 'claims',
+        permission: 'VIEW_ANY_ESTIMATE',
     },
     {
         label: 'Customers',

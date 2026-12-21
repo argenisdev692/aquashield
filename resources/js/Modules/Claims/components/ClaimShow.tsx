@@ -6,6 +6,7 @@
 import { Link } from '@inertiajs/react';
 import {
     Camera,
+    Calculator,
     Download,
     Droplet,
     Eye,
@@ -21,7 +22,7 @@ import {
     UserRound,
     Zap,
 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { CrudDialog } from '@/Components/DataTable';
 import { FilterSelectField, FormAlert } from '@/Components/Forms';
 import NotSet from '@/Components/NotSet';
@@ -42,6 +43,7 @@ import {
     SIGNER_ROLES,
     type ClaimDetail,
 } from '../definitions';
+import { estimateUrl } from '@/Modules/Estimates/definitions';
 import { searchClaimOptions } from '../hooks/claimRequests';
 import { useClaimDocuments } from '../hooks/useClaimDocuments';
 import ClaimIcon from './ClaimIcon';
@@ -64,8 +66,14 @@ export interface ClaimShowProps {
     scopeSheetPhotos?: readonly string[];
     /** When its PDF was written; null before the sheet is registered. */
     scopeSheetRegisteredAt?: string | null;
-    /** Where the estimate opens. None until estimates exist. */
-    estimateUrl?: string;
+    /** How many estimates the claim has; null when this person may not list them. */
+    estimateCount?: number | null;
+    latestEstimateUuid?: string | null;
+    /** Whether one of them is approved. */
+    estimateApproved?: boolean;
+    canCreateEstimate?: boolean;
+    /** The scope sheet is registered, so an estimate may be created. */
+    estimateReady?: boolean;
 }
 
 const MUTED = 'text-surface-600 dark:text-surface-300';
@@ -128,7 +136,11 @@ export default function ClaimShow({
     propertyPhotoUrl = null,
     scopeSheetPhotos = [],
     scopeSheetRegisteredAt = null,
-    estimateUrl,
+    estimateCount = null,
+    latestEstimateUuid = null,
+    estimateApproved = false,
+    canCreateEstimate = false,
+    estimateReady = false,
 }: ClaimShowProps) {
     const { summary } = claim;
     const writes = useRecordWrites(claimUrl, CLAIMS.singular);
@@ -140,10 +152,18 @@ export default function ClaimShow({
     const [removed, setRemoved] = useState(false);
     // Delete and Restore take their own button away: focus lands on the claim's name.
     const headingRef = useRef<HTMLHeadingElement>(null);
+    const estimateHintId = useId();
     const focusHeading = (): void => headingRef.current?.focus();
     const [adjuster, setAdjuster] = useState<string | null>(null);
 
     const scopeSheetLink = canViewScopeSheet ? scopeSheetUrl(summary.uuid) : null;
+    // One estimate opens directly; several open the list of this claim.
+    const estimatesLink =
+        estimateCount === null || estimateCount === 0
+            ? null
+            : estimateCount === 1 && latestEstimateUuid !== null
+              ? estimateUrl(latestEstimateUuid)
+              : estimateUrl(undefined, `?filter[claim]=${summary.uuid}`);
     const others = claim.signers.filter((signer) => !signer.is_claimant);
     const notes = [
         ['Description of loss', claim.description_of_loss],
@@ -392,20 +412,6 @@ export default function ClaimShow({
 
                         <ClaimSection icon={Zap} title="Quick actions" fill>
                             <div className="flex flex-col gap-2">
-                                {estimateUrl === undefined ? (
-                                    <Button
-                                        disabled
-                                        className="bg-surface-200 text-surface-600 disabled:opacity-100 dark:bg-surface-800 dark:text-surface-300"
-                                    >
-                                        <Eye className="size-4" aria-hidden="true" />
-                                        View estimate (coming soon)
-                                    </Button>
-                                ) : (
-                                    <Button render={<a href={estimateUrl} />} nativeButton={false}>
-                                        <Eye className="size-4" aria-hidden="true" />
-                                        View estimate
-                                    </Button>
-                                )}
                                 {scopeSheetLink === null ? null : (
                                     <Button
                                         variant="outline"
@@ -417,6 +423,54 @@ export default function ClaimShow({
                                         Scope sheet
                                     </Button>
                                 )}
+                                {estimatesLink === null ? null : (
+                                    <Button
+                                        render={<Link href={estimatesLink} />}
+                                        nativeButton={false}
+                                    >
+                                        <Eye className="size-4" aria-hidden="true" />
+                                        {estimateCount === 1
+                                            ? 'View estimate'
+                                            : `View estimates (${estimateCount})`}
+                                    </Button>
+                                )}
+                                {canCreateEstimate && estimateReady ? (
+                                    <Button
+                                        variant={estimatesLink === null ? 'default' : 'outline'}
+                                        className={
+                                            estimatesLink === null ? undefined : OUTLINE_ACCENT
+                                        }
+                                        render={
+                                            <Link
+                                                href={estimateUrl(
+                                                    undefined,
+                                                    `/create?claim=${summary.uuid}`,
+                                                )}
+                                            />
+                                        }
+                                        nativeButton={false}
+                                    >
+                                        <Calculator className="size-4" aria-hidden="true" />
+                                        {estimatesLink === null
+                                            ? 'Generate estimate'
+                                            : 'New estimate'}
+                                    </Button>
+                                ) : null}
+                                {canCreateEstimate && !estimateReady ? (
+                                    <div className="flex flex-col gap-1">
+                                        <Button
+                                            disabled
+                                            aria-describedby={estimateHintId}
+                                            className="bg-surface-200 text-surface-600 disabled:opacity-100 dark:bg-surface-800 dark:text-surface-300"
+                                        >
+                                            <Calculator className="size-4" aria-hidden="true" />
+                                            Generate estimate
+                                        </Button>
+                                        <p id={estimateHintId} className={`text-xs ${MUTED}`}>
+                                            Register the scope sheet to generate the estimate.
+                                        </p>
+                                    </div>
+                                ) : null}
                                 {agreementAction}
                                 {canUpdate ? (
                                     <Button
@@ -462,6 +516,8 @@ export default function ClaimShow({
                     <ClaimProgress
                         agreementReady={claim.agreement_ready}
                         scopeSheetRegisteredAt={scopeSheetRegisteredAt}
+                        estimateCount={estimateCount}
+                        estimateApproved={estimateApproved}
                     />
                 </TabsPanel>
 

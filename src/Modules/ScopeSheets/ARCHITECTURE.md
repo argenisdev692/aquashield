@@ -21,7 +21,7 @@ replaceable persistence and no extraction plan.
 | Port (`Shared\Domain\Ports`) | Direction                                            | Adapter                                           |
 | ---------------------------- | ---------------------------------------------------- | ------------------------------------------------- |
 | `ClaimDirectory`             | this module reads claims: who reaches one, its facts | `Claims\Adapters\ClaimDirectoryAdapter`           |
-| `ScopeSheetDirectory`        | the claim screen reads the sheet's photos            | `ScopeSheets\Adapters\ScopeSheetDirectoryAdapter` |
+| `ScopeSheetDirectory`        | the claim screen and the estimates read the sheet    | `ScopeSheets\Adapters\ScopeSheetDirectoryAdapter` |
 
 - Which claim a person reaches is defined once, in the claims module. A permission here says what
   they may do with a sheet; `ClaimDirectory::reach` says on which claim.

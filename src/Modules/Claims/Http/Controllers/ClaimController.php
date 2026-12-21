@@ -26,6 +26,7 @@ use Modules\TypeDamages\Models\TypeDamage;
 use Shared\Application\DTOs\BulkUuidsData;
 use Shared\Application\DTOs\SelectOptionData;
 use Shared\Domain\Enums\Permission;
+use Shared\Domain\Ports\EstimateDirectory;
 use Shared\Domain\Ports\ScopeSheetDirectory;
 
 final readonly class ClaimController
@@ -75,13 +76,15 @@ final readonly class ClaimController
     }
 
     /** Includes deleted claims: the screen offers to restore them. */
-    public function show(Request $request, ScopeSheetDirectory $scopeSheets, string $uuid): InertiaResponse
+    public function show(Request $request, ScopeSheetDirectory $scopeSheets, EstimateDirectory $estimates, string $uuid): InertiaResponse
     {
         $actor = $this->actor($request);
         $claim = ClaimAccess::find($actor, $uuid, withTrashed: true);
         $deleted = $claim->deleted_at !== null;
         $canViewScopeSheet = ! $deleted && $actor->can(Permission::ViewScopeSheet->value);
         $scopeSheet = $canViewScopeSheet ? $scopeSheets->overview($claim->id) : null;
+        $claimEstimates = ! $deleted && $actor->can(Permission::ViewAnyEstimate->value) ? $estimates->forClaim($claim->id) : null;
+        $canCreateEstimate = ! $deleted && $actor->can(Permission::CreateEstimate->value);
 
         return inertia('Claims/Show', [
             'claim' => $this->detail($claim),
@@ -93,6 +96,13 @@ final readonly class ClaimController
             'propertyPhotoUrl' => $scopeSheet?->frontPhotoUrl,
             'scopeSheetPhotos' => $scopeSheet === null ? [] : $scopeSheet->damagePhotoUrls,
             'scopeSheetRegisteredAt' => $scopeSheet?->registeredAt,
+            // Null when this person may not list estimates.
+            'estimateCount' => $claimEstimates?->count,
+            'latestEstimateUuid' => $claimEstimates?->latestUuid,
+            'estimateApproved' => $claimEstimates !== null && $claimEstimates->approved,
+            'canCreateEstimate' => $canCreateEstimate,
+            // An estimate is opened only once the scope sheet is registered.
+            'estimateReady' => $canCreateEstimate && $scopeSheets->registeredAmong([$claim->id]) !== [],
         ]);
     }
 

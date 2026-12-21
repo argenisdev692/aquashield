@@ -13,6 +13,7 @@ use Modules\Claims\Adapters\ClaimDirectoryAdapter;
 use Modules\Customers\Adapters\CustomerDirectoryAdapter;
 use Modules\Customers\Adapters\PropertyDirectoryAdapter;
 use Modules\DocumentTemplates\Adapters\DocumentTemplateDirectoryAdapter;
+use Modules\Estimates\Adapters\EstimateDirectoryAdapter;
 use Modules\InsuranceCompanies\Adapters\InsuranceCompanyDirectoryAdapter;
 use Modules\MortgageCompanies\Adapters\MortgageCompanyDirectoryAdapter;
 use Modules\PublicCompanies\Adapters\PublicCompanyDirectoryAdapter;
@@ -22,6 +23,7 @@ use Shared\Domain\Ports\ClaimDirectory;
 use Shared\Domain\Ports\CompanyBrandingPort;
 use Shared\Domain\Ports\CustomerDirectory;
 use Shared\Domain\Ports\DocumentTemplateDirectory;
+use Shared\Domain\Ports\EstimateDirectory;
 use Shared\Domain\Ports\ExportPort;
 use Shared\Domain\Ports\HtmlPdfPort;
 use Shared\Domain\Ports\ImageOptimizerPort;
@@ -96,6 +98,7 @@ final class SharedServiceProvider extends ServiceProvider
         $this->app->bind(DocumentTemplateDirectory::class, DocumentTemplateDirectoryAdapter::class);
         $this->app->bind(ClaimDirectory::class, ClaimDirectoryAdapter::class);
         $this->app->bind(ScopeSheetDirectory::class, ScopeSheetDirectoryAdapter::class);
+        $this->app->bind(EstimateDirectory::class, EstimateDirectoryAdapter::class);
 
         // The outbound provider is Resend. The adapter is intentionally the
         // only implementation: resilience (HTTP timeout + circuit breaker)

@@ -12,13 +12,34 @@ use Modules\ScopeSheets\Support\ScopeSheetPhotoStorage;
 use Shared\Domain\Ports\ScopeSheetDirectory;
 use Shared\Domain\ValueObjects\ScopeSheetOverview;
 
-/** `ScopeSheetDirectory` for the claim screen. */
+/** `ScopeSheetDirectory` for the claim screen and the estimates. */
 final readonly class ScopeSheetDirectoryAdapter implements ScopeSheetDirectory
 {
     /** What the claim screen lays out. */
     private const int PHOTO_LIMIT = 24;
 
     public function __construct(private Container $container) {}
+
+    public function revision(int $claimId): ?int
+    {
+        $revision = ScopeSheet::query()->where('claim_id', $claimId)->value('revision');
+
+        return is_numeric($revision) ? (int) $revision : null;
+    }
+
+    public function registeredAmong(array $claimIds): array
+    {
+        if ($claimIds === []) {
+            return [];
+        }
+
+        return array_values(ScopeSheet::query()
+            ->whereIn('claim_id', $claimIds)
+            ->whereHas('export')
+            ->pluck('claim_id')
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->all());
+    }
 
     public function overview(int $claimId): ?ScopeSheetOverview
     {

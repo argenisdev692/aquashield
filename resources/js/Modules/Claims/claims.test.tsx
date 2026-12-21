@@ -544,10 +544,8 @@ describe('claim screen', () => {
 
         expect(screen.getByRole('heading', { name: 'Claim #AQ-000123' })).toBeTruthy();
         expect(screen.getByRole('heading', { name: 'Claim progress' })).toBeTruthy();
-        expect(screen.getByRole('button', { name: /view estimate/i })).toHaveProperty(
-            'disabled',
-            true,
-        );
+        // No estimate permission: no estimate action at all.
+        expect(screen.queryByRole('button', { name: /estimate/i })).toBeNull();
         expect(document.body.textContent).not.toContain('$');
     });
 
@@ -578,26 +576,49 @@ describe('claim screen', () => {
         expect(screen.getByRole('img', { name: 'Damage 2' })).toBeTruthy();
     });
 
-    it('keeps View estimate disabled until there is an estimate', () => {
+    it('generates an estimate only once the scope sheet is registered', () => {
         const props = {
             claim: DETAIL,
             canUpdate: false,
             canDelete: false,
             canRestore: false,
             canAssignPublicAdjuster: false,
+            estimateCount: 0,
+            canCreateEstimate: true,
         };
         const view = render(<ClaimShow {...props} />);
+        const blocked = screen.getByRole('button', { name: 'Generate estimate' });
 
-        expect(screen.getByRole('button', { name: /view estimate/i })).toHaveProperty(
-            'disabled',
-            true,
+        expect(blocked).toHaveProperty('disabled', true);
+        expect(screen.getByText('Register the scope sheet to generate the estimate.')).toBeTruthy();
+
+        view.rerender(<ClaimShow {...props} estimateReady />);
+
+        expect(screen.getByRole('button', { name: 'Generate estimate' }).getAttribute('href')).toBe(
+            `/estimates/create?claim=${DETAIL.summary.uuid}`,
         );
+    });
 
-        view.rerender(<ClaimShow {...props} estimateUrl="/estimates/1" />);
+    it('opens the one estimate, or the list when there are several', () => {
+        const props = {
+            claim: DETAIL,
+            canUpdate: false,
+            canDelete: false,
+            canRestore: false,
+            canAssignPublicAdjuster: false,
+            latestEstimateUuid: 'estimate-1',
+        };
+        const view = render(<ClaimShow {...props} estimateCount={1} />);
 
         expect(screen.getByRole('button', { name: 'View estimate' }).getAttribute('href')).toBe(
-            '/estimates/1',
+            '/estimates/estimate-1',
         );
+
+        view.rerender(<ClaimShow {...props} estimateCount={2} />);
+
+        expect(
+            screen.getByRole('button', { name: 'View estimates (2)' }).getAttribute('href'),
+        ).toBe(`/estimates?filter[claim]=${DETAIL.summary.uuid}`);
     });
 
     it('keeps the focus on the claim when Restore takes its own button away', () => {

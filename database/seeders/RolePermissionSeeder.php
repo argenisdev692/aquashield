@@ -83,6 +83,7 @@ class RolePermissionSeeder extends Seeder
         'CATEGORY_PRODUCT',
         'CLAIM',
         'SCOPE_SHEET',
+        'ESTIMATE',
         'MANAGER',
         'SALESPERSON',
         'MARKETING_MANAGER',
@@ -194,6 +195,13 @@ class RolePermissionSeeder extends Seeder
      * @var list<string>
      */
     private const array CLAIM_MANAGER_ACTIONS = ['MANAGE_ALL'];
+
+    /**
+     * Signing off an estimate is apart from writing it.
+     *
+     * @var list<string>
+     */
+    private const array ESTIMATE_APPROVER_ACTIONS = ['APPROVE'];
 
     /**
      * No delete and no export. Without `MANAGE_ALL_CLAIM` the Claims module
@@ -428,8 +436,17 @@ class RolePermissionSeeder extends Seeder
                 // PROPERTY replaces the legacy PROPERTIES name, so an existing install has no grant yet.
                 ...$this->matrix(['PROPERTY'], self::MODULES_ACTIONS),
                 ...$this->matrix(['CLAIM'], self::CLAIM_MANAGER_ACTIONS),
+                ...$this->matrix(['ESTIMATE'], [...self::MODULES_ACTIONS, ...self::ESTIMATE_APPROVER_ACTIONS]),
                 ...$this->matrix(['ESX_FILE'], [...self::MODULES_ACTIONS, ...self::ESX_FILE_MANAGER_ACTIONS]),
                 ...$this->matrix(['TAX_DOCUMENT'], array_values(array_diff(self::TAX_DOCUMENT_ACTIONS, ['VIEW_TAX_ID', 'SIGN']))),
+            ],
+            // Signs off other people's estimates: the author never approves their own, so a manager
+            // limited to the claims they referred would have nothing to approve. `MANAGE_ALL_CLAIM`
+            // widens which claims they reach for every claim-bound right they hold, and today those
+            // are the estimate ones only (no claim screen permission is granted here).
+            'MANAGER' => [
+                ...$this->matrix(['ESTIMATE'], [...self::INSPECTOR_CLAIM_ACTIONS, 'EXPORT', ...self::ESTIMATE_APPROVER_ACTIONS]),
+                ...$this->matrix(['CLAIM'], self::CLAIM_MANAGER_ACTIONS),
             ],
             // View and download only; the rows are limited to the adjuster's own.
             RoleName::PublicAdjuster->value => [
@@ -438,7 +455,7 @@ class RolePermissionSeeder extends Seeder
             ],
             self::INSPECTOR_ROLE => [
                 ...$this->matrix(self::CATALOG_MODULES, self::CATALOG_READ_ACTIONS),
-                ...$this->matrix(['CLAIM', 'SCOPE_SHEET'], self::INSPECTOR_CLAIM_ACTIONS),
+                ...$this->matrix(['CLAIM', 'SCOPE_SHEET', 'ESTIMATE'], self::INSPECTOR_CLAIM_ACTIONS),
             ],
         ];
     }
@@ -465,6 +482,7 @@ class RolePermissionSeeder extends Seeder
             ...$this->inboxPermissionNames(),
             ...$this->matrix(['USER'], self::USER_ACCESS_ACTIONS),
             ...$this->matrix(['CLAIM'], self::CLAIM_MANAGER_ACTIONS),
+            ...$this->matrix(['ESTIMATE'], self::ESTIMATE_APPROVER_ACTIONS),
             ...$this->matrix(['SOCIAL_MEDIA'], self::SOCIAL_MEDIA_PUBLISH_ACTIONS),
             ...$this->matrix(['CAMPAIGNS'], self::CAMPAIGN_PUBLISH_ACTIONS),
             ...$this->matrix(['CAMPAIGNS'], self::CAMPAIGN_GENERATE_ACTIONS),

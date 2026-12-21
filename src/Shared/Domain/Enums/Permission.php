@@ -337,6 +337,18 @@ enum Permission: string
     case BulkRestoreProperty = 'BULK_RESTORE_PROPERTY';
     case ExportProperty = 'EXPORT_PROPERTY';
 
+    // The estimates of a claim. Which claim is reached is the claim's rule.
+    case ViewAnyEstimate = 'VIEW_ANY_ESTIMATE';
+    case ViewEstimate = 'VIEW_ESTIMATE';
+    case CreateEstimate = 'CREATE_ESTIMATE';
+    case UpdateEstimate = 'UPDATE_ESTIMATE';
+    case DeleteEstimate = 'DELETE_ESTIMATE';
+    case RestoreEstimate = 'RESTORE_ESTIMATE';
+    case BulkDeleteEstimate = 'BULK_DELETE_ESTIMATE';
+    case BulkRestoreEstimate = 'BULK_RESTORE_ESTIMATE';
+    case ExportEstimate = 'EXPORT_ESTIMATE';
+    // Approving or rejecting is apart from writing: the author does not sign off.
+    case ApproveEstimate = 'APPROVE_ESTIMATE';
     // The scope sheet of a claim. Which claim is reached is the claim's rule.
     case ViewScopeSheet = 'VIEW_SCOPE_SHEET';
     case CreateScopeSheet = 'CREATE_SCOPE_SHEET';

@@ -1,7 +1,7 @@
 /**
- * The path of a claim from agreement to closing. The agreement and the scope
- * sheet are recorded today; the later stages show their name until their modules
- * exist.
+ * The path of a claim from agreement to closing. The agreement, the scope sheet
+ * and the estimate are recorded today; the later stages show their name until
+ * their modules exist.
  */
 import {
     Check,
@@ -27,12 +27,29 @@ interface Stage {
     done?: boolean;
 }
 
+const estimateNote = (count: number | null, approved: boolean): string => {
+    if (count === null) {
+        return 'Not available';
+    }
+
+    if (approved) {
+        return 'Approved';
+    }
+
+    return count === 0 ? 'Pending' : 'In progress';
+};
+
 export default function ClaimProgress({
     agreementReady,
     scopeSheetRegisteredAt = null,
+    estimateCount = null,
+    estimateApproved = false,
 }: {
     agreementReady: boolean;
     scopeSheetRegisteredAt?: string | null;
+    /** Null when this person may not see the claim's estimates. */
+    estimateCount?: number | null;
+    estimateApproved?: boolean;
 }) {
     const stages: Stage[] = [
         {
@@ -50,7 +67,12 @@ export default function ClaimProgress({
                     : formatDateTime(scopeSheetRegisteredAt),
             done: scopeSheetRegisteredAt !== null,
         },
-        { label: 'Estimate', icon: ReceiptText },
+        {
+            label: 'Estimate',
+            icon: ReceiptText,
+            note: estimateNote(estimateCount, estimateApproved),
+            done: estimateApproved,
+        },
         { label: 'Invoice', icon: FileText },
         { label: 'Payment', icon: CreditCard },
         { label: 'Work in progress', icon: Wrench },

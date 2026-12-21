@@ -1114,6 +1114,91 @@ declare namespace Modules {
             };
         }
     }
+    namespace Estimates {
+        namespace Data {
+            export type EstimateCollectionData = {
+                data: Modules.Estimates.Data.EstimateData[];
+                current_page: number;
+                per_page: number;
+                total: number;
+            };
+            export type EstimateData = {
+                uuid: string;
+                number: string;
+                type: string;
+                status: string;
+                parent_uuid: string | null;
+                claim_uuid: string;
+                claim_reference: string;
+                claimant: string | null;
+                property_address: string;
+                total: string;
+                net: string;
+                created_by: string;
+                created_at: string | null;
+                updated_at: string | null;
+                deleted_at: string | null;
+            };
+            export type EstimateDetailData = {
+                summary: Modules.Estimates.Data.EstimateData;
+                notes: string | null;
+                scope_sheet_revision: number | null;
+                overhead_percent: string;
+                profit_percent: string;
+                tax_percent: string;
+                subtotal: string;
+                overhead: string;
+                profit: string;
+                tax: string;
+                total: string;
+                depreciation: string;
+                actual_cash_value: string;
+                deductible: string;
+                net: string;
+                sent_at: string | null;
+                decided_at: string | null;
+                decided_by: string | null;
+                items: Modules.Estimates.Data.EstimateItemData[];
+            };
+            export type EstimateFilterData = {
+                status: string | null;
+                type: string | null;
+                claim: string | null;
+                createdFrom: string | null;
+                createdTo: string | null;
+                timezone: string | null;
+                search: string | null;
+                trashed: boolean;
+                sort: string;
+                page: number;
+                perPage: number;
+            };
+            export type EstimateItemData = {
+                uuid: string;
+                product_uuid: string | null;
+                section: string | null;
+                name: string;
+                description: string | null;
+                unit: string;
+                quantity: string;
+                unit_price: string;
+                amount: string;
+                depreciation: string;
+                taxable: boolean;
+            };
+            export type EstimateProductOptionData = {
+                uuid: string;
+                name: string;
+                unit: string | null;
+                price: string | null;
+                description: string | null;
+            };
+        }
+        namespace Enums {
+            export type EstimateStatus = 'draft' | 'sent' | 'approved' | 'rejected';
+            export type EstimateType = 'mitigation' | 'reconstruction';
+        }
+    }
     namespace EsxFiles {
         namespace Data {
             export type EsxFileCollectionData = {
@@ -3113,6 +3198,16 @@ declare namespace Shared {
                 | 'BULK_DELETE_PROPERTY'
                 | 'BULK_RESTORE_PROPERTY'
                 | 'EXPORT_PROPERTY'
+                | 'VIEW_ANY_ESTIMATE'
+                | 'VIEW_ESTIMATE'
+                | 'CREATE_ESTIMATE'
+                | 'UPDATE_ESTIMATE'
+                | 'DELETE_ESTIMATE'
+                | 'RESTORE_ESTIMATE'
+                | 'BULK_DELETE_ESTIMATE'
+                | 'BULK_RESTORE_ESTIMATE'
+                | 'EXPORT_ESTIMATE'
+                | 'APPROVE_ESTIMATE'
                 | 'VIEW_SCOPE_SHEET'
                 | 'CREATE_SCOPE_SHEET'
                 | 'UPDATE_SCOPE_SHEET'

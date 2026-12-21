@@ -1,0 +1,163 @@
+[
+  {
+    "name": "rounds half up and floors the net at zero",
+    "lines": [
+      {
+        "quantity": "1.5",
+        "unit_price": "0.03",
+        "depreciation": "",
+        "taxable": true
+      },
+      {
+        "quantity": "2",
+        "unit_price": "25",
+        "depreciation": "10",
+        "taxable": false
+      }
+    ],
+    "overhead_percent": "10",
+    "profit_percent": "10",
+    "tax_percent": "7",
+    "deductible": "1000",
+    "expected": {
+      "subtotal": 5005,
+      "overhead": 501,
+      "profit": 501,
+      "tax": 0,
+      "total": 6007,
+      "depreciation": 1000,
+      "actualCashValue": 5007,
+      "deductible": 100000,
+      "net": 0
+    }
+  },
+  {
+    "name": "taxes the taxable lines only",
+    "lines": [
+      {
+        "quantity": "100",
+        "unit_price": "1",
+        "depreciation": "10",
+        "taxable": true
+      },
+      {
+        "quantity": "2",
+        "unit_price": "25",
+        "depreciation": "",
+        "taxable": false
+      }
+    ],
+    "overhead_percent": "10",
+    "profit_percent": "10",
+    "tax_percent": "7",
+    "deductible": "25",
+    "expected": {
+      "subtotal": 15000,
+      "overhead": 1500,
+      "profit": 1500,
+      "tax": 700,
+      "total": 18700,
+      "depreciation": 1000,
+      "actualCashValue": 17700,
+      "deductible": 2500,
+      "net": 15200
+    }
+  },
+  {
+    "name": "rounds a rate of an odd subtotal",
+    "lines": [
+      {
+        "quantity": "12.5",
+        "unit_price": "3.99",
+        "depreciation": "",
+        "taxable": true
+      }
+    ],
+    "overhead_percent": "10",
+    "profit_percent": "12.5",
+    "tax_percent": "8.25",
+    "deductible": "",
+    "expected": {
+      "subtotal": 4988,
+      "overhead": 499,
+      "profit": 624,
+      "tax": 412,
+      "total": 6523,
+      "depreciation": 0,
+      "actualCashValue": 6523,
+      "deductible": 0,
+      "net": 6523
+    }
+  },
+  {
+    "name": "treats blank amounts and rates as zero",
+    "lines": [
+      {
+        "quantity": "1",
+        "unit_price": "",
+        "depreciation": "",
+        "taxable": false
+      }
+    ],
+    "overhead_percent": "",
+    "profit_percent": "",
+    "tax_percent": "",
+    "deductible": "",
+    "expected": {
+      "subtotal": 0,
+      "overhead": 0,
+      "profit": 0,
+      "tax": 0,
+      "total": 0,
+      "depreciation": 0,
+      "actualCashValue": 0,
+      "deductible": 0,
+      "net": 0
+    }
+  },
+  {
+    "name": "has no lines",
+    "lines": [],
+    "overhead_percent": "10",
+    "profit_percent": "10",
+    "tax_percent": "7",
+    "deductible": "50",
+    "expected": {
+      "subtotal": 0,
+      "overhead": 0,
+      "profit": 0,
+      "tax": 0,
+      "total": 0,
+      "depreciation": 0,
+      "actualCashValue": 0,
+      "deductible": 5000,
+      "net": 0
+    }
+  },
+  {
+    "name": "holds the largest line the form accepts",
+    "lines": [
+      {
+        "quantity": "999999.99",
+        "unit_price": "999999.99",
+        "depreciation": "",
+        "taxable": true
+      }
+    ],
+    "overhead_percent": "100",
+    "profit_percent": "100",
+    "tax_percent": "100",
+    "deductible": "99999999.99",
+    "expected": {
+      "subtotal": 99999998000000,
+      "overhead": 99999998000000,
+      "profit": 99999998000000,
+      "tax": 99999998000000,
+      "total": 399999992000000,
+      "depreciation": 0,
+      "actualCashValue": 399999992000000,
+      "deductible": 9999999999,
+      "net": 399989992000001
+    }
+  }
+]
