@@ -65,10 +65,10 @@ research, the audit contract and the closing gate are there and may not be loade
 
 ## 5. Current state (read before assuming a module exists)
 
-`src/Modules/` holds 30 modules (checked 2026-12-20). `Backups`, `Campaigns`, `LeadAppointment`,
+`src/Modules/` holds 31 modules (checked 2026-12-21). `Backups`, `Campaigns`, `LeadAppointment`,
 `Post` and `SocialMedia` are PROGRESSIVE; every other one is FLAT — `AccessControl`, `ActivityLog`,
 `AllianceCompanies`, `Blog`, `CauseOfLosses`, `Claims`, `ClaimStatuses`, `CompanyData`, `ContactSupport`,
-`Customers`, `DocumentTemplates`, `EmailData`, `Estimates`, `EsxFiles`, `InsuranceCompanies`, `MortgageCompanies`,
+`Customers`, `DocumentTemplates`, `EmailData`, `Estimates`, `EsxFiles`, `InsuranceCompanies`, `Invoices`, `MortgageCompanies`,
 `Portfolios`, `Products`, `PublicCompanies`, `ScopeSheets`,
 `ServiceCategories`, `TaxDocuments`, `TypeDamages`, `Users` and `Zones`. `ls src/Modules` and the `mode:` line of each
 `ARCHITECTURE.md` are the authority, not this count. Each module has its own `ARCHITECTURE.md` and

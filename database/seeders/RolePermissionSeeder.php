@@ -437,6 +437,8 @@ class RolePermissionSeeder extends Seeder
                 ...$this->matrix(['PROPERTY'], self::MODULES_ACTIONS),
                 ...$this->matrix(['CLAIM'], self::CLAIM_MANAGER_ACTIONS),
                 ...$this->matrix(['ESTIMATE'], [...self::MODULES_ACTIONS, ...self::ESTIMATE_APPROVER_ACTIONS]),
+                // Listed here too, so `CatalogRoleGrantsSeeder` reaches an install that already had them.
+                ...$this->matrix(['INVOICE'], self::MODULES_ACTIONS),
                 ...$this->matrix(['ESX_FILE'], [...self::MODULES_ACTIONS, ...self::ESX_FILE_MANAGER_ACTIONS]),
                 ...$this->matrix(['TAX_DOCUMENT'], array_values(array_diff(self::TAX_DOCUMENT_ACTIONS, ['VIEW_TAX_ID', 'SIGN']))),
             ],

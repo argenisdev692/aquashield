@@ -1,7 +1,7 @@
 /**
- * The path of a claim from agreement to closing. The agreement, the scope sheet
- * and the estimate are recorded today; the later stages show their name until
- * their modules exist.
+ * The path of a claim from agreement to closing. The agreement, the scope sheet,
+ * the estimate and the invoice are recorded today; the later stages show their
+ * name until their modules exist.
  */
 import {
     Check,
@@ -39,17 +39,34 @@ const estimateNote = (count: number | null, approved: boolean): string => {
     return count === 0 ? 'Pending' : 'In progress';
 };
 
+const invoiceNote = (count: number | null, issued: boolean): string => {
+    if (count === null) {
+        return 'Not available';
+    }
+
+    if (issued) {
+        return 'Issued';
+    }
+
+    return count === 0 ? 'Pending' : 'In progress';
+};
+
 export default function ClaimProgress({
     agreementReady,
     scopeSheetRegisteredAt = null,
     estimateCount = null,
     estimateApproved = false,
+    invoiceCount = null,
+    invoiceIssued = false,
 }: {
     agreementReady: boolean;
     scopeSheetRegisteredAt?: string | null;
     /** Null when this person may not see the claim's estimates. */
     estimateCount?: number | null;
     estimateApproved?: boolean;
+    /** Null when this person may not see the claim's invoices. */
+    invoiceCount?: number | null;
+    invoiceIssued?: boolean;
 }) {
     const stages: Stage[] = [
         {
@@ -73,7 +90,12 @@ export default function ClaimProgress({
             note: estimateNote(estimateCount, estimateApproved),
             done: estimateApproved,
         },
-        { label: 'Invoice', icon: FileText },
+        {
+            label: 'Invoice',
+            icon: FileText,
+            note: invoiceNote(invoiceCount, invoiceIssued),
+            done: invoiceIssued,
+        },
         { label: 'Payment', icon: CreditCard },
         { label: 'Work in progress', icon: Wrench },
         { label: 'Claim closed', icon: CheckCheck },

@@ -349,6 +349,16 @@ enum Permission: string
     case ExportEstimate = 'EXPORT_ESTIMATE';
     // Approving or rejecting is apart from writing: the author does not sign off.
     case ApproveEstimate = 'APPROVE_ESTIMATE';
+    // The invoices of a claim. Which claim is reached is the claim's rule.
+    case ViewAnyInvoice = 'VIEW_ANY_INVOICE';
+    case ViewInvoice = 'VIEW_INVOICE';
+    case CreateInvoice = 'CREATE_INVOICE';
+    case UpdateInvoice = 'UPDATE_INVOICE';
+    case DeleteInvoice = 'DELETE_INVOICE';
+    case RestoreInvoice = 'RESTORE_INVOICE';
+    case BulkDeleteInvoice = 'BULK_DELETE_INVOICE';
+    case BulkRestoreInvoice = 'BULK_RESTORE_INVOICE';
+    case ExportInvoice = 'EXPORT_INVOICE';
     // The scope sheet of a claim. Which claim is reached is the claim's rule.
     case ViewScopeSheet = 'VIEW_SCOPE_SHEET';
     case CreateScopeSheet = 'CREATE_SCOPE_SHEET';

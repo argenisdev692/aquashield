@@ -599,6 +599,29 @@ describe('claim screen', () => {
         );
     });
 
+    it('generates an invoice only once an estimate is approved', () => {
+        const props = {
+            claim: DETAIL,
+            canUpdate: false,
+            canDelete: false,
+            canRestore: false,
+            canAssignPublicAdjuster: false,
+            invoiceCount: 0,
+            canCreateInvoice: true,
+        };
+        const view = render(<ClaimShow {...props} />);
+        const blocked = screen.getByRole('button', { name: 'Generate invoice' });
+
+        expect(blocked).toHaveProperty('disabled', true);
+        expect(screen.getByText('Approve an estimate to generate the invoice.')).toBeTruthy();
+
+        view.rerender(<ClaimShow {...props} invoiceReady />);
+
+        expect(screen.getByRole('button', { name: 'Generate invoice' }).getAttribute('href')).toBe(
+            `/invoices/create?claim=${DETAIL.summary.uuid}`,
+        );
+    });
+
     it('opens the one estimate, or the list when there are several', () => {
         const props = {
             claim: DETAIL,

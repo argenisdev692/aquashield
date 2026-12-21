@@ -120,6 +120,14 @@ export const PRIMARY_NAV: readonly NavItem[] = [
         permission: 'VIEW_ANY_ESTIMATE',
     },
     {
+        label: 'Invoices',
+        href: '/invoices',
+        icon: ReceiptText,
+        keywords: 'invoices billing balance due paid payment claim',
+        section: 'claims',
+        permission: 'VIEW_ANY_INVOICE',
+    },
+    {
         label: 'Customers',
         href: '/customers',
         icon: Contact,

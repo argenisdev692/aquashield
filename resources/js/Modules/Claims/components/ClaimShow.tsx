@@ -15,6 +15,7 @@ import {
     Mail,
     Pencil,
     Phone,
+    ReceiptText,
     RotateCcw,
     Ruler,
     ShieldCheck,
@@ -44,6 +45,7 @@ import {
     type ClaimDetail,
 } from '../definitions';
 import { estimateUrl } from '@/Modules/Estimates/definitions';
+import { invoiceUrl } from '@/Modules/Invoices/definitions';
 import { searchClaimOptions } from '../hooks/claimRequests';
 import { useClaimDocuments } from '../hooks/useClaimDocuments';
 import ClaimIcon from './ClaimIcon';
@@ -74,6 +76,14 @@ export interface ClaimShowProps {
     canCreateEstimate?: boolean;
     /** The scope sheet is registered, so an estimate may be created. */
     estimateReady?: boolean;
+    /** How many invoices the claim has; null when this person may not list them. */
+    invoiceCount?: number | null;
+    latestInvoiceUuid?: string | null;
+    /** Whether one of them was sent or paid. */
+    invoiceIssued?: boolean;
+    canCreateInvoice?: boolean;
+    /** An estimate is approved, so it may be invoiced. */
+    invoiceReady?: boolean;
 }
 
 const MUTED = 'text-surface-600 dark:text-surface-300';
@@ -141,6 +151,11 @@ export default function ClaimShow({
     estimateApproved = false,
     canCreateEstimate = false,
     estimateReady = false,
+    invoiceCount = null,
+    latestInvoiceUuid = null,
+    invoiceIssued = false,
+    canCreateInvoice = false,
+    invoiceReady = false,
 }: ClaimShowProps) {
     const { summary } = claim;
     const writes = useRecordWrites(claimUrl, CLAIMS.singular);
@@ -153,6 +168,7 @@ export default function ClaimShow({
     // Delete and Restore take their own button away: focus lands on the claim's name.
     const headingRef = useRef<HTMLHeadingElement>(null);
     const estimateHintId = useId();
+    const invoiceHintId = useId();
     const focusHeading = (): void => headingRef.current?.focus();
     const [adjuster, setAdjuster] = useState<string | null>(null);
 
@@ -164,6 +180,12 @@ export default function ClaimShow({
             : estimateCount === 1 && latestEstimateUuid !== null
               ? estimateUrl(latestEstimateUuid)
               : estimateUrl(undefined, `?filter[claim]=${summary.uuid}`);
+    const invoicesLink =
+        invoiceCount === null || invoiceCount === 0
+            ? null
+            : invoiceCount === 1 && latestInvoiceUuid !== null
+              ? invoiceUrl(latestInvoiceUuid)
+              : invoiceUrl(undefined, `?filter[claim]=${summary.uuid}`);
     const others = claim.signers.filter((signer) => !signer.is_claimant);
     const notes = [
         ['Description of loss', claim.description_of_loss],
@@ -471,6 +493,52 @@ export default function ClaimShow({
                                         </p>
                                     </div>
                                 ) : null}
+                                {invoicesLink === null ? null : (
+                                    <Button
+                                        render={<Link href={invoicesLink} />}
+                                        nativeButton={false}
+                                    >
+                                        <Eye className="size-4" aria-hidden="true" />
+                                        {invoiceCount === 1
+                                            ? 'View invoice'
+                                            : `View invoices (${invoiceCount})`}
+                                    </Button>
+                                )}
+                                {canCreateInvoice && invoiceReady ? (
+                                    <Button
+                                        variant={invoicesLink === null ? 'default' : 'outline'}
+                                        className={
+                                            invoicesLink === null ? undefined : OUTLINE_ACCENT
+                                        }
+                                        render={
+                                            <Link
+                                                href={invoiceUrl(
+                                                    undefined,
+                                                    `/create?claim=${summary.uuid}`,
+                                                )}
+                                            />
+                                        }
+                                        nativeButton={false}
+                                    >
+                                        <ReceiptText className="size-4" aria-hidden="true" />
+                                        {invoicesLink === null ? 'Generate invoice' : 'New invoice'}
+                                    </Button>
+                                ) : null}
+                                {canCreateInvoice && !invoiceReady ? (
+                                    <div className="flex flex-col gap-1">
+                                        <Button
+                                            disabled
+                                            aria-describedby={invoiceHintId}
+                                            className="bg-surface-200 text-surface-600 disabled:opacity-100 dark:bg-surface-800 dark:text-surface-300"
+                                        >
+                                            <ReceiptText className="size-4" aria-hidden="true" />
+                                            Generate invoice
+                                        </Button>
+                                        <p id={invoiceHintId} className={`text-xs ${MUTED}`}>
+                                            Approve an estimate to generate the invoice.
+                                        </p>
+                                    </div>
+                                ) : null}
                                 {agreementAction}
                                 {canUpdate ? (
                                     <Button
@@ -518,6 +586,8 @@ export default function ClaimShow({
                         scopeSheetRegisteredAt={scopeSheetRegisteredAt}
                         estimateCount={estimateCount}
                         estimateApproved={estimateApproved}
+                        invoiceCount={invoiceCount}
+                        invoiceIssued={invoiceIssued}
                     />
                 </TabsPanel>
 

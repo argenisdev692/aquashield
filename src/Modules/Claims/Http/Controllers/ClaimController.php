@@ -27,6 +27,7 @@ use Shared\Application\DTOs\BulkUuidsData;
 use Shared\Application\DTOs\SelectOptionData;
 use Shared\Domain\Enums\Permission;
 use Shared\Domain\Ports\EstimateDirectory;
+use Shared\Domain\Ports\InvoiceDirectory;
 use Shared\Domain\Ports\ScopeSheetDirectory;
 
 final readonly class ClaimController
@@ -76,15 +77,19 @@ final readonly class ClaimController
     }
 
     /** Includes deleted claims: the screen offers to restore them. */
-    public function show(Request $request, ScopeSheetDirectory $scopeSheets, EstimateDirectory $estimates, string $uuid): InertiaResponse
+    public function show(Request $request, ScopeSheetDirectory $scopeSheets, EstimateDirectory $estimates, InvoiceDirectory $invoices, string $uuid): InertiaResponse
     {
         $actor = $this->actor($request);
         $claim = ClaimAccess::find($actor, $uuid, withTrashed: true);
         $deleted = $claim->deleted_at !== null;
         $canViewScopeSheet = ! $deleted && $actor->can(Permission::ViewScopeSheet->value);
         $scopeSheet = $canViewScopeSheet ? $scopeSheets->overview($claim->id) : null;
-        $claimEstimates = ! $deleted && $actor->can(Permission::ViewAnyEstimate->value) ? $estimates->forClaim($claim->id) : null;
+        $canViewEstimates = ! $deleted && $actor->can(Permission::ViewAnyEstimate->value);
         $canCreateEstimate = ! $deleted && $actor->can(Permission::CreateEstimate->value);
+        $canCreateInvoice = ! $deleted && $actor->can(Permission::CreateInvoice->value);
+        // Read once: the list shows them, and an approved one is what makes an invoice possible.
+        $claimEstimates = $canViewEstimates || $canCreateInvoice ? $estimates->forClaim($claim->id) : null;
+        $claimInvoices = ! $deleted && $actor->can(Permission::ViewAnyInvoice->value) ? $invoices->forClaim($claim->id) : null;
 
         return inertia('Claims/Show', [
             'claim' => $this->detail($claim),
@@ -97,12 +102,19 @@ final readonly class ClaimController
             'scopeSheetPhotos' => $scopeSheet === null ? [] : $scopeSheet->damagePhotoUrls,
             'scopeSheetRegisteredAt' => $scopeSheet?->registeredAt,
             // Null when this person may not list estimates.
-            'estimateCount' => $claimEstimates?->count,
-            'latestEstimateUuid' => $claimEstimates?->latestUuid,
-            'estimateApproved' => $claimEstimates !== null && $claimEstimates->approved,
+            'estimateCount' => $canViewEstimates ? $claimEstimates?->count : null,
+            'latestEstimateUuid' => $canViewEstimates ? $claimEstimates?->latestUuid : null,
+            'estimateApproved' => $canViewEstimates && $claimEstimates?->approved === true,
             'canCreateEstimate' => $canCreateEstimate,
             // An estimate is opened only once the scope sheet is registered.
             'estimateReady' => $canCreateEstimate && $scopeSheets->registeredAmong([$claim->id]) !== [],
+            // Null when this person may not list invoices.
+            'invoiceCount' => $claimInvoices?->count,
+            'latestInvoiceUuid' => $claimInvoices?->latestUuid,
+            'invoiceIssued' => $claimInvoices !== null && $claimInvoices->issued,
+            'canCreateInvoice' => $canCreateInvoice,
+            // Only an approved estimate is invoiced (CreateInvoiceAction).
+            'invoiceReady' => $canCreateInvoice && $claimEstimates?->approved === true,
         ]);
     }
 
