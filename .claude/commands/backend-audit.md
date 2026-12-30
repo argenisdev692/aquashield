@@ -41,9 +41,15 @@ A rule that is in no skill is not a checklist item. Report it separately as `PRO
 
 Security items are never `WARN`. An invariant with no enforcing test is `WARN` at best.
 
-## 4. Report
+## 4. Run tests — last
+
+Only after the checklist and findings are written, as set in `.opencode/rules/rules.md`, "When tests
+run". No test before this step.
+
+## 5. Report
 
 Checklist (`PASS` · `FAIL` · `WARN` · `N/A` with reason), findings by severity, prioritised plan,
-what is already good, what you could not verify, real command output, graph tier and tools used.
+what is already good, what you could not verify, real command output, tests run or record cited,
+graph tier and tools used.
 
 End with: "Do you want me to apply the fixes phase by phase?"

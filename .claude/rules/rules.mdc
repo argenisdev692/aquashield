@@ -69,7 +69,8 @@ Fixing audit findings is a separate request from the developer.
 
 - **Never modify project files**, install anything, migrate, or touch data.
 - Allowed checks: `npm run syn:check` · `format:check` · `lint` · `types:check` · `test:unit` ·
-  `composer analyse` · `composer pint:test` · `composer audit --no-dev` · `php artisan test`.
+  `composer analyse` · `composer pint:test` · `composer audit --no-dev`.
+  `php artisan test` only as the last step (closing gate, "When tests run").
   `npm run build` only for a bundle question. **Not** `module:done`, `module:codegen`, `fix` or
   `doctor --fix`: they rewrite files. Re-indexing the graph is allowed.
 - Every finding: `file:line` · evidence · impact · smallest fix · how to verify · confidence
@@ -102,6 +103,7 @@ session. So:
 - `Read` is legal only for a file you are about to **edit**, or one the graph cannot address (Blade,
   `routes/*.php`, config, `.md`).
 - Never `Read` a file to confirm what `get_code_snippet` or `trace_path` already answered.
+- After an edit, inspect `git diff` or the changed section instead of re-reading the whole file.
 - Never page through a directory to find a symbol — `search_graph(name_pattern)` then `get_code_snippet`.
 - Ask for `fields: [...]` / `detail: "ids"` on `search_graph` when you only need names; check `has_more`
   and page narrow rather than raising `limit`.
@@ -160,7 +162,8 @@ conventions get broken.
   Ask for names first, then read the one implementation you need.
 - After a compaction or a reset, redo step 1 — the generation may have moved under you.
 
-**Report the tier and the graph tools you used** in the closing message. Never claim the graph was
+**Report the tier, the graph tools you used, and which files you read directly and why** in the
+closing message. Never claim the graph was
 used unless graph tool calls actually occurred; a summary of the diff is not a substitute for the
 evidence behind it.
 
@@ -180,7 +183,9 @@ every cited path and re-verify with `grep` before any negative claim ("there is 
 5. Report the tier, the graph tools actually called and the limits.
 
 **Known blind spots:** routes are runtime closures the indexer cannot resolve — read `routes/*.php`
-directly. Blade views are opaque nodes; a view is NOT evidence of a backend feature.
+directly. Blade views are opaque nodes; a view is NOT evidence of a backend feature. Zero callers in
+the graph does not mean unused: Actions and Queries are injected by the container, so search their
+call sites with `search_code` or grep.
 
 ### `parse_partial` here is a parser limit, not a defect
 
@@ -217,6 +222,22 @@ expect, then move on. Both signals are best-effort and must be disclosed, never 
 # [MUST] Module finalization — the closing gate
 
 A change is **not done** until the gate exits 0. Two tiers — pick by what you touched.
+
+## When tests run
+
+- **Before the change: none.** No baseline run: the previous gate is the baseline
+  (`docs/agent/gate.md`, "Last gate").
+- **While working:** only the module touched. `php artisan config:clear`, then
+  `npm run test:module -- {Module}`. A cached config ignores `phpunit.xml` and can reach the shared
+  database.
+- **At the end:** the gate, once, after the last edit. Run it again only if something changed since.
+  Then update the "Last gate" record.
+- **A failure outside your diff:** rerun only that test and report it with its output. The gate still
+  has not passed.
+- **Read-only audit:** no test until the checklist and findings are written. Module target: that
+  module's tests. Whole backend: nothing if the record covers the current code, otherwise
+  `php artisan config:clear` and `php artisan test --parallel --compact`, once. A failing test is a
+  finding. An audit does not update the record.
 
 ## Tier 1 — every module, every refactor (safe)
 
@@ -339,7 +360,7 @@ While iterating:
 ```bash
 vendor/bin/pint --dirty        # in-flight formatter, modified files only
 composer analyse               # PHPStan alone
-npm run test:module -- Booking # only the module's tests
+npm run test:module -- {Module} # only the module's tests
 npm run types:watch            # tsc --noEmit in watch mode
 npm run dev:async              # vite + tsc together
 ```

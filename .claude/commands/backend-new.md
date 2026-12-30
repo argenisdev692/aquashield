@@ -48,13 +48,18 @@ Touch nothing unrelated.
 
 ## 6. Close
 
+Test order: `.opencode/rules/rules.md`, "When tests run". No test before the change; only the module's
+tests while iterating.
+
+Review the final diff first. Then, last, one of these, once:
+
 ```bash
-npm run module:codegen   # a Data class, enum, model or controller changed
+npm run module:codegen   # a Data class, enum, model or controller changed (includes module:done)
 npm run module:done      # otherwise
 ```
 
-Then re-index and run `check_index_coverage` on the changed paths (`rules.md`, closing gate). Review
-the final diff.
+Update the "Last gate" record in `docs/agent/gate.md`, then re-index and run `check_index_coverage` on
+the changed paths (`rules.md`, closing gate).
 
 ## 7. Report
 
