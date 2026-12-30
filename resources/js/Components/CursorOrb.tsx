@@ -1,6 +1,6 @@
 /**
  * CursorOrb — decorative pointer-following glow (reduced-motion safe).
- * React port of the Vue CursorOrb: teleported to <body>, styled through the
+ * Portalled to <body>, styled through the
  * `.cursor-orb` / `.cursor-orb--active` tokens in app.css, writes coalesced to
  * one animation frame, and never attached on coarse pointers or under
  * prefers-reduced-motion.

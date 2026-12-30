@@ -149,9 +149,9 @@ export default function Login() {
         touch: touchLogin,
         clearError: clearLoginError,
     } = useZodForm({
-        // Prefill from the server-provided demo credentials, exactly like the
-        // Vue sign-in: the operator's credentials are the fastest correct path
-        // into a demo environment, and an empty first paint reads as broken.
+        // Prefill from the server-provided demo credentials: they are the
+        // fastest correct path into a demo environment, and an empty first paint
+        // reads as broken.
         initial: {
             email: demoCredentials?.email ?? '',
             password: demoCredentials?.password ?? '',

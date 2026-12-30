@@ -1,6 +1,6 @@
 /**
  * WelcomeFooter — page-level footer for the entry template.
- * React port of the Vue WelcomeFooter: brand block, dispatch chip, legal row
+ * Brand block, dispatch chip, legal row
  * and copyright. Legal pages live on the official site and are linked, never
  * copied.
  */

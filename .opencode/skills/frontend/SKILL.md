@@ -18,11 +18,9 @@ description: React 19.3 + Inertia v3 + strict TypeScript rules — React Compile
 > `addTransitionType`, Fragment refs and `browser()`. Do not pin an exact patch in application code —
 > patches move. A 20.x upgrade is a deliberate, dated migration, not a side effect of `npm update`.
 
-> **Vue 3.5 is not the stack.** The Vue 3.5 + Pinia Colada + PrimeVue/Volt app was replaced by React
-> 19.3 + TanStack Query + shadcn/ui. No `.vue` file, `composables/` hook directory, `pinia`,
-> `@pinia/colada`, `primevue/*`, `@primevue/*`, `tailwindcss-primeui`, `src/volt/` or `motion-v`
-> import is valid in new code. Those are migration leftovers: port the behaviour, do not extend the
-> Vue shape. The UI layer is shadcn/ui source code in `resources/js/Components/ui/` on Base UI.
+> **One frontend stack.** React 19.3 + TanStack Query + shadcn/ui. The UI layer is shadcn/ui source
+> code in `resources/js/Components/ui/` on Base UI. Frontend code outside this stack is a leftover:
+> port the behaviour, do not extend it.
 
 ---
 
@@ -47,7 +45,7 @@ Never hardcode a colour. No hex, no `bg-red-600`, no `bg-[#1b1b18]`. Use a seman
 mapping.
 
 `globals.css` holds the brand ramp (`--color-aq-*`), the surface bridge (`--p-surface-*` →
-`--color-surface-*`, retained from the PrimeUI token names), dark overrides and the `tabular-nums`
+`--color-surface-*`, legacy variable names, kept on purpose), dark overrides and the `tabular-nums`
 utility. A call site that needs a new elevation, glow or mix gets a token there — not a bracket in
 a component.
 
@@ -212,8 +210,8 @@ as 6.0, typically 8–12× faster. Everything deprecated in 6.0 is a hard error 
 `moduleResolution: node`, `target: es5`, AMD/UMD, `esModuleInterop: false`, …); this tsconfig uses
 none of them, and `target` stays `ES2022`.
 
-7.0 ships **no programmatic API**. Tooling that imports the compiler (typescript-eslint, Vue/Svelte/
-Astro template checkers, ts-morph codemods) needs TypeScript 6 until 7.1 lands that API — use the
+7.0 ships **no programmatic API**. Tooling that imports the compiler (typescript-eslint, template
+checkers, ts-morph codemods) needs TypeScript 6 until 7.1 lands that API — use the
 `npm:@typescript/typescript6` alias only when such a tool is actually added. The gate itself is
 `npx tsc --noEmit`, which is native and needs no alias. Do not add a tool that requires the API
 without wiring that alias first.
@@ -298,8 +296,7 @@ variables, aliases `@/components`, `@/components/ui`, `@/lib/utils`.
 - **`Skeleton` is the loading primitive.** Add it with `npx shadcn@latest add skeleton`; compose
   table, card and panel skeletons from it. Do not hand-roll `animate-pulse` divs at a call
   site — the primitive carries `motion-reduce` and the token background.
-- Never install `radix-ui`, `@radix-ui/*`, `primevue`, `@primevue/*`, `pinia`, `@pinia/colada` or
-  a second component library. If a primitive is missing, compose the existing ones or add the
+- Never install `radix-ui`, `@radix-ui/*` or a second component library. If a primitive is missing, compose the existing ones or add the
   shadcn component with the CLI.
 - Variants live in the primitive (`cva` + `buttonVariants`). Do not re-style a primitive with a
   long `className` at every call site; edit the primitive — that is the point of code ownership.
@@ -517,8 +514,7 @@ import type { DateSelectInfo } from '@fullcalendar/react';
 The v7 type names are `DateSelectInfo`, `DateClickInfo`, `EventClickInfo` — not the old
 `DateSelectArg` / `DateClickArg`.
 
-Never install `@fullcalendar/daygrid`, `@fullcalendar/timegrid` or the Vue connector. Never install
-`motion-v` — that is the Vue package. Resource/scheduler views are a separate **premium** package;
+Never install `@fullcalendar/daygrid` or `@fullcalendar/timegrid`. Resource/scheduler views are a separate **premium** package;
 check the v7 pricing page before adding one.
 
 v7 renamed: `eventClassNames` → `eventClass`; `eventBackgroundColor` / `eventBorderColor` →

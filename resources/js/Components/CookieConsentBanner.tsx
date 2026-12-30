@@ -1,7 +1,7 @@
 /**
  * CookieConsentBanner — GDPR-style cookie notice at the bottom.
  *
- * Ported from the Vue CookieConsentBanner. The server owns the decision:
+ * The server owns the decision:
  * `cookieConsent` is `null` unless this visitor still owes an answer, so
  * "is the banner showing" is a fact the backend already sent rather than a
  * guess made here. The accept call goes through Inertia's `useHttp` — not a

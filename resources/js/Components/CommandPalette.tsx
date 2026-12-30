@@ -1,10 +1,9 @@
 /**
  * CommandPalette — ⌘/Ctrl-K search overlay.
  *
- * Ported from the Vue CommandPalette: a Base UI dialog (portal, backdrop, focus
- * trap and Esc handling ride along for free) styled after the Vue screen — a
- * 40rem panel anchored at the top, grouped command list with roving keyboard
- * navigation, empty state and footer hints.
+ * A Base UI dialog (portal, backdrop, focus trap and Esc handling ride along
+ * for free) styled as a 40rem panel anchored at the top: grouped command list
+ * with roving keyboard navigation, empty state and footer hints.
  */
 import { useEffect, useId, useRef } from 'react';
 import { Search } from 'lucide-react';

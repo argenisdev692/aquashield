@@ -2,10 +2,9 @@
  * BrandMarkScene — the canvas shell for the shield's water moment.
  *
  * Kept separate from the particles so the camera and renderer settings are
- * readable in one place. Mirrors the Vue `TresCanvas` defaults the production
- * build shipped: transparent clear (`alpha` + `clearAlpha=0`) so the navy
- * section shows through behind the cloud, `antialias: false` (ambience, not a
- * game), DPR capped at 1.5 and `powerPreference: low-power`.
+ * readable in one place: transparent clear (`alpha` + `clearAlpha=0`) so the
+ * navy section shows through behind the cloud, `antialias: false` (ambience,
+ * not a game), DPR capped at 1.5 and `powerPreference: low-power`.
  */
 import { Suspense } from 'react';
 import { Canvas } from '@react-three/fiber';

@@ -11,7 +11,7 @@ use Spatie\LaravelData\Data;
  * `HandleInertiaRequests::share()`.
  *
  * `null` is the normal case, not the exception: it means "this visitor already
- * consented" (or the banner is switched off), and the Vue banner renders
+ * consented" (or the banner is switched off), and the banner renders
  * nothing. That keeps the decision server-owned — the client never re-derives
  * consent from `document.cookie`, which is what the package's own Blade+JS
  * banner does and why it cannot be made HttpOnly.
@@ -31,7 +31,7 @@ final class CookieConsentData extends Data
         /**
          * Where to POST the decision, resolved through `route()` so the URL is
          * declared once in `routes/web.php` and never duplicated as a string
-         * literal in a `.vue` file.
+         * literal in a component.
          */
         public readonly string $endpoint,
     ) {}

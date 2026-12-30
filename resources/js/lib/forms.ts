@@ -1,5 +1,5 @@
 /**
- * useZodForm — React port of the Vue form engine.
+ * useZodForm — the form engine.
  *
  * Inertia owns the request and the server-side error bag; Zod owns the client
  * contract. Built on @inertiajs/react's useForm and Zod validation.

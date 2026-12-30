@@ -1,6 +1,5 @@
 /**
  * Branded auth shell shared by all Fortify screens.
- * React port of the Vue AuthLayout.
  * Always dark, with its own .dark scope.
  */
 import { lazy, Suspense } from 'react';

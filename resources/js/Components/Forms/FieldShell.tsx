@@ -1,6 +1,5 @@
 /**
  * FieldShell — label + control + hint + error with ARIA wiring.
- * React port of the Vue Form Kit FieldShell.
  *
  * Provides ids derived from the field name so FormErrorSummary can link
  * to the control, and hint/error ids referenced through aria-describedby.

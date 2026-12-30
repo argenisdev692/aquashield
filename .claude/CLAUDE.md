@@ -51,8 +51,8 @@ re-index rule live in `.opencode/rules/rules.md`. Read-only audits do not run th
 
 `codebase-memory-mcp` is the primary structural navigation tool. This working tree's graph project is
 the one whose `root_path` in `list_projects` equals the working directory:
-`C-Users-Lenovo-Herd-aquashield-react` for `C:/Users/Lenovo/Herd/aquashield-react`. Other indexed
-checkouts (`C-Users-Lenovo-Herd-aquashield`, `-vue`, `-react-2`) are not this tree.
+`C-Users-Lenovo-Herd-aquashield-react` for `C:/Users/Lenovo/Herd/aquashield-react`. Any other
+indexed checkout (such as `C-Users-Lenovo-Herd-aquashield` or `-react-2`) is not this tree.
 
 - Before opening source: `index_status` → `get_architecture` → `search_graph` for the named symbols.
 - Retrieve by symbol: `search_graph` → `trace_path` → `get_code_snippet`.

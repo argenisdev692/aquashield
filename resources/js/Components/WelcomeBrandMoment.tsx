@@ -1,6 +1,6 @@
 /**
  * WelcomeBrandMoment — animated brand reveal for welcome screen.
- * React port of the Vue WelcomeBrandMoment: the shield assembles out of water
+ * The shield assembles out of water
  * behind an IntersectionObserver-gated, reduced-motion-aware R3F canvas, with
  * the still mark as the poster.
  */

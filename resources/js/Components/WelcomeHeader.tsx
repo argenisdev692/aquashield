@@ -1,6 +1,6 @@
 /**
  * WelcomeHeader — fixed entry header for the welcome screen.
- * React port of the Vue WelcomeHeader: transparent over the hero, condensed
+ * Transparent over the hero, condensed
  * to glass once the page scrolls, with the brand mark, dispatch line and the
  * guest auth entries.
  */

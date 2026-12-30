@@ -164,7 +164,7 @@ final class SecurityHeaders
     /**
      * Scoped CSP for the Horizon/Telescope dashboards only (see
      * {@see self::isMonitoringRequest()}). Both dashboards inline their CSS/JS
-     * without a nonce, so `'unsafe-inline'` is required here; their Vue 3
+     * without a nonce, so `'unsafe-inline'` is required here; their bundled
      * runtime also compiles templates via `new Function()`, so `'unsafe-eval'`
      * is required on `script-src`. `fonts.bunny.net` serves the Figtree
      * webfont both dashboards load.

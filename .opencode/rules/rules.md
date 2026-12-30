@@ -46,12 +46,12 @@ other file is a bug to fix. If a skill covers the task, read it first.
 | React Compiler   | 1.0.0                         | `babel-plugin-react-compiler` run by `@rolldown/plugin-babel` in `vite.config.js`. Memoises automatically — do not add `useMemo`/`useCallback` by reflex                                                                                                                                                                                            |
 | FullCalendar     | 7.1.5 (`@fullcalendar/react`) | Views are `@fullcalendar/react/<view>` subpaths. The standalone `@fullcalendar/daygrid` etc. packages were **removed in v7**                                                                                                                                                                                        |
 | dnd kit          | 0.5.3 (`@dnd-kit/react`)      | The only drag-and-drop engine, behind `SortableList` (pointer, touch and keyboard). Pre-1.0: pin the minor and read the changelog before a bump. The classic `@dnd-kit/core` + `@dnd-kit/sortable` (last published Dec 2024) are not used |
-| Motion for React | 14.14.0 (`framer-motion`)     | Official Motion for React. **`motion-v` is Vue-only and banned**                                                                                                                                                                                                                                                    |
+| Motion for React | 14.14.0 (`framer-motion`)     | Official Motion for React.                                                                                                                                                                                                                                                                                          |
 | TypeScript       | 7.0.2                         | `strict: true`, `noEmit`, native Go `tsc` (8–12× faster). 7.0 has **no programmatic API** (7.1 adds it); alias `npm:@typescript/typescript6` only if a compiler-API tool is added. The gate is `npx tsc --noEmit`                                                                                                   |
 | Vite             | 8.3.8                         | With `laravel-vite-plugin` 3.2. `build.sourcemap: false` is still a documented OWASP gap — see `owasp/STACK.md` §17                                                                                                                                                                                                 |
 
-> **The Vue 3.5 app is gone.** Pinia, Pinia Colada, PrimeVue, Volt, `tailwindcss-primeui`, `motion-v`, `.vue` files and `composables/` directories are migration leftovers, not alternatives. New
-> code is React 19.3 + Inertia 3 + TanStack Query + shadcn/ui on Base UI. If you find one of those leftovers, port it to the module `hooks/` + `Components/ui/` shape or flag it — never extend it.
+> **One frontend stack.** New code is React 19.3 + Inertia 3 + TanStack Query + shadcn/ui on Base UI. If you find frontend code
+> outside that stack, port it to the module `hooks/` + `Components/ui/` shape or flag it — never extend it.
 
 **Tooling that is installed but not in the gate:** `rector/rector` + `driftingly/rector-laravel` (no
 `rector.php` config, no gate step — available for a deliberate modernisation pass, never automatic),
@@ -119,8 +119,8 @@ tier, bounded scope and the question — never "look around and tell me".
 - **This working tree's graph project is the one whose `root_path` in `list_projects` equals the working
   directory** — `C-Users-Lenovo-Herd-aquashield-react` for `C:/Users/Lenovo/Herd/aquashield-react`. The name
   `index_repository` derives from the path, so never pass an explicit `name:` (that is how a second, stale
-  project gets created). `C-Users-Lenovo-Herd-aquashield` (`root_path` `C:/Users/Lenovo/Herd/aquashield`),
-  `-vue` and `-react-2` are **different** checkouts; do not query them for this tree. Verify with
+  project gets created). Every other indexed checkout, such as `C-Users-Lenovo-Herd-aquashield` (`root_path`
+  `C:/Users/Lenovo/Herd/aquashield`) or `-react-2`, is a **different** tree; do not query it for this one. Verify with
   `index_status` (`indexed_at`, `nodes`/`edges`, `root_path`) before trusting it; `list_projects` showing
   two entries with the same `root_path` means exactly one of them is stale.
 - `.cbmignore` (repo root, gitignore syntax) lists what must **not** be indexed: generated output,
@@ -134,7 +134,7 @@ tier, bounded scope and the question — never "look around and tell me".
 
 The graph is **mandatory** for every command and task that touches source code. If the MCP is
 unavailable, say so, fall back to targeted `grep` and reads, and mark the result unverified by graph.
-Indexed projects whose `root_path` is not this working tree (`C-Users-Lenovo-Herd-aquashield`, `-vue`,
+Indexed projects whose `root_path` is not this working tree (such as `C-Users-Lenovo-Herd-aquashield` or
 `-react-2`) are different checkouts: never query them for this tree.
 
 The first request of a session arrives with no context: the module that owns the code, the

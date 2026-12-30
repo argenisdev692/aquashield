@@ -1,6 +1,6 @@
 /**
  * WelcomeHero — hero section for welcome screen.
- * React port of the Vue WelcomeHero: kinetic headline, shield mark with the
+ * Kinetic headline, shield mark with the
  * rising tide, live Houston clock, gradient mesh field and the one CTA.
  */
 import { useEffect, useState } from 'react';

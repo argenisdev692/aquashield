@@ -1,6 +1,5 @@
 /**
  * App shell — header, primary rail, mobile drawer, palette.
- * React port of the Vue AppLayout.
  *
  * The header carries the global, page-level controls (search, inbox, theme).
  * The identity lives in the rail footer, so it is never shown twice.

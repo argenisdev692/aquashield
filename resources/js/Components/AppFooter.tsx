@@ -1,6 +1,6 @@
 /**
  * AppFooter — slim legal/copyright line shared by every app shell.
- * React port of the Vue AppFooter: one component, both shells.
+ * One component, both shells.
  *
  * No top border: the footer is the end of the page, not a box. The gap above
  * it is the divider, and the gutters match `<main>` so the copyright text sits

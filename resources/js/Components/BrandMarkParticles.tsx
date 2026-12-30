@@ -1,6 +1,6 @@
 /**
  * BrandMarkParticles — the shield as a cloud of water, sampled from the logo's
- * own alpha channel. React Three Fiber port of the Vue/Three version.
+ * own alpha channel. Rendered with React Three Fiber.
  *
  * It assembles once and holds: motion that starts by itself must end within
  * five seconds (WCAG 2.2.2). After that only the pointer moves it.

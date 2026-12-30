@@ -55,7 +55,7 @@ resources/
     └── errors/
 ```
 
-**There is no `src/volt/` and no `resources/js/types/`.** The type surface is
+**There is no `resources/js/types/`.** The type surface is
 `resources/js/generated/generated.d.ts` plus ambient `*.d.ts` files placed next to the code that
 needs them. If a shared type appears twice, that is a `Data` class missing from
 `typescript:transform`, not a folder to create.
@@ -191,7 +191,7 @@ Primitives are **copies in your repo**, not an npm component library. `npx shadc
 | Form draft                | `lib/forms.ts` (`useZodForm`) + `Components/Forms`                           | a second form state owner                      |
 | Theme / sidebar           | `lib/theme.ts` (`useTheme`, `useSidebar`)                                    | anywhere else                                  |
 
-No Redux, Zustand, Jotai or Pinia is installed. Adding one is an architecture change, not a
+No Redux, Zustand or Jotai is installed. Adding one is an architecture change, not a
 convenience: name the state, name the consumers, and document it here first.
 
 Network hooks live in `Modules/{ctx}/hooks/`: one file per concern (`useEntities.ts` list,

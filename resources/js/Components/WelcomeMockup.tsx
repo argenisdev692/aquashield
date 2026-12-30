@@ -1,6 +1,6 @@
 /**
  * WelcomeMockup — product band: the app shown, not described.
- * React port of the Vue WelcomeMockup: whileInView entrance from lib/motion,
+ * whileInView entrance from lib/motion,
  * product-frame settle on the plate and a one-shot specular pass.
  */
 import { useRef } from 'react';

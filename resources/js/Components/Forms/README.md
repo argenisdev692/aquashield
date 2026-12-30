@@ -63,7 +63,7 @@ Contract:
 
 ## Fields
 
-Every field is controlled with `value` + `onChange`; none uses Vue `v-model`.
+Every field is controlled with `value` + `onChange`.
 
 ```tsx
 <SelectField
@@ -318,10 +318,10 @@ submit before Zod runs and show a second, browser-language message.
 - Icon-only controls need `aria-label`.
 - Focus is never removed; reduced-motion is respected by `AppButton`.
 
-## Gap matrix vs the Vue reference kit (`resources/js-argenis-hub`)
+## Gap matrix vs the reference kit
 
-The reference app is Vue 3.5 + TanStack Form; do not copy its SFCs. Port the
-behaviour to React/Base UI only when a real screen needs it.
+The reference kit is a separate codebase built on TanStack Form; do not copy its
+components. Port the behaviour to React/Base UI only when a real screen needs it.
 
 | Capability                                   | AquaShield today                                            | Reference kit                                         | Status                    |
 | -------------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------- | ------------------------- |
@@ -334,8 +334,8 @@ behaviour to React/Base UI only when a real screen needs it.
 | Avatar cropper                               | **`AvatarCropperField`**                                    | `AvatarCropperInput`                                  | Done                      |
 | Form dialog / sheet with dirty guard         | **`FormDialog` / `FormSheet`**                              | `FormDialog` / `FormSheet`                            | Done                      |
 | Calendar date picker                         | **`DatePickerField`** (+ native `DateField`)                | `DatePickerInput`                                     | Done                      |
-| OTP input                                    | **`OtpField` implemented and wired into Login**             | `vue-input-otp` (auth screens)                        | Done                      |
-| Radio group / switch                         | **`RadioGroupField` / `SwitchField`**                       | shadcn-vue primitives                                 | Done                      |
+| OTP input                                    | **`OtpField` implemented and wired into Login**             | OTP input (auth screens)                              | Done                      |
+| Radio group / switch                         | **`RadioGroupField` / `SwitchField`**                       | UI primitives                                         | Done                      |
 | Sortable arbitrary list                      | **`SortableList`** (drag + keyboard + touch buttons)        | `SortableList`                                        | Done                      |
 | Form section / long-form layout              | **`FormSection`**                                           | `FieldSet` / `FieldLegend`                            | Done                      |
 | Rich text                                    | No                                                          | `RichTextInput` (Tiptap; deliberately lazy)           | P2, dependency decision   |

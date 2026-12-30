@@ -1,6 +1,6 @@
 /**
  * WelcomeWhy — floating "In the workspace" bar for welcome screen.
- * React port of the Vue WelcomeWhy: whileInView reveal on the one glass panel
+ * whileInView reveal on the one glass panel
  * of the page.
  */
 import { motion } from 'framer-motion';

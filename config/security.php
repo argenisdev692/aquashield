@@ -30,8 +30,8 @@ return [
             'script_src' => [],
             // Pusher/Reverb, CDNs: same-origin is default, extend here.
             'connect_src' => [],
-            // PrimeVue/Volt draw their icon set as inline `data:image/svg+xml`
-            // URIs. Without `data:` every icon in the app is blocked by CSP.
+            // `data:` covers images built in the browser: the two-factor QR code
+            // (`useTwoFactorSettings`) and signature pads (`SignatureField`).
             // `blob:` is the preview of a file the user just chose
             // (`URL.createObjectURL` in `useFilePreviews`: portfolio, post and
             // avatar uploads). Only a script of this origin can mint one and it

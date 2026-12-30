@@ -1,6 +1,6 @@
 /**
  * WelcomePaths — four entries, one per working screen.
- * React port of the Vue WelcomePaths: whileInView reveal with per-card stagger.
+ * whileInView reveal with per-card stagger.
  */
 import { motion } from 'framer-motion';
 import { Link } from '@inertiajs/react';

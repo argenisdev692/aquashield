@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Server-side half of the idle-session control.
  *
- * The Vue dialog is UX: it warns at `warn_after_minutes` and signs out after
+ * The client dialog is UX: it warns at `warn_after_minutes` and signs out after
  * the grace period. This middleware is the trust boundary. It runs on every
  * authenticated web request, compares the session's `auth.last_activity_at`
  * with the same policy, and invalidates a session that ignored the warning.

@@ -1,14 +1,12 @@
 /**
- * Shared motion vocabulary for the Welcome screen — the React port of the
- * Vue `motion-v` variants that used to live inline in each component.
+ * Shared motion vocabulary for the Welcome screen.
  *
  * Frontend invariant: variants and transitions come from here, never inline.
  * The entrance stagger, the rise, the word reveal, the scroll reveal and the
  * product-frame settle all read from this module so a motion change is one edit.
  *
- * Every variant is reduced-motion aware — the same `prefers-reduced-motion`
- * branch the Vue `motion-v` computed variants carried — so the OS-level kill
- * switch collapses the stagger, the rise and the word blur instead of animating.
+ * Every variant is reduced-motion aware (`prefers-reduced-motion`), so the OS-level
+ * kill switch collapses the stagger, the rise and the word blur instead of animating.
  */
 import { useReducedMotion, type Variants } from 'framer-motion';
 

@@ -75,7 +75,7 @@ class HandleInertiaRequests extends Middleware
             ],
             // null whenever the visitor owes no decision, which is the common
             // case: one shared prop, typed from `CookieConsentData` via
-            // `typescript:transform`, and the Vue banner renders nothing for it.
+            // `typescript:transform`, and the banner renders nothing for it.
             'cookieConsent' => app(PendingCookieConsent::class)($request),
 
             // Null for guests. Authenticated pages mount the idle warning with

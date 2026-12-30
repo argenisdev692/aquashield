@@ -1,5 +1,4 @@
 @import 'tailwindcss';
-/* PrimeVue removed; shadcn/ui on Tailwind v4 is the UI layer. */
 @import './globals.css';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
@@ -161,7 +160,7 @@
   Cursor orb — a soft accent glow that follows the pointer anywhere on the
   page.
 
-  `CursorOrb.vue` writes --cursor-x / --cursor-y on pointermove and adds
+  `CursorOrb.tsx` writes --cursor-x / --cursor-y on pointermove and adds
   `--active` after the first move, so it never flashes at the 0,0 corner on
   load. `pointer-events: none` means it never intercepts a click or a hover.
 

@@ -1,6 +1,6 @@
 /**
  * Welcome page — landing screen with brand components.
- * React port of the Vue Welcome page: the kinetic hero, the floating Why bar,
+ * The kinetic hero, the floating Why bar,
  * the brand moment, the workspace paths and the footer.
  */
 import { Head, usePage } from '@inertiajs/react';
