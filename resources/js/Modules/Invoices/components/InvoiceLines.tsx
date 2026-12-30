@@ -13,7 +13,11 @@ import { blankLine, MAX_ITEMS, type InvoiceLine } from '../schemas/invoice';
 
 interface InvoiceLinesProps {
     lines: InvoiceLine[];
-    onChange: (lines: InvoiceLine[]) => void;
+    /**
+     * `changed` names the fields that were written (`items.0.rate`). It is left
+     * out when rows move, because every message then points at another row.
+     */
+    onChange: (lines: InvoiceLine[], changed?: readonly string[]) => void;
     errorFor: (path: string) => string | undefined;
     disabled: boolean;
 }
@@ -53,11 +57,14 @@ export default function InvoiceLines({ lines, onChange, errorFor, disabled }: In
     const add = (): void => {
         focusTarget.current = `items.${lines.length}.service_name`;
         setAnnouncement(`Line ${lines.length + 1} added.`);
-        onChange([...lines, blankLine(nextKey())]);
+        onChange([...lines, blankLine(nextKey())], []);
     };
 
     const update = (index: number, patch: Partial<InvoiceLine>): void => {
-        onChange(lines.map((line, at) => (at === index ? { ...line, ...patch } : line)));
+        onChange(
+            lines.map((line, at) => (at === index ? { ...line, ...patch } : line)),
+            Object.keys(patch).map((key) => `items.${index}.${key}`),
+        );
     };
 
     const move = (index: number, by: -1 | 1): void => {
@@ -111,6 +118,10 @@ export default function InvoiceLines({ lines, onChange, errorFor, disabled }: In
                             >
                                 <fieldset className="flex min-w-0 flex-col gap-3">
                                     <legend className="sr-only">Line {index + 1}</legend>
+                                    {/* The error summary names lines by number; the legend says it aloud. */}
+                                    <p aria-hidden="true" className="text-xs font-semibold">
+                                        Line {index + 1}
+                                    </p>
                                     <div className="grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
                                         <TextField
                                             {...field('service_name', 'Product or service')}

@@ -36,7 +36,7 @@ const lineSchema = z.object({
     service_name: bounded(255).min(1, 'Enter the item name'),
     description: bounded(2000),
     unit: bounded(20).min(1, 'Enter the unit'),
-    quantity: lineFigure('Enter a quantity from 0, up to two decimals'),
+    quantity: lineFigure('Enter a quantity from 0 to 1,000,000, up to two decimals'),
     rate: lineFigure('Enter a rate from 0 to 1,000,000, up to two decimals'),
     taxable: z.boolean(),
 });

@@ -17,6 +17,8 @@ vi.mock('@/Layouts/AppLayout', () => ({
 }));
 
 import InvoicesCreate from '@/pages/Invoices/Create';
+import InvoicesEdit from '@/pages/Invoices/Edit';
+import InvoicesIndex from '@/pages/Invoices/Index';
 import InvoicesShow from '@/pages/Invoices/Show';
 import {
     draftInvoiceForm,
@@ -210,5 +212,172 @@ describe('invoice screens', () => {
         expect(screen.getByDisplayValue('Drywall')).toBeTruthy();
         expect(screen.getByDisplayValue('Rosa Delgado')).toBeTruthy();
         expect(await a11yViolations(container)).toEqual([]);
+    });
+
+    it('creates the invoice of an unchanged estimate', () => {
+        render(
+            <InvoicesCreate
+                claim={{ value: source.claim_uuid, label: 'CLM-100' }}
+                claimNotReady={false}
+                source={source}
+                today="2026-12-21"
+            />,
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: 'Create invoice' }));
+
+        expect(submitted).toHaveBeenCalledWith('/invoices', expect.anything(), expect.anything());
+    });
+
+    it('keeps what was typed when someone else saved first, until told otherwise', () => {
+        const draft = { ...detail, summary: { ...detail.summary, status: 'draft' } };
+        const theirs = {
+            ...draft,
+            bill_to_address: '9 Their Road',
+            summary: { ...draft.summary, updated_at: '2026-12-21T12:00:00+00:00' },
+        };
+        const view = render(<InvoicesEdit invoice={draft} />);
+        fireEvent.change(screen.getByDisplayValue('1 Main St, Houston TX'), {
+            target: { value: '2 My Street' },
+        });
+
+        view.rerender(<InvoicesEdit invoice={theirs} />);
+
+        expect(screen.getByDisplayValue('2 My Street')).toBeTruthy();
+        expect(screen.getByText(/Someone else saved this invoice/)).toBeTruthy();
+
+        fireEvent.click(screen.getByRole('button', { name: /load their version/ }));
+
+        expect(screen.getByDisplayValue('9 Their Road')).toBeTruthy();
+        expect(screen.queryByText(/Someone else saved this invoice/)).toBeNull();
+    });
+
+    const createScreen = () =>
+        render(
+            <InvoicesCreate
+                claim={{ value: source.claim_uuid, label: 'CLM-100' }}
+                claimNotReady={false}
+                source={source}
+                today="2026-12-21"
+            />,
+        );
+
+    it('keeps the message of one line while another is corrected', () => {
+        createScreen();
+        const [first, second] = screen.getAllByRole('textbox', { name: /^Rate/ });
+        fireEvent.change(first!, { target: { value: 'x' } });
+        fireEvent.change(second!, { target: { value: 'y' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Create invoice' }));
+        expect(first!.getAttribute('aria-invalid')).toBe('true');
+
+        fireEvent.change(first!, { target: { value: '5' } });
+
+        expect(first!.getAttribute('aria-invalid')).toBeNull();
+        expect(second!.getAttribute('aria-invalid')).toBe('true');
+        expect(submitted).not.toHaveBeenCalled();
+    });
+
+    it('keeps focus and says what happened when lines are added, moved and removed', () => {
+        createScreen();
+        const names = () =>
+            screen
+                .getAllByRole('textbox', { name: /^Product or service/ })
+                .map((input) => input.getAttribute('value'));
+
+        fireEvent.click(screen.getByRole('button', { name: 'Add line' }));
+        expect(document.activeElement?.getAttribute('name')).toBe('items.2.service_name');
+        expect(screen.getByText('Line 3 added.')).toBeTruthy();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Move line 2 up' }));
+        expect(names()).toEqual(['Labor', 'Drywall', '']);
+        expect(document.activeElement?.getAttribute('name')).toBe('items.0.move-down');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Remove line 3' }));
+        expect(names()).toEqual(['Labor', 'Drywall']);
+        expect(document.activeElement?.getAttribute('name')).toBe('items.1.service_name');
+        expect(screen.getByText('Line 3 removed.')).toBeTruthy();
+    });
+
+    it.each([
+        [
+            'Show',
+            <InvoicesShow
+                key="show"
+                invoice={detail}
+                canUpdate
+                canSend
+                canReopen
+                canPay
+                canCancel
+                canDelete
+                canRestore={false}
+                canViewClaim
+                canViewEstimate
+            />,
+        ],
+        [
+            'Edit',
+            <InvoicesEdit
+                key="edit"
+                invoice={{ ...detail, summary: { ...detail.summary, status: 'draft' } }}
+            />,
+        ],
+        [
+            'Index',
+            <InvoicesIndex
+                key="index"
+                invoices={{ data: [detail.summary], current_page: 1, per_page: 15, total: 1 }}
+                filters={{
+                    search: null,
+                    trashed: false,
+                    sort: '-created_at',
+                    page: 1,
+                    perPage: 15,
+                    status: null,
+                    claim: null,
+                    dateFrom: null,
+                    dateTo: null,
+                }}
+                canCreate
+                canView
+                canUpdate
+                canDelete
+                canRestore
+                canBulkDelete
+                canBulkRestore
+                canExport
+            />,
+        ],
+    ])('%s has no structural violations', async (_name, page) => {
+        const { container } = render(page);
+
+        expect(await a11yViolations(container)).toEqual([]);
+    });
+
+    it('says why a PDF could not be downloaded, and stays on the invoice', async () => {
+        const fetchPdf = vi
+            .fn<typeof fetch>()
+            .mockResolvedValue(new Response(null, { status: 429 }));
+        vi.stubGlobal('fetch', fetchPdf);
+        render(
+            <InvoicesShow
+                invoice={detail}
+                canUpdate={false}
+                canSend={false}
+                canReopen={false}
+                canPay={false}
+                canCancel={false}
+                canDelete={false}
+                canRestore={false}
+                canViewClaim={false}
+                canViewEstimate={false}
+            />,
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: 'Download PDF' }));
+
+        expect((await screen.findByRole('alert')).textContent).toContain('Too many downloads');
+        expect(fetchPdf.mock.calls[0]?.[0]).toBe(`/invoices/${detail.summary.uuid}/pdf`);
+        vi.unstubAllGlobals();
     });
 });

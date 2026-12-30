@@ -1,4 +1,5 @@
 import { Head } from '@inertiajs/react';
+import { useState } from 'react';
 import AppLayout from '@/Layouts/AppLayout';
 import InvoiceForm from '@/Modules/Invoices/components/InvoiceForm';
 import { invoiceUrl, type InvoiceDetail } from '@/Modules/Invoices/definitions';
@@ -6,6 +7,7 @@ import { invoiceUrl, type InvoiceDetail } from '@/Modules/Invoices/definitions';
 export default function InvoicesEdit({ invoice }: { invoice: InvoiceDetail }) {
     const { summary } = invoice;
     const title = `Edit invoice ${summary.number}`;
+    const [reloads, setReloads] = useState(0);
 
     return (
         <AppLayout
@@ -17,8 +19,12 @@ export default function InvoicesEdit({ invoice }: { invoice: InvoiceDetail }) {
             ]}
         >
             <Head title={title} />
-            {/* Keyed: a newer version of the draft replaces what the form holds. */}
-            <InvoiceForm key={`${summary.uuid}:${summary.updated_at}`} invoice={invoice} />
+            {/* Keyed by invoice, not by version: a refused save must keep what was typed. */}
+            <InvoiceForm
+                key={`${summary.uuid}:${reloads}`}
+                invoice={invoice}
+                onReload={() => setReloads((count) => count + 1)}
+            />
         </AppLayout>
     );
 }

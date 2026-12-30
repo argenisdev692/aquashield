@@ -338,6 +338,48 @@ export function useZodForm<T extends FormDataType<T>>(options: UseZodFormOptions
         clearError(field);
     };
 
+    /**
+     * A write to part of a list. `setField` drops every message under the field,
+     * which hides the errors of the rows that were not touched; this drops the
+     * list's own message and those of `changed` (`items.0.rate`) only.
+     */
+    const setFieldAt = <K extends Extract<keyof T, string>>(
+        field: K,
+        value: T[K],
+        changed: readonly string[],
+    ): void => {
+        setData((previous) => ({ ...previous, [field]: value }) as T);
+        setClientErrors((current) => {
+            if (!(field in current)) {
+                return current;
+            }
+
+            const next: FormErrorMap = { ...current };
+            delete next[field];
+
+            return next;
+        });
+        setClientNestedErrors((current) => {
+            if (!changed.some((path) => path in current)) {
+                return current;
+            }
+
+            const next: FormErrorMap = { ...current };
+
+            for (const path of changed) {
+                delete next[path];
+            }
+
+            return next;
+        });
+
+        for (const key of Object.keys(serverErrors ?? {})) {
+            if (key === field || changed.includes(key)) {
+                clearServerErrors(key as FormDataKeys<T>);
+            }
+        }
+    };
+
     /** One atomic write for an address selection (seven fields, one render). */
     const setFields = (patch: Partial<T>): void => {
         const fields = Object.keys(patch);
@@ -385,6 +427,7 @@ export function useZodForm<T extends FormDataType<T>>(options: UseZodFormOptions
         clearError,
         clearErrors,
         setField,
+        setFieldAt,
         setFields,
         submit,
     };

@@ -1,5 +1,6 @@
 /** Choose the claim and its approved estimate, then fill the draft. */
 import { Head, router } from '@inertiajs/react';
+import { useState } from 'react';
 import { FilterSelectField, FormAlert, SelectField } from '@/Components/Forms';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import AppLayout from '@/Layouts/AppLayout';
@@ -16,13 +17,22 @@ interface Props {
     today: string;
 }
 
-const choose = (claim: string, estimate?: string): void => {
-    const query = new URLSearchParams({ claim, ...(estimate !== undefined && { estimate }) });
-
-    router.visit(invoiceUrl(undefined, `/create?${query}`));
-};
-
 export default function InvoicesCreate({ claim, claimNotReady, source, today }: Props) {
+    // The old draft is still on screen while another claim or estimate loads: it takes no input.
+    const [switching, setSwitching] = useState(false);
+
+    const choose = (claimUuid: string, estimate?: string): void => {
+        const query = new URLSearchParams({
+            claim: claimUuid,
+            ...(estimate !== undefined && { estimate }),
+        });
+
+        router.visit(invoiceUrl(undefined, `/create?${query}`), {
+            onStart: () => setSwitching(true),
+            onFinish: () => setSwitching(false),
+        });
+    };
+
     return (
         <AppLayout
             title="New invoice"
@@ -58,6 +68,7 @@ export default function InvoicesCreate({ claim, claimNotReady, source, today }: 
                             emptyText="No claim with an approved estimate."
                             hint="Only claims with an approved estimate are listed."
                             clearable={false}
+                            disabled={switching}
                             required
                         />
                         {source === null ? null : (
@@ -74,19 +85,26 @@ export default function InvoicesCreate({ claim, claimNotReady, source, today }: 
                                     value: estimate.uuid,
                                     label: `${estimate.number} · ${money(estimate.total)}`,
                                 }))}
+                                disabled={switching}
                                 required
                             />
                         )}
                     </CardContent>
                 </Card>
 
+                <p role="status" className="text-sm empty:hidden">
+                    {switching ? 'Loading the estimate…' : null}
+                </p>
+
                 {/* Keyed: another claim or estimate must never inherit this draft. */}
                 {source === null ? null : (
-                    <InvoiceForm
-                        key={`${source.claim_uuid}:${source.estimate_uuid}`}
-                        source={source}
-                        today={today}
-                    />
+                    <div inert={switching} aria-busy={switching || undefined}>
+                        <InvoiceForm
+                            key={`${source.claim_uuid}:${source.estimate_uuid}`}
+                            source={source}
+                            today={today}
+                        />
+                    </div>
                 )}
             </div>
         </AppLayout>

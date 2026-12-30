@@ -25,6 +25,7 @@ import TotalsSummary from '@/Modules/Estimates/components/TotalsSummary';
 import { estimateUrl, money } from '@/Modules/Estimates/definitions';
 import InvoiceStatusTag from '@/Modules/Invoices/components/InvoiceStatusTag';
 import { day, invoiceUrl, type InvoiceDetail } from '@/Modules/Invoices/definitions';
+import { useInvoicePdf } from '@/Modules/Invoices/hooks/useInvoicePdf';
 
 interface Props {
     invoice: InvoiceDetail;
@@ -86,6 +87,7 @@ export default function InvoicesShow({
     const title = `Invoice ${summary.number}`;
     const { errors } = usePage<{ errors?: Record<string, string> }>().props;
     const writes = useRecordWrites(invoiceUrl, 'invoice');
+    const pdf = useInvoicePdf();
     const [moving, setMoving] = useState<Move | null>(null);
     const [moveError, setMoveError] = useState<string | null>(null);
     const [decision, setDecision] = useState<'pay' | 'cancel' | null>(null);
@@ -182,14 +184,16 @@ export default function InvoicesShow({
                         </Button>
                     ) : null}
                     {summary.deleted_at === null ? (
-                        // A file, not a page: a plain anchor, so Inertia does not visit it.
                         <Button
+                            type="button"
                             variant="outline"
-                            render={<a href={invoiceUrl(summary.uuid, '/pdf')} download />}
-                            nativeButton={false}
+                            disabled={pdf.pending}
+                            focusableWhenDisabled
+                            aria-busy={pdf.pending || undefined}
+                            onClick={() => pdf.download(summary.uuid, summary.number)}
                         >
                             <Download className="size-4" aria-hidden="true" />
-                            Download PDF
+                            {pdf.pending ? 'Preparing PDF…' : 'Download PDF'}
                         </Button>
                     ) : null}
                     {canRestore ? (
@@ -223,6 +227,7 @@ export default function InvoicesShow({
                 <FormAlert
                     message={decision === null ? (moveError ?? writes.writeError ?? refusal) : null}
                 />
+                <FormAlert message={pdf.error} />
 
                 <section
                     ref={statusRef}

@@ -10,6 +10,7 @@ import {
     TextField,
     UnsavedChangesDialog,
 } from '@/Components/Forms';
+import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { useFocusOnRejection, useUnsavedChangesWarning, useZodForm } from '@/lib/forms';
 import { writeFailureHandlers } from '@/lib/inertia-errors';
@@ -29,10 +30,15 @@ import {
 import InvoiceLines from './InvoiceLines';
 
 type InvoiceFormProps =
-    /** The draft being edited. */
-    | { invoice: InvoiceDetail; source?: never; today?: never }
+    /** The draft being edited; `onReload` starts again from the newest version of it. */
+    | { invoice: InvoiceDetail; onReload: () => void; source?: never; today?: never }
     /** The claim and approved estimate a new invoice bills. */
-    | { invoice?: never; source: Modules.Invoices.Data.InvoiceSourceData; today: string };
+    | {
+          invoice?: never;
+          onReload?: never;
+          source: Modules.Invoices.Data.InvoiceSourceData;
+          today: string;
+      };
 
 const LABELS: Record<string, string> = {
     claim_uuid: 'Claim',
@@ -77,16 +83,28 @@ const lineLabels = (keys: readonly string[]): Record<string, string> =>
         }),
     );
 
-export default function InvoiceForm({ invoice, source, today }: InvoiceFormProps) {
+export default function InvoiceForm({ invoice, onReload, source, today }: InvoiceFormProps) {
     const editing = invoice !== undefined;
     const [initial] = useState<InvoiceFormData>(() =>
         invoice === undefined ? newInvoiceForm(source, today) : draftInvoiceForm(invoice),
     );
-    const { form, errors, nestedErrors, fieldError, submit, submitAttempts, touch, setField } =
-        useZodForm<InvoiceFormData>({ initial, schema: invoiceSchema });
+    const {
+        form,
+        errors,
+        nestedErrors,
+        fieldError,
+        submit,
+        submitAttempts,
+        touch,
+        setField,
+        setFieldAt,
+    } = useZodForm<InvoiceFormData>({ initial, schema: invoiceSchema });
     const [submitError, setSubmitError] = useState<string | null>(null);
     // One per screen: submitting again after a lost answer finds the invoice it already made.
     const [idempotencyKey] = useState(newIdempotencyKey);
+    // The version the typing started from. A newer one is reported, never taken over it.
+    const [seenAt] = useState(() => invoice?.summary.updated_at ?? null);
+    const stale = invoice !== undefined && invoice.summary.updated_at !== seenAt;
     const alertsRef = useRef<HTMLDivElement>(null);
 
     useUnsavedChangesWarning(form.isDirty);
@@ -98,6 +116,11 @@ export default function InvoiceForm({ invoice, source, today }: InvoiceFormProps
 
     if (Object.keys(nestedErrors).length > 0) {
         delete summaryErrors.items;
+    }
+
+    // The conflict has its own message below, with the way out of it.
+    if (stale) {
+        delete summaryErrors.updated_at;
     }
 
     const totals = invoiceTotals(form.data);
@@ -132,7 +155,7 @@ export default function InvoiceForm({ invoice, source, today }: InvoiceFormProps
                               estimate_uuid: source.estimate_uuid,
                               idempotency_key: idempotencyKey,
                           }
-                        : { updated_at: invoice.summary.updated_at },
+                        : { updated_at: seenAt },
                 ),
             );
 
@@ -184,6 +207,14 @@ export default function InvoiceForm({ invoice, source, today }: InvoiceFormProps
             >
                 <div ref={alertsRef} className="flex flex-col gap-3 empty:hidden">
                     <FormAlert message={submitError} />
+                    {stale ? (
+                        <div className="flex flex-col items-start gap-2">
+                            <FormAlert message="Someone else saved this invoice after you opened it. Your changes are still here, but they cannot be saved over theirs." />
+                            <Button type="button" variant="outline" onClick={onReload}>
+                                Discard mine and load their version
+                            </Button>
+                        </div>
+                    ) : null}
                     <FormErrorSummary
                         errors={summaryErrors}
                         labels={{ ...LABELS, ...lineLabels(Object.keys(summaryErrors)) }}
@@ -231,7 +262,11 @@ export default function InvoiceForm({ invoice, source, today }: InvoiceFormProps
                     <CardContent>
                         <InvoiceLines
                             lines={form.data.items}
-                            onChange={(items) => setField('items', items)}
+                            onChange={(items, changed) =>
+                                changed === undefined
+                                    ? setField('items', items)
+                                    : setFieldAt('items', items, changed)
+                            }
                             errorFor={fieldError}
                             disabled={form.processing}
                         />
@@ -301,6 +336,8 @@ export default function InvoiceForm({ invoice, source, today }: InvoiceFormProps
                     isDirty={form.isDirty}
                     processing={form.processing}
                     submitLabel={editing ? 'Save changes' : 'Create invoice'}
+                    // A new invoice starts as a copy of the estimate: billing it unchanged is normal.
+                    allowCleanSubmit={!editing}
                     cancelLabel="Cancel"
                     onCancel={() => router.visit(invoiceUrl(invoice?.summary.uuid))}
                     idleLabel={editing ? 'Draft loaded' : 'New draft'}
