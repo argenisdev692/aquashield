@@ -8,6 +8,8 @@ import { Trash2 } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import { CrudDialog } from '@/Components/DataTable';
 import { FormAlert, ImagesDropzone, SortableList } from '@/Components/Forms';
+import ImageLightbox from '@/Components/ImageLightbox';
+import ImagePreview, { ViewImageButton } from '@/Components/ImagePreview';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Tag } from '@/Components/ui/tag';
 import { usePortfolioGallery, type GalleryItem } from '../hooks/usePortfolioGallery';
@@ -36,7 +38,10 @@ export default function PortfolioGalleryManager({
     // A removed image takes its button with it, so focus needs somewhere that stays.
     const [removed, setRemoved] = useState(false);
     const [announcement, setAnnouncement] = useState('');
+    const [viewing, setViewing] = useState<number | null>(null);
 
+    const altOf = (index: number): string =>
+        `${index === 0 ? 'Cover' : 'Gallery'} item ${index + 1}`;
     const position = (item: GalleryItem): number => items.indexOf(item) + 1;
     const itemLabel = (item: GalleryItem): string => `image ${position(item)}`;
 
@@ -83,9 +88,10 @@ export default function PortfolioGalleryManager({
                             </Tag>
                         </CardTitle>
                         <CardDescription>
-                            The first image is the cover. Drag an image to a new place, or focus its
-                            grip and use the arrow keys. On a touch screen, use the arrow buttons.
-                            Changes here are saved as you make them, apart from the details form.
+                            The first image is the cover. Drag an image to a new place, or focus it,
+                            press Space and use the arrow keys. On a touch screen, use the arrow
+                            buttons. Changes here are saved as you make them, apart from the details
+                            form.
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="flex flex-col gap-5">
@@ -102,17 +108,13 @@ export default function PortfolioGalleryManager({
                             emptyText="No images yet. Add the first ones below."
                             itemLabel={itemLabel}
                             renderItem={(item, index) => (
-                                <div className="relative aspect-4/3 cursor-grab overflow-hidden rounded-md bg-surface-100 active:cursor-grabbing dark:bg-surface-800">
-                                    <img
-                                        src={item.url}
-                                        alt={`${index === 0 ? 'Cover' : 'Gallery'} item ${index + 1}`}
-                                        width={320}
-                                        height={240}
-                                        loading="lazy"
-                                        decoding="async"
-                                        draggable={false}
-                                        className="size-full object-contain select-none"
-                                    />
+                                <ImagePreview
+                                    src={item.url}
+                                    alt={altOf(index)}
+                                    fit="contain"
+                                    className="cursor-grab active:cursor-grabbing"
+                                    onView={() => setViewing(index)}
+                                >
                                     {index === 0 ? (
                                         <Tag className="absolute top-1.5 left-1.5 bg-surface-0">
                                             Cover
@@ -124,7 +126,13 @@ export default function PortfolioGalleryManager({
                                     >
                                         {index + 1}
                                     </span>
-                                </div>
+                                </ImagePreview>
+                            )}
+                            renderOverlay={(item, index) => (
+                                <ViewImageButton
+                                    label={`View ${itemLabel(item)}`}
+                                    onClick={() => setViewing(index)}
+                                />
                             )}
                             renderActions={(item) => (
                                 <button
@@ -182,6 +190,13 @@ export default function PortfolioGalleryManager({
                     </CardContent>
                 </Card>
             </section>
+
+            <ImageLightbox
+                images={items.map((item, index) => ({ url: item.url, alt: altOf(index) }))}
+                title="Gallery"
+                index={viewing}
+                onIndexChange={setViewing}
+            />
 
             <CrudDialog
                 open={pendingRemoval !== null}

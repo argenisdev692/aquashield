@@ -8,6 +8,8 @@ import { useId, useState } from 'react';
 import { CrudDialog } from '@/Components/DataTable';
 import { FormAlert, SortableList } from '@/Components/Forms';
 import { isImageFile } from '@/Components/Forms/useFilePreviews';
+import ImageLightbox from '@/Components/ImageLightbox';
+import ImagePreview, { PHOTO_GRID, ViewImageButton } from '@/Components/ImagePreview';
 import { cn } from '@/lib/utils';
 import type { ScopeSheetWrites } from '../hooks/useScopeSheet';
 
@@ -26,8 +28,6 @@ interface ScopeSheetAlbumProps {
     canEdit: boolean;
 }
 
-const PHOTO = 'aspect-4/3 w-full rounded-lg bg-surface-100 object-cover dark:bg-surface-800';
-
 export default function ScopeSheetAlbum({
     name,
     photos,
@@ -42,6 +42,7 @@ export default function ScopeSheetAlbum({
     const [removing, setRemoving] = useState<string | null>(null);
     const [skipped, setSkipped] = useState<string | null>(null);
     const [dragging, setDragging] = useState(false);
+    const [viewing, setViewing] = useState<number | null>(null);
 
     // The arrangement on its way to the server, or the server's own.
     const arranged =
@@ -81,22 +82,36 @@ export default function ScopeSheetAlbum({
         }
     };
 
+    const viewer = (
+        <ImageLightbox
+            images={items.map((item, index) => ({ url: item.url, alt: `${name} ${index + 1}` }))}
+            title={name}
+            index={viewing}
+            onIndexChange={setViewing}
+            // The links are short-lived: a page left open needs new ones.
+            onRetry={() => router.reload()}
+        />
+    );
+
     if (!canEdit) {
         return photos.length === 0 ? (
             <p className="text-sm text-surface-600 dark:text-surface-300">No photos.</p>
         ) : (
-            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" aria-label={name}>
-                {photos.map((photo, index) => (
-                    <li key={photo.uuid}>
-                        <img
-                            src={photo.url}
-                            alt={`${name} ${index + 1}`}
-                            loading="lazy"
-                            className={PHOTO}
-                        />
-                    </li>
-                ))}
-            </ul>
+            <>
+                <ul className={PHOTO_GRID} aria-label={name}>
+                    {photos.map((photo, index) => (
+                        <li key={photo.uuid}>
+                            <ImagePreview
+                                src={photo.url}
+                                alt={`${name} ${index + 1}`}
+                                viewLabel={`View ${name} photo ${index + 1}`}
+                                onView={() => setViewing(index)}
+                            />
+                        </li>
+                    ))}
+                </ul>
+                {viewer}
+            </>
         );
     }
 
@@ -115,12 +130,17 @@ export default function ScopeSheetAlbum({
                     }
                     onChange={arrange}
                     renderItem={(item, index) => (
-                        <img
+                        <ImagePreview
                             src={item.url}
                             alt={`${name} ${index + 1}`}
-                            loading="lazy"
-                            draggable={false}
-                            className={`${PHOTO} select-none`}
+                            className="cursor-grab active:cursor-grabbing"
+                            onView={() => setViewing(index)}
+                        />
+                    )}
+                    renderOverlay={(_, index) => (
+                        <ViewImageButton
+                            label={`View ${name} photo ${index + 1}`}
+                            onClick={() => setViewing(index)}
                         />
                     )}
                     renderActions={(item, index) => (
@@ -228,6 +248,7 @@ export default function ScopeSheetAlbum({
             >
                 {null}
             </CrudDialog>
+            {viewer}
         </div>
     );
 }

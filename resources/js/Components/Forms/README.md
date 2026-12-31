@@ -281,6 +281,10 @@ hand-wiring a `Dialog` around a form.
   previews in a `SortableList`, so drag, keyboard and the earlier/later buttons
   work as in the gallery editor. Those previews are `blob:` URLs: the CSP
   `img-src` in `config/security.php` must keep `blob:` or they render broken.
+- Photos open large in `Components/ImageLightbox` (zoom, pan, swipe, keys);
+  `Components/ImagePreview` is the tile. In a `SortableList` put
+  `ViewImageButton` in `renderOverlay`, never inside the dragged content, and
+  pass `onRetry` where the image links expire.
 - `AppButton` and `FormActions` are inside a native `<form>`; the submit button
   does not need an `onSubmit` prop.
 

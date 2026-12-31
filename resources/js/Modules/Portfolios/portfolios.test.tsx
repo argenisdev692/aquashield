@@ -330,6 +330,16 @@ describe('PortfolioGalleryManager', () => {
         expect(await a11yViolations(container)).toEqual([]);
     });
 
+    it('opens an image large without saving anything', async () => {
+        render(manager());
+
+        fireEvent.click(screen.getByRole('button', { name: 'View image 2' }));
+
+        const dialog = await screen.findByRole('dialog');
+        expect(dialog.textContent).toContain('Image 2 of 3');
+        expect(put).not.toHaveBeenCalled();
+    });
+
     it('saves a move at once, queues the next one and sends only the latest order', () => {
         render(manager());
         const [a, b, c] = images.map((image) => image.uuid);

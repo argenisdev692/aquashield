@@ -9,7 +9,7 @@ The baseline for the next task: read it instead of running the suite. Replace th
 after every gate run, pass or fail, and commit it with the work it verified. Format: date, base commit,
 command, result.
 
-Last gate: not recorded yet.
+Last gate: 2026-12-31, base `4effedd` + uncommitted image lightbox, PHPStan and Pint fixes, openspout 5.21.0 and cbor-php 3.5.2, `npm run module:done` — **PASSED** (exit 0): Vitest 1,083 passed; build; doctor; PHPStan 0 errors; Pint; `composer audit` clean; `php artisan test --parallel` 3,512 passed, 8 skipped.
 
 The record **covers the current code** only when all of these hold:
 

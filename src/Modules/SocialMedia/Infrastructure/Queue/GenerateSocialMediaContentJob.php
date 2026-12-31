@@ -163,7 +163,7 @@ final class GenerateSocialMediaContentJob implements ShouldBeUnique, ShouldQueue
             );
         }
 
-        if ($best === null || $bestEvaluation === null) {
+        if ($best === null) {
             DB::transaction(fn () => $repository->update($content->getUuid(), [
                 'status' => 'needs_review',
                 'quality_warning' => true,

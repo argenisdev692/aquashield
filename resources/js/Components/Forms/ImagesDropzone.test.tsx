@@ -100,3 +100,23 @@ describe('ImagesDropzone', () => {
         expect(await a11yViolations(container)).toEqual([]);
     });
 });
+
+describe('ImagesDropzone viewer', () => {
+    it('opens a chosen file large before it is uploaded', async () => {
+        const onFilesChange = vi.fn<(files: File[]) => void>();
+        render(
+            <ImagesDropzone
+                label="Images"
+                name="images"
+                files={[new File(['x'], 'roof.png', { type: 'image/png' })]}
+                onFilesChange={onFilesChange}
+            />,
+        );
+
+        fireEvent.click(await screen.findByRole('button', { name: 'View roof.png' }));
+
+        const dialog = await screen.findByRole('dialog');
+        expect(dialog.textContent).toContain('Image 1 of 1');
+        expect(onFilesChange).not.toHaveBeenCalled();
+    });
+});

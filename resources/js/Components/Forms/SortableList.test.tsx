@@ -161,3 +161,22 @@ describe('SortableList', () => {
         expect(await a11yViolations(container)).toEqual([]);
     });
 });
+
+describe('SortableList overlay', () => {
+    it('draws overlay controls outside the content that drags', () => {
+        const onChange = vi.fn<(next: { id: string }[]) => void>();
+        render(
+            list(onChange, {
+                layout: 'grid',
+                handle: false,
+                renderOverlay: (item) => <button type="button">{`view ${item.id}`}</button>,
+            }),
+        );
+
+        const handle = screen.getByText('a').parentElement as HTMLElement;
+        const overlay = screen.getByRole('button', { name: 'view a' });
+
+        expect(handle.contains(overlay)).toBe(false);
+        expect(handle.parentElement?.contains(overlay)).toBe(true);
+    });
+});

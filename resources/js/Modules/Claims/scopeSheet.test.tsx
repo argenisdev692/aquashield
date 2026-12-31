@@ -181,4 +181,24 @@ describe('scope sheet screen', () => {
 
         expect(await a11yViolations(view.container)).toEqual([]);
     });
+
+    it('opens a photo large without writing anything', async () => {
+        show();
+
+        fireEvent.click(screen.getByRole('button', { name: 'View Front of the house photo 1' }));
+
+        await screen.findByRole('dialog');
+        expect(document.querySelector('[data-lightbox-stage] img')?.getAttribute('src')).toBe(
+            '/front.webp',
+        );
+        expect(submitted).not.toHaveBeenCalled();
+    });
+
+    it('lets someone who may not change the sheet view its photos large', async () => {
+        show({ canUpdate: false });
+
+        fireEvent.click(screen.getByRole('button', { name: 'View Front of the house photo 1' }));
+
+        expect((await screen.findByRole('dialog')).textContent).toContain('Image 1 of 1');
+    });
 });

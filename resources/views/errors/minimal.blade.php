@@ -23,15 +23,15 @@
         @vite('resources/css/app.css')
     @endif
 </head>
-<body class="bg-aq-void text-aq-ink flex min-h-screen items-center justify-center p-6 font-sans antialiased">
+<body class="flex min-h-screen items-center justify-center bg-aq-void p-6 font-sans text-aq-ink antialiased">
     <main class="w-full max-w-md text-center">
-        <p class="text-aq-accent text-7xl font-bold tracking-tight tabular-nums">@yield('code')</p>
+        <p class="tabular-nums text-7xl font-bold tracking-tight text-aq-accent">@yield('code')</p>
 
-        <p class="text-aq-ink-soft mt-4 text-base">@yield('message')</p>
+        <p class="mt-4 text-base text-aq-ink-soft">@yield('message')</p>
 
         <a
             href="{{ url('/') }}"
-            class="border-aq-line text-aq-ink hover:border-aq-line-strong hover:bg-aq-elevated/40 focus-visible:outline-aq-accent mt-8 inline-flex min-h-11 items-center rounded-lg border px-4 text-sm font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none"
+            class="mt-8 inline-flex min-h-11 items-center rounded-lg border border-aq-line px-4 text-sm font-semibold text-aq-ink transition-colors duration-150 hover:border-aq-line-strong hover:bg-aq-elevated/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-accent motion-reduce:transition-none"
         >
             {{ __('Back to home') }}
         </a>

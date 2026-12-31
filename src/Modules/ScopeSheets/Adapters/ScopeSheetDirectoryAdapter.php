@@ -62,7 +62,7 @@ final readonly class ScopeSheetDirectoryAdapter implements ScopeSheetDirectory
             : $this->container->make(ScopeSheetPhotoStorage::class)->linksFor($sheet);
 
         return new ScopeSheetOverview(
-            frontPhotoUrl: $front === null || $url === null ? null : $url($front->photo_path),
+            frontPhotoUrl: $front === null ? null : $url($front->photo_path),
             damagePhotoUrls: $url === null ? [] : array_values($damage->map($url)->all()),
             registeredAt: $sheet->export?->updated_at?->toIso8601String(),
         );

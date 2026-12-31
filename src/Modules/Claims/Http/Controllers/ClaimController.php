@@ -102,9 +102,9 @@ final readonly class ClaimController
             'scopeSheetPhotos' => $scopeSheet === null ? [] : $scopeSheet->damagePhotoUrls,
             'scopeSheetRegisteredAt' => $scopeSheet?->registeredAt,
             // Null when this person may not list estimates.
-            'estimateCount' => $canViewEstimates ? $claimEstimates?->count : null,
-            'latestEstimateUuid' => $canViewEstimates ? $claimEstimates?->latestUuid : null,
-            'estimateApproved' => $canViewEstimates && $claimEstimates?->approved === true,
+            'estimateCount' => $canViewEstimates ? $claimEstimates->count : null,
+            'latestEstimateUuid' => $canViewEstimates ? $claimEstimates->latestUuid : null,
+            'estimateApproved' => $canViewEstimates && $claimEstimates->approved === true,
             'canCreateEstimate' => $canCreateEstimate,
             // An estimate is opened only once the scope sheet is registered.
             'estimateReady' => $canCreateEstimate && $scopeSheets->registeredAmong([$claim->id]) !== [],
@@ -114,7 +114,7 @@ final readonly class ClaimController
             'invoiceIssued' => $claimInvoices !== null && $claimInvoices->issued,
             'canCreateInvoice' => $canCreateInvoice,
             // Only an approved estimate is invoiced (CreateInvoiceAction).
-            'invoiceReady' => $canCreateInvoice && $claimEstimates?->approved === true,
+            'invoiceReady' => $canCreateInvoice && $claimEstimates->approved === true,
         ]);
     }
 

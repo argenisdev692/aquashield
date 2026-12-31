@@ -7,19 +7,22 @@
  * server-owned list — that belongs to the DataTable and the URL state.
  *
  * Built on `@dnd-kit/react`, so every input method is covered by the library:
- * mouse and pen (immediate on the grip, or on the content when `handle` is
- * false), touch (a 250 ms press, so the page still scrolls), and keyboard
+ * mouse and pen (immediate on the grip; after 5 px when `handle` is false, so a
+ * click on the content stays a click), touch (a 250 ms press, so the page still
+ * scrolls), and keyboard
  * (focus the handle, Space or Enter to pick up, arrow keys to move, Space or
  * Enter to drop, Escape to cancel) with its own screen-reader announcements.
  * The earlier/later (or up/down) buttons stay as the non-drag alternative the
  * WCAG 2.2 "dragging movements" criterion asks for, and a polite live region
  * announces what they do.
  */
+import { KeyboardSensor, PointerActivationConstraints, PointerSensor } from '@dnd-kit/dom';
 import { DragDropProvider } from '@dnd-kit/react';
 import { isSortable, useSortable } from '@dnd-kit/react/sortable';
-import { ArrowDown, ArrowUp, GripVertical } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, GripVertical } from 'lucide-react';
 import { useReducedMotion } from 'framer-motion';
 import { useState } from 'react';
+import { PHOTO_GRID } from '@/Components/ImagePreview';
 import { cn } from '@/lib/utils';
 
 export interface SortableItem {
@@ -43,6 +46,11 @@ interface SortableListProps<T extends SortableItem> {
     renderHeader?: (item: T, index: number) => React.ReactNode;
     /** Extra per-item controls, after the move buttons (for example "Remove"). */
     renderActions?: (item: T, index: number) => React.ReactNode;
+    /**
+     * Controls drawn over the content (position them `absolute`). They sit
+     * outside the drag handle, so a press on one never starts a drag.
+     */
+    renderOverlay?: (item: T, index: number) => React.ReactNode;
     disabled?: boolean;
     /**
      * `true` (default): only the grip starts a drag. `false`: the rendered
@@ -67,8 +75,20 @@ interface SortableRowProps {
     reduceMotion: boolean;
     content: React.ReactNode;
     actions: React.ReactNode;
+    overlay: React.ReactNode;
     onMove: (from: number, to: number) => void;
 }
+
+/** When the content itself is the handle, a click on it must stay a click. */
+const CLICK_SAFE_SENSORS = [
+    PointerSensor.configure({
+        activationConstraints: (event) =>
+            event.pointerType === 'touch'
+                ? [new PointerActivationConstraints.Delay({ value: 250, tolerance: 5 })]
+                : [new PointerActivationConstraints.Distance({ value: 5 })],
+    }),
+    KeyboardSensor,
+];
 
 const MOVE_BUTTON =
     'flex size-7 items-center justify-center rounded-sm text-surface-500 transition-colors duration-150 hover:text-surface-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-accent disabled:pointer-events-none disabled:opacity-30 motion-reduce:transition-none dark:text-surface-300 dark:hover:text-surface-0';
@@ -86,6 +106,7 @@ function SortableRow({
     reduceMotion,
     content,
     actions,
+    overlay,
     onMove,
 }: SortableRowProps) {
     const { ref, handleRef, isDragSource } = useSortable({
@@ -129,15 +150,17 @@ function SortableRow({
             {stack ? (
                 <div className="min-w-0 flex-1">{header}</div>
             ) : (
-                <div
-                    ref={handle ? undefined : handleRef}
-                    className={cn(
-                        'min-w-0 flex-1 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-accent',
-                        grid && 'order-first basis-full',
-                        !handle && !disabled && 'cursor-grab active:cursor-grabbing',
-                    )}
-                >
-                    {content}
+                <div className={cn('relative min-w-0 flex-1', grid && 'order-first basis-full')}>
+                    <div
+                        ref={handle ? undefined : handleRef}
+                        className={cn(
+                            'rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-accent',
+                            !handle && !disabled && 'cursor-grab active:cursor-grabbing',
+                        )}
+                    >
+                        {content}
+                    </div>
+                    {overlay}
                 </div>
             )}
 
@@ -149,7 +172,11 @@ function SortableRow({
                     className={MOVE_BUTTON}
                     onClick={() => onMove(index, index - 1)}
                 >
-                    <ArrowUp className="size-3.5" aria-hidden="true" />
+                    {grid ? (
+                        <ArrowLeft className="size-3.5" aria-hidden="true" />
+                    ) : (
+                        <ArrowUp className="size-3.5" aria-hidden="true" />
+                    )}
                 </button>
 
                 <button
@@ -159,7 +186,11 @@ function SortableRow({
                     className={MOVE_BUTTON}
                     onClick={() => onMove(index, index + 1)}
                 >
-                    <ArrowDown className="size-3.5" aria-hidden="true" />
+                    {grid ? (
+                        <ArrowRight className="size-3.5" aria-hidden="true" />
+                    ) : (
+                        <ArrowDown className="size-3.5" aria-hidden="true" />
+                    )}
                 </button>
 
                 {actions}
@@ -178,6 +209,7 @@ export default function SortableList<T extends SortableItem>({
     layout = 'list',
     renderHeader,
     renderActions,
+    renderOverlay,
     disabled = false,
     handle = true,
     emptyText = 'Nothing to sort yet.',
@@ -224,6 +256,7 @@ export default function SortableList<T extends SortableItem>({
     return (
         <div className={cn('w-full', className)}>
             <DragDropProvider
+                sensors={handle || stack ? undefined : CLICK_SAFE_SENSORS}
                 onDragEnd={(event) => {
                     if (event.canceled) {
                         return;
@@ -244,9 +277,7 @@ export default function SortableList<T extends SortableItem>({
                     role="list"
                     aria-label={label}
                     className={cn(
-                        grid
-                            ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4'
-                            : 'flex flex-col',
+                        grid ? PHOTO_GRID : 'flex flex-col',
                         !grid && (stack ? 'gap-4' : 'gap-2'),
                     )}
                 >
@@ -265,6 +296,7 @@ export default function SortableList<T extends SortableItem>({
                             reduceMotion={reduceMotion}
                             content={renderItem(item, index)}
                             actions={renderActions?.(item, index)}
+                            overlay={renderOverlay?.(item, index)}
                             onMove={moveWithButton}
                         />
                     ))}

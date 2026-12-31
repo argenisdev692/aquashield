@@ -86,7 +86,7 @@
     The script above adds `.dark` before this stylesheet resolves, so a stored
     dark choice never flashes light; an unvisited browser gets the light canvas.
 --}}
-<body class="bg-surface-50 text-aq-ink dark:bg-aq-void h-full font-sans antialiased">
+<body class="h-full bg-surface-50 font-sans text-aq-ink antialiased dark:bg-aq-void">
     @inertia
 </body>
 </html>

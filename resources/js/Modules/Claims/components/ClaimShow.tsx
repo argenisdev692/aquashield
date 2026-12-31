@@ -3,7 +3,7 @@
  * actions and the progress line. Money, photos, activity and notes have their
  * place already and say "Coming soon" until the backend records them.
  */
-import { Link } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import {
     Camera,
     Calculator,
@@ -26,6 +26,8 @@ import {
 import { useId, useRef, useState } from 'react';
 import { CrudDialog } from '@/Components/DataTable';
 import { FilterSelectField, FormAlert } from '@/Components/Forms';
+import ImageLightbox from '@/Components/ImageLightbox';
+import ImagePreview, { PHOTO_GRID } from '@/Components/ImagePreview';
 import NotSet from '@/Components/NotSet';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent } from '@/Components/ui/card';
@@ -120,19 +122,30 @@ function Line({ label, value }: { label: string; value: string | null | undefine
 }
 
 function DamagePhotos({ photos }: { photos: readonly string[] }) {
+    const [viewing, setViewing] = useState<number | null>(null);
+
     return (
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {photos.map((photo, index) => (
-                <li key={photo}>
-                    <img
-                        src={photo}
-                        alt={`Damage ${index + 1}`}
-                        loading="lazy"
-                        className="aspect-[3/2] w-full rounded-lg object-cover"
-                    />
-                </li>
-            ))}
-        </ul>
+        <>
+            <ul className={PHOTO_GRID}>
+                {photos.map((photo, index) => (
+                    <li key={photo}>
+                        <ImagePreview
+                            src={photo}
+                            alt={`Damage ${index + 1}`}
+                            viewLabel={`View damage photo ${index + 1}`}
+                            onView={() => setViewing(index)}
+                        />
+                    </li>
+                ))}
+            </ul>
+            <ImageLightbox
+                images={photos.map((url, index) => ({ url, alt: `Damage ${index + 1}` }))}
+                title="Damage photos"
+                index={viewing}
+                onIndexChange={setViewing}
+                onRetry={() => router.reload()}
+            />
+        </>
     );
 }
 

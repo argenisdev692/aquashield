@@ -53,7 +53,7 @@ abstract class TemplateModel extends Model
      * A query typed as the template builder, for code that does not know which
      * of the two models it holds.
      *
-     * @return TemplateBuilder<TemplateModel>
+     * @return TemplateBuilder<static>
      */
     public function newTemplateQuery(): TemplateBuilder
     {
