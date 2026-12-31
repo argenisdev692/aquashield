@@ -14,7 +14,7 @@
     "barryvdh/laravel-dompdf": "^3.1",
     "dedoc/scramble": "^0.13.45",
     "guzzlehttp/guzzle": "^8.5",
-    "inertiajs/inertia-laravel": "3.4.0",
+    "inertiajs/inertia-laravel": "3.8.0",
     "intervention/image": "^4.3",
     "laravel/ai": "^1.0",
     "laravel/fortify": "^1.40",
