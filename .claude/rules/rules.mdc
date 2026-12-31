@@ -22,6 +22,7 @@ trigger: always_on
 | Technical rules (backend, frontend, security, perf)   | `.opencode/skills/**`                  |
 | Abstraction and clean-code principles                 | `.opencode/skills/PRINCIPLES/SKILL.md` |
 | A command's mode, order of work and report            | `.opencode/commands/*.md`              |
+| Commit message format and when to propose it          | this file                              |
 
 Do not copy a rule into a second file; link to it. If two files disagree, the home above wins and the
 other file is a bug to fix. If a skill covers the task, read it first.
@@ -418,6 +419,51 @@ What that means for you:
   `pint --test src/Modules/{Module}` prove that.
 - `tests/Architecture/` is a real set of **four suites** against every module. If it
   disappears from the test count, check `phpunit.xml` before assuming green.
+
+# [MUST] Commit message on finishing work
+
+Every finished task that the developer commits — new work, fix, refactor, backend or frontend audit,
+or any other activity they ask for — ends its report with a **proposed commit message**, ready to
+paste before pushing.
+
+- **Propose only.** Never run `git commit` or `git push` unless the developer asks for it.
+- **Base it on the real diff** (`git status`, `git diff`; both are read-only, so audits may run them),
+  never on the plan or on memory. Nothing to commit (a read-only audit on a clean tree) → say so in
+  one line instead of inventing a message.
+- **Partial work stays visible.** If the closing gate did not pass, say so next to the message.
+- **Unrelated changes get separate messages**, each with the files it covers.
+
+Format — [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/), in English, in
+its own code block:
+
+```text
+<type>(<scope>): <subject>
+
+<body: what changed and why, as short bullets>
+
+<footer: BREAKING CHANGE: …, issue references>
+```
+
+| Type       | Use for                                                  |
+| ---------- | -------------------------------------------------------- |
+| `feat`     | a new module, screen or behaviour                        |
+| `fix`      | a bug fix, including defects an audit found              |
+| `refactor` | restructuring with no behaviour change                   |
+| `perf`     | a performance improvement                                |
+| `test`     | tests only                                               |
+| `docs`     | documentation, rules and skills                          |
+| `style`    | formatting only (not visual or CSS changes)              |
+| `build`    | dependencies, Vite, Composer, npm                        |
+| `ci`       | pipeline configuration                                   |
+| `chore`    | maintenance that fits nothing above                      |
+| `revert`   | reverting an earlier commit                              |
+
+- `scope` is the module or area in kebab-case (`claims`, `scope-sheets`, `invoices`, `ui`, `rules`).
+  Omit it when the change is repo-wide.
+- `subject` is imperative, lowercase, without a final period; the whole first line is at most 72
+  characters. Wrap the body at 72.
+- `add:` and `audit:` are not types here: use `feat`, or the type of what the audit actually changed.
+- A breaking change takes `!` after the type or scope and a `BREAKING CHANGE:` footer.
 
 # Working on the skills themselves
 

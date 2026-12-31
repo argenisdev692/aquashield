@@ -47,6 +47,9 @@ re-index rule live in `.opencode/rules/rules.md`. Read-only audits do not run th
 
 **Never report a module complete on a partial run.** If a step fails, say so with the real output.
 
+**Finished work or an audit ends with a proposed commit message** (Conventional Commits), before any
+push — format in `.opencode/rules/rules.md`, "Commit message on finishing work".
+
 ## 4. Codebase exploration — mandatory
 
 `codebase-memory-mcp` is the primary structural navigation tool. This working tree's graph project is
