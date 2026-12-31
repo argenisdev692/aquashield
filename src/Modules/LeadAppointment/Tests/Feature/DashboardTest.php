@@ -13,6 +13,7 @@ use Modules\LeadAppointment\Domain\Enums\Region;
 use Modules\LeadAppointment\Infrastructure\Persistence\Eloquent\Models\Appointment;
 use Modules\LeadAppointment\Infrastructure\Persistence\Eloquent\Models\Lead;
 use Modules\LeadAppointment\Tests\Support\LeadAppointmentFixtures;
+use Shared\Domain\Enums\Permission;
 
 uses(RefreshDatabase::class);
 
@@ -25,7 +26,26 @@ it('redirects guests to login', function (): void {
     $this->get('/dashboard')->assertRedirect('/login');
 });
 
-it('zeroes the gated period counters for a user without permission', function (): void {
+it('serves the generic home, with no pipeline data, to an account without lead or appointment access', function (): void {
+    LeadAppointmentFixtures::lead();
+
+    $this->actingAs(User::factory()->create())
+        ->get('/dashboard')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Dashboard/Home')
+            ->missing('columns')
+            ->missing('stats')
+            ->missing('leadOptions')
+            ->missing('googleMapsApiKey')
+        );
+});
+
+it('keeps the operations dashboard for either view permission and zeroes the other side', function (
+    Permission $granted,
+    bool $leads,
+    bool $calendar,
+): void {
     $this->travelTo(CarbonImmutable::parse('2026-11-15 10:00:00', 'America/Chicago'));
 
     $lead = LeadAppointmentFixtures::lead();
@@ -39,24 +59,24 @@ it('zeroes the gated period counters for a user without permission', function ()
         'region' => 'houston',
     ]);
 
-    $this->actingAs(User::factory()->create())
+    $user = User::factory()->create();
+    $user->givePermissionTo($granted->value);
+
+    $this->actingAs($user)
         ->get('/dashboard')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('Dashboard')
-            ->has('columns', 0)
-            ->has('stats.leads.series', 0)
-            ->where('stats.leads.current', 0)
-            ->where('stats.leads.previous', 0)
-            ->where('stats.inspections.current', 0)
-            ->where('stats.won.current', 0)
-            ->where('stats.appointments.current', 0)
-            ->where('canViewLeads', false)
-            ->where('canViewCalendar', false)
-            ->where('canViewAppointment', false)
-            ->where('canViewLead', false)
+            ->has('columns', $leads ? 7 : 0)
+            ->where('stats.leads.current', $leads ? 1 : 0)
+            ->where('stats.appointments.current', $calendar ? 1 : 0)
+            ->where('canViewLeads', $leads)
+            ->where('canViewCalendar', $calendar)
         );
-});
+})->with([
+    'leads only' => [Permission::ViewAnyLead, true, false],
+    'appointments only' => [Permission::ViewAnyAppointment, false, true],
+]);
 
 it('renders the real lead columns and the default last-30-days KPI snapshot', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-11-15 10:00:00', 'America/Chicago'));

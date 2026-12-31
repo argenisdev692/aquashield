@@ -1,5 +1,6 @@
 /**
- * Dashboard — the real operations view.
+ * Dashboard — the real operations view. The server renders it only for an account
+ * that may list leads or appointments; everyone else gets `Dashboard/Home`.
  *
  * Server props only: the lead columns come from the same `LeadRepository::board`
  * used by `/leads/board`, scoped to the selected period, and the calendar
@@ -24,7 +25,6 @@ import { Skeleton } from '@/Components/ui/skeleton';
 import { Sheet, SheetContent } from '@/Components/ui/sheet';
 import type { CrudFilterDef } from '@/Components/DataTable/CrudFilters';
 import AppLayout from '@/Layouts/AppLayout';
-import { usePasskeyPrompt } from '@/Modules/Auth/hooks/usePasskeyPrompt';
 import LeadKanban from '@/Modules/LeadAppointment/components/LeadKanban';
 import { useAppointmentDetail } from '@/Modules/LeadAppointment/hooks/useAppointmentDetail';
 import {
@@ -156,7 +156,6 @@ export default function Dashboard() {
         rangeFrom,
         rangeTo,
     } = props;
-    const prompt = usePasskeyPrompt();
     const { isDark } = useTheme();
     const invalidateCalendar = useCalendarEventsInvalidator();
 
@@ -284,7 +283,6 @@ export default function Dashboard() {
     };
 
     const pipelineTotal = columns.reduce((total, column) => total + column.total, 0);
-    const hasAnyView = canViewLeads || canViewCalendar;
 
     return (
         <AppLayout
@@ -307,13 +305,7 @@ export default function Dashboard() {
             <Head title="Dashboard" />
 
             <div className="flex flex-col gap-5">
-                {passkeyPrompt === true && prompt.visible ? (
-                    <PasskeyPrompt
-                        pending={prompt.pending}
-                        error={prompt.error}
-                        onDismiss={() => void prompt.dismiss()}
-                    />
-                ) : null}
+                {passkeyPrompt === true ? <PasskeyPrompt /> : null}
 
                 {/*
                  * Period-over-period, same scope on every card and every chip.
@@ -337,190 +329,164 @@ export default function Dashboard() {
                     aria-label="Lead pipeline and inspection calendar"
                     className="scroll-mt-24"
                 >
-                    {hasAnyView && (
-                        <PipelineToolbar
-                            view={view}
-                            onViewChange={openView}
-                            canViewLeads={canViewLeads}
-                            canViewCalendar={canViewCalendar}
-                            pipelineTotal={pipelineTotal}
-                            stageCount={columns.length}
-                            rangeOptions={rangeOptions}
-                            range={scope.range}
-                            rangeLabel={rangeLabel}
-                            onRangeChange={(next) => scope.commit(next, {})}
-                            filterDefs={boardFilterDefs}
-                            filterState={filterState}
-                            onFiltersChange={(patch) => scope.commit(scope.range, patch)}
-                            disabled={scope.pending || moving}
-                        />
-                    )}
+                    <PipelineToolbar
+                        view={view}
+                        onViewChange={openView}
+                        canViewLeads={canViewLeads}
+                        canViewCalendar={canViewCalendar}
+                        pipelineTotal={pipelineTotal}
+                        stageCount={columns.length}
+                        rangeOptions={rangeOptions}
+                        range={scope.range}
+                        rangeLabel={rangeLabel}
+                        onRangeChange={(next) => scope.commit(next, {})}
+                        filterDefs={boardFilterDefs}
+                        filterState={filterState}
+                        onFiltersChange={(patch) => scope.commit(scope.range, patch)}
+                        disabled={scope.pending || moving}
+                    />
 
-                    {!hasAnyView ? (
-                        <PipelineEmptyState
-                            icon={<KanbanSquare className="size-5" aria-hidden="true" />}
-                            title="Pipeline unavailable"
-                            description="Your role does not include access to the lead pipeline or the appointment calendar."
-                        />
-                    ) : (
-                        <>
-                            {/*
-                             * Activity keeps each pane's DOM and state alive across
-                             * view switches: the calendar keeps the visited month,
-                             * the board keeps its drag state, the table keeps its
-                             * page. Hidden panes fetch nothing (enabled gates).
-                             */}
-                            <Activity mode={view === 'kanban' ? 'visible' : 'hidden'}>
-                                {canViewLeads ? (
-                                    pipelineTotal > 0 ? (
-                                        <LeadKanban
-                                            columns={columns}
-                                            transitions={transitions}
-                                            canUpdate={canUpdate}
-                                            errors={errors}
-                                            variant="fit"
-                                            scopeFilters={boardScope}
-                                            rangeFrom={rangeFrom}
-                                            rangeTo={rangeTo}
-                                            disabled={scope.pending}
-                                            onMovingChange={setMoving}
-                                            onSelect={(lead) => {
-                                                setSelectedLead(lead);
-                                                setSelectedEvent(null);
-                                            }}
-                                        />
-                                    ) : (
-                                        <PipelineEmptyState
-                                            icon={
-                                                <KanbanSquare
-                                                    className="size-5"
-                                                    aria-hidden="true"
-                                                />
-                                            }
-                                            title="No leads in this period"
-                                            description={
-                                                canCreate
-                                                    ? 'Adjust the period or filters, or create a lead to get started.'
-                                                    : 'Adjust the period or filters to widen the view.'
-                                            }
-                                        />
-                                    )
-                                ) : null}
-                            </Activity>
+                    {/*
+                     * Activity keeps each pane's DOM and state alive across
+                     * view switches: the calendar keeps the visited month,
+                     * the board keeps its drag state, the table keeps its
+                     * page. Hidden panes fetch nothing (enabled gates).
+                     */}
+                    <Activity mode={view === 'kanban' ? 'visible' : 'hidden'}>
+                        {canViewLeads ? (
+                            pipelineTotal > 0 ? (
+                                <LeadKanban
+                                    columns={columns}
+                                    transitions={transitions}
+                                    canUpdate={canUpdate}
+                                    errors={errors}
+                                    variant="fit"
+                                    scopeFilters={boardScope}
+                                    rangeFrom={rangeFrom}
+                                    rangeTo={rangeTo}
+                                    disabled={scope.pending}
+                                    onMovingChange={setMoving}
+                                    onSelect={(lead) => {
+                                        setSelectedLead(lead);
+                                        setSelectedEvent(null);
+                                    }}
+                                />
+                            ) : (
+                                <PipelineEmptyState
+                                    icon={<KanbanSquare className="size-5" aria-hidden="true" />}
+                                    title="No leads in this period"
+                                    description={
+                                        canCreate
+                                            ? 'Adjust the period or filters, or create a lead to get started.'
+                                            : 'Adjust the period or filters to widen the view.'
+                                    }
+                                />
+                            )
+                        ) : null}
+                    </Activity>
 
-                            <Activity mode={view === 'table' ? 'visible' : 'hidden'}>
-                                {canViewLeads && openedViews.has('table') ? (
-                                    <LazyPanel fallback={<TablePanelSkeleton />}>
-                                        <LeadsPanel
-                                            options={options}
-                                            filters={scope.filters}
-                                            rangeFrom={rangeFrom}
-                                            rangeTo={rangeTo}
-                                            onFiltersChange={(patch) =>
-                                                scope.commit(scope.range, patch)
-                                            }
-                                            canView={canViewLead}
-                                            canUpdate={canUpdate}
-                                            enabled={view === 'table'}
-                                        />
-                                    </LazyPanel>
-                                ) : null}
-                            </Activity>
+                    <Activity mode={view === 'table' ? 'visible' : 'hidden'}>
+                        {canViewLeads && openedViews.has('table') ? (
+                            <LazyPanel fallback={<TablePanelSkeleton />}>
+                                <LeadsPanel
+                                    options={options}
+                                    filters={scope.filters}
+                                    rangeFrom={rangeFrom}
+                                    rangeTo={rangeTo}
+                                    onFiltersChange={(patch) => scope.commit(scope.range, patch)}
+                                    canView={canViewLead}
+                                    canUpdate={canUpdate}
+                                    enabled={view === 'table'}
+                                />
+                            </LazyPanel>
+                        ) : null}
+                    </Activity>
 
-                            <Activity mode={view === 'calendar' ? 'visible' : 'hidden'}>
-                                {canViewCalendar && openedViews.has('calendar') ? (
-                                    <div className="overflow-hidden rounded-xl border border-aq-content-line bg-aq-card">
-                                        {calendar.isError ? (
-                                            <div
-                                                role="alert"
-                                                className="mx-3 mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-aq-danger/40 bg-aq-danger/5 px-3 py-2 text-sm text-aq-danger-strong"
-                                            >
-                                                <span>The calendar could not be loaded.</span>
-                                                <Button
-                                                    type="button"
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={calendar.retry}
-                                                >
-                                                    Try again
-                                                </Button>
-                                            </div>
-                                        ) : null}
-
-                                        <ErrorBoundary
-                                            onReset={() => calendar.retry()}
-                                            fallback={({ reset }) => (
-                                                <div
-                                                    role="alert"
-                                                    className="flex flex-col items-center gap-3 px-4 py-10 text-center"
-                                                >
-                                                    <p className="text-sm font-medium text-surface-900 dark:text-surface-0">
-                                                        The calendar could not be loaded.
-                                                    </p>
-                                                    <p className="max-w-md text-xs text-surface-600 dark:text-surface-300">
-                                                        The rest of the dashboard is still
-                                                        available.
-                                                    </p>
-                                                    <Button
-                                                        type="button"
-                                                        variant="outline"
-                                                        size="sm"
-                                                        onClick={reset}
-                                                    >
-                                                        Try again
-                                                    </Button>
-                                                </div>
-                                            )}
+                    <Activity mode={view === 'calendar' ? 'visible' : 'hidden'}>
+                        {canViewCalendar && openedViews.has('calendar') ? (
+                            <div className="overflow-hidden rounded-xl border border-aq-content-line bg-aq-card">
+                                {calendar.isError ? (
+                                    <div
+                                        role="alert"
+                                        className="mx-3 mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-aq-danger/40 bg-aq-danger/5 px-3 py-2 text-sm text-aq-danger-strong"
+                                    >
+                                        <span>The calendar could not be loaded.</span>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={calendar.retry}
                                         >
-                                            <Suspense
-                                                fallback={
-                                                    <div className="p-4" aria-busy="true">
-                                                        <Skeleton className="mb-3 h-8 w-56" />
-                                                        <div className="grid grid-cols-7 gap-2">
-                                                            {Array.from(
-                                                                { length: 42 },
-                                                                (_, index) => (
-                                                                    <Skeleton
-                                                                        key={index}
-                                                                        className="h-20 rounded-lg"
-                                                                    />
-                                                                ),
-                                                            )}
-                                                        </div>
-                                                    </div>
-                                                }
-                                            >
-                                                <BoardCalendar
-                                                    events={
-                                                        calendar.isPlaceholderData
-                                                            ? []
-                                                            : calendar.events
-                                                    }
-                                                    isFetching={calendar.isFetching}
-                                                    colorScheme={isDark ? 'dark' : 'light'}
-                                                    onSelect={openAppointment}
-                                                    onDateClick={
-                                                        canScheduleAppointment && !scope.pending
-                                                            ? (date) => openSchedule(date, null)
-                                                            : undefined
-                                                    }
-                                                    timeZone={defaultTimezone}
-                                                    onRangeChange={(from, to) =>
-                                                        setCalendarRange((current) =>
-                                                            current?.from === from &&
-                                                            current.to === to
-                                                                ? current
-                                                                : { from, to },
-                                                        )
-                                                    }
-                                                />
-                                            </Suspense>
-                                        </ErrorBoundary>
+                                            Try again
+                                        </Button>
                                     </div>
                                 ) : null}
-                            </Activity>
-                        </>
-                    )}
+
+                                <ErrorBoundary
+                                    onReset={() => calendar.retry()}
+                                    fallback={({ reset }) => (
+                                        <div
+                                            role="alert"
+                                            className="flex flex-col items-center gap-3 px-4 py-10 text-center"
+                                        >
+                                            <p className="text-sm font-medium text-surface-900 dark:text-surface-0">
+                                                The calendar could not be loaded.
+                                            </p>
+                                            <p className="max-w-md text-xs text-surface-600 dark:text-surface-300">
+                                                The rest of the dashboard is still available.
+                                            </p>
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={reset}
+                                            >
+                                                Try again
+                                            </Button>
+                                        </div>
+                                    )}
+                                >
+                                    <Suspense
+                                        fallback={
+                                            <div className="p-4" aria-busy="true">
+                                                <Skeleton className="mb-3 h-8 w-56" />
+                                                <div className="grid grid-cols-7 gap-2">
+                                                    {Array.from({ length: 42 }, (_, index) => (
+                                                        <Skeleton
+                                                            key={index}
+                                                            className="h-20 rounded-lg"
+                                                        />
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        }
+                                    >
+                                        <BoardCalendar
+                                            events={
+                                                calendar.isPlaceholderData ? [] : calendar.events
+                                            }
+                                            isFetching={calendar.isFetching}
+                                            colorScheme={isDark ? 'dark' : 'light'}
+                                            onSelect={openAppointment}
+                                            onDateClick={
+                                                canScheduleAppointment && !scope.pending
+                                                    ? (date) => openSchedule(date, null)
+                                                    : undefined
+                                            }
+                                            timeZone={defaultTimezone}
+                                            onRangeChange={(from, to) =>
+                                                setCalendarRange((current) =>
+                                                    current?.from === from && current.to === to
+                                                        ? current
+                                                        : { from, to },
+                                                )
+                                            }
+                                        />
+                                    </Suspense>
+                                </ErrorBoundary>
+                            </div>
+                        ) : null}
+                    </Activity>
                 </section>
             </div>
 

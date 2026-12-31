@@ -1087,7 +1087,10 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "object"
+                                    "type": [
+                                        "string",
+                                        "object"
+                                    ]
                                 }
                             }
                         }
@@ -1276,7 +1279,10 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "object"
+                                    "type": [
+                                        "string",
+                                        "object"
+                                    ]
                                 }
                             }
                         }
@@ -21933,7 +21939,10 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "object"
+                                    "type": [
+                                        "string",
+                                        "object"
+                                    ]
                                 }
                             }
                         }
@@ -22122,7 +22131,10 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "object"
+                                    "type": [
+                                        "string",
+                                        "object"
+                                    ]
                                 }
                             }
                         }

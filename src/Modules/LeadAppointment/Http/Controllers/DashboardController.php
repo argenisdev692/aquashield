@@ -18,7 +18,11 @@ use Shared\Application\DTOs\SelectOptionData;
 use Shared\Domain\Enums\Permission;
 
 /**
- * The real dashboard: the same server-grouped lead columns as `/leads/board`,
+ * `/dashboard` has two screens, chosen by permission and never by role name. An
+ * account that may list neither leads nor appointments gets the generic home,
+ * which needs no props beyond the shared ones.
+ *
+ * The operations dashboard is the same server-grouped lead columns as `/leads/board`,
  * scoped to the selected period and scope filters, plus the calendar's month.
  *
  * The KPI row compares the selected period with the equal-length period before
@@ -49,6 +53,11 @@ final readonly class DashboardController
             && $user->can(Permission::CreateAppointment->value)
             && $user->can(Permission::ViewAnyLead->value)
             && $user->can(Permission::ViewAppointment->value);
+
+        // Nothing to operate on: skip the queries and keep the Maps key and the owner list off the page.
+        if (! $canViewLeads && ! $canViewAppointments) {
+            return inertia('Dashboard/Home');
+        }
 
         $rangeValue = $request->query('range');
         $range = is_string($rangeValue)

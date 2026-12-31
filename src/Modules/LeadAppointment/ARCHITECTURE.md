@@ -31,6 +31,10 @@ mode: PROGRESSIVE
 - `GET /leads/new-summary` (web only, `VIEW_ANY_LEAD`) feeds the header bell:
   how many non-spam leads sit in `new`, and the five latest by name. It has its
   own rate limit and does not count as activity for the idle timeout.
+- `GET /dashboard` needs a session, not a permission. `VIEW_ANY_LEAD` or
+  `VIEW_ANY_APPOINTMENT` renders the operations page (`Dashboard`); neither
+  renders the generic home (`Dashboard/Home`), which gets no lead data, owner
+  list or Maps key.
 - Ports other modules may use: none. This module consumes
   `Shared\Domain\Ports\ExportPort`, `AuditPort`, `Shared\Infrastructure\Mail\MailInterface`,
   `Shared\Application\DTOs\BulkUuidsData`, `Shared\Support\SpreadsheetCell`,

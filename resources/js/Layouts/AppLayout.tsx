@@ -25,7 +25,6 @@ import HeaderFeeds from '@/Components/HeaderFeeds';
 import CommandPalette from '@/Components/CommandPalette';
 import ThemeToggle from '@/Components/ThemeToggle';
 import {
-    DASHBOARD_PATH,
     DASHBOARD_SECTIONS,
     SETTINGS_NAV,
     visiblePrimaryNav,
@@ -67,8 +66,7 @@ export default function AppLayout({
     /**
      * The palette's command list — the same destinations the rail and the
      * drawer read from, so a route can never exist in one surface and not the
-     * other. Gated on the dashboard path for the section jumps, exactly like
-     * the previous shell.
+     * other. The section jumps exist only on the operations dashboard.
      */
     const commands: Command[] = (() => {
         const destinations: Command[] = visiblePrimaryNav(page.props.authPermissions ?? [], {
@@ -92,8 +90,9 @@ export default function AppLayout({
             run: () => router.visit(SETTINGS_NAV.href),
         });
 
+        // `/dashboard` is also the generic home, which has none of these sections.
         const sections: Command[] =
-            currentPath === DASHBOARD_PATH
+            page.component === 'Dashboard'
                 ? DASHBOARD_SECTIONS.map((item) => ({
                       id: `jump-${sectionId(item.href)}`,
                       group: 'On this page',

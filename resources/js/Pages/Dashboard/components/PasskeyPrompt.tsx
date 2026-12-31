@@ -1,5 +1,6 @@
 /**
- * Dashboard nudge for a user who has no passkey.
+ * Dashboard nudge for a user who has no passkey. Both dashboard screens mount it
+ * while the server says it is due; dismissing it hides it.
  *
  * A prompt, not a gate: the FIDO rubric disqualifies a modal that forces passkey
  * creation before access. The dashboard is an operations screen, so the nudge
@@ -8,14 +9,15 @@
 import { Link } from '@inertiajs/react';
 import { ScanFace, X } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
+import { usePasskeyPrompt } from '@/Modules/Auth/hooks/usePasskeyPrompt';
 
-interface PasskeyPromptProps {
-    pending: boolean;
-    error: string | null;
-    onDismiss: () => void;
-}
+export default function PasskeyPrompt() {
+    const { visible, pending, error, dismiss } = usePasskeyPrompt();
 
-export default function PasskeyPrompt({ pending, error, onDismiss }: PasskeyPromptProps) {
+    if (!visible) {
+        return null;
+    }
+
     return (
         <aside
             aria-labelledby="passkey-prompt-title"
@@ -59,7 +61,7 @@ export default function PasskeyPrompt({ pending, error, onDismiss }: PasskeyProm
                     type="button"
                     variant="ghost"
                     size="icon-xs"
-                    onClick={onDismiss}
+                    onClick={() => void dismiss()}
                     disabled={pending}
                     aria-label="Dismiss passkey suggestion"
                 >
