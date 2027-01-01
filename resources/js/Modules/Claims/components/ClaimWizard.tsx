@@ -244,7 +244,6 @@ export default function ClaimWizard({
                             ))}
                         </div>
                         <ClaimOverview
-                            number={form.data.claim_internal_id}
                             status={nameOf(statuses.options, form.data.claim_status_uuid)}
                             damageType={nameOf(damageTypes.options, form.data.type_damage_uuid)}
                             customer={form.data.claimant?.label ?? ''}

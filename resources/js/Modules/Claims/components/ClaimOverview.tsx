@@ -6,7 +6,6 @@ import { Tag } from '@/Components/ui/tag';
 import ClaimIcon from './ClaimIcon';
 
 interface ClaimOverviewProps {
-    number: string;
     status: string;
     damageType: string;
     customer: string;
@@ -28,7 +27,6 @@ function Fact({ icon, label, value }: { icon: LucideIcon; label: string; value: 
 }
 
 export default function ClaimOverview({
-    number,
     status,
     damageType,
     customer,
@@ -43,14 +41,6 @@ export default function ClaimOverview({
                         <ClaimIcon icon={FileText} className="size-6" />
                         Claim overview
                     </h2>
-                    <div>
-                        <p className="text-xs text-surface-600 dark:text-surface-300">
-                            Claim number
-                        </p>
-                        <p className="text-xl font-bold wrap-anywhere text-surface-900 dark:text-surface-0">
-                            {number === '' ? 'Assigned on submit' : number}
-                        </p>
-                    </div>
                     <div>
                         <p className="mb-1 text-xs text-surface-600 dark:text-surface-300">
                             Status

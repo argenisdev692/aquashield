@@ -8,6 +8,7 @@ use Laravel\Sanctum\Sanctum;
 use Modules\Estimates\Models\Estimate;
 use Modules\Invoices\Enums\InvoiceStatus;
 use Modules\Invoices\Models\Invoice;
+use Shared\Domain\Ports\ExportPort;
 use Spatie\Activitylog\Models\Activity;
 
 uses(RefreshDatabase::class);
@@ -85,6 +86,23 @@ it('bills the approved estimate to the claim\'s customer', function (): void {
         ->assertJsonPath('policy_number', $claim->policy_number)
         ->assertJsonPath('items.0.service_name', 'Drywall')
         ->assertJsonPath('items.1.amount', '50.00');
+});
+
+it('names the claim by the office\'s number, not the insurer\'s', function (): void {
+    [, $claim, $estimate] = invoiceReadyClaim();
+    $claim->update(['claim_number' => 'INS-77']);
+
+    $uuid = filedInvoice($claim, $estimate);
+
+    $this->getJson("/api/invoices/{$uuid}")->assertOk()->assertJsonPath('claim_number', 'CLM-100');
+    // The insurer's stays on record; nothing shows it.
+    expect(Invoice::query()->sole()->claim_number)->toBe('INS-77');
+
+    $this->mock(ExportPort::class)->shouldReceive('pdf')->once()
+        ->withArgs(fn (string $filename, string $view, array $data): bool => $data['invoice']->claimNumber === 'CLM-100')
+        ->andReturn(response('%PDF'));
+
+    $this->get("/api/invoices/{$uuid}/pdf")->assertOk();
 });
 
 it('copies the lines of the chosen estimate when the claim has several approved', function (): void {

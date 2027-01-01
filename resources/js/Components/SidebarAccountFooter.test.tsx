@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { a11yViolations } from '@/test/a11y';
 
@@ -36,10 +36,16 @@ describe('SidebarAccountFooter', () => {
             const { container } = render(<SidebarAccountFooter collapsed={collapsed} />);
 
             expect(screen.getByRole('link').getAttribute('href')).toBe('/settings/profile');
-            fireEvent.click(screen.getByRole('button', { name: 'Sign out' }), { detail: 1 });
+            expect(await a11yViolations(container)).toEqual([]);
+            fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+
+            // Asked first: one click alone does not end the session.
+            const dialog = await screen.findByRole('dialog', { name: 'Sign out?' });
+            expect(logout).not.toHaveBeenCalled();
+
+            fireEvent.click(within(dialog).getByRole('button', { name: 'Sign out' }));
 
             expect(logout).toHaveBeenCalledTimes(1);
-            expect(await a11yViolations(container)).toEqual([]);
         },
     );
 
@@ -54,13 +60,14 @@ describe('SidebarAccountFooter', () => {
         expect(screen.getByRole('link').getAttribute('aria-current')).toBe('page');
     });
 
-    it('ignores the second click of a double click', () => {
+    it('stays signed in when the question is dismissed', async () => {
         render(<SidebarAccountFooter />);
-        const button = screen.getByRole('button', { name: 'Sign out' });
+        fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+        const dialog = await screen.findByRole('dialog');
 
-        fireEvent.click(button, { detail: 1 });
-        fireEvent.click(button, { detail: 2 });
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
 
-        expect(logout).toHaveBeenCalledTimes(1);
+        expect(logout).not.toHaveBeenCalled();
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     });
 });

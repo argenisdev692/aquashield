@@ -367,7 +367,6 @@ export default function ClaimShow({
                                     {summary.insurance_company?.label ?? <NotSet />}
                                 </p>
                                 <Line label="Policy #" value={summary.policy_number} />
-                                <Line label="Claim #" value={summary.claim_number} />
                                 <Line label="Adjuster" value={claim.public_adjuster?.name} />
                             </div>
                         </ClaimSection>

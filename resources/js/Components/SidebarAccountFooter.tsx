@@ -1,10 +1,12 @@
 /**
  * The account block at the foot of the rail and the drawer. The avatar and name
  * open settings; sign out is its own button, apart from them and always visible,
- * so it needs no menu and works on touch.
+ * so it needs no menu and works on touch. It asks before ending the session.
  */
 import { Link, usePage } from '@inertiajs/react';
 import { LogOut } from 'lucide-react';
+import { useState } from 'react';
+import CrudDialog from '@/Components/DataTable/CrudDialog';
 import { Avatar, AvatarFallback, AvatarImage } from '@/Components/ui/avatar';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/Components/ui/tooltip';
 import { useLogout } from '@/lib/auth';
@@ -29,6 +31,7 @@ export default function SidebarAccountFooter({ collapsed = false }: SidebarAccou
     const page = usePage();
     const user = page.props.user ?? null;
     const logout = useLogout();
+    const [confirming, setConfirming] = useState(false);
 
     if (user === null) {
         return null;
@@ -95,12 +98,7 @@ export default function SidebarAccountFooter({ collapsed = false }: SidebarAccou
                         <button
                             type="button"
                             aria-label="Sign out"
-                            // The second click of a double click would post a second sign out.
-                            onClick={(event) => {
-                                if (event.detail <= 1) {
-                                    logout();
-                                }
-                            }}
+                            onClick={() => setConfirming(true)}
                             className="aq-rail-item grid size-9 shrink-0 place-items-center rounded-lg text-surface-500 transition-colors duration-150 hover:text-surface-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aq-focus motion-reduce:transition-none dark:text-surface-300 dark:hover:text-surface-0"
                         >
                             <LogOut className="size-4" aria-hidden="true" />
@@ -109,6 +107,25 @@ export default function SidebarAccountFooter({ collapsed = false }: SidebarAccou
                 />
                 <TooltipContent side={collapsed ? 'right' : 'top'}>Sign out</TooltipContent>
             </Tooltip>
+
+            <CrudDialog
+                open={confirming}
+                onOpenChange={setConfirming}
+                title="Sign out?"
+                description="This ends your session on this device."
+                confirmLabel="Sign out"
+                onConfirm={() => {
+                    // The closing dialog can still take a second click: post once.
+                    if (confirming) {
+                        setConfirming(false);
+                        logout();
+                    }
+                }}
+            >
+                <p className="text-sm text-surface-600 dark:text-surface-300">
+                    You will need to sign in again to continue.
+                </p>
+            </CrudDialog>
         </div>
     );
 }

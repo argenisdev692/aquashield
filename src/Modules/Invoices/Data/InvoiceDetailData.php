@@ -50,7 +50,7 @@ final class InvoiceDetailData extends Data
             billToAddress: $invoice->bill_to_address,
             billToPhone: $invoice->bill_to_phone,
             billToEmail: $invoice->bill_to_email,
-            claimNumber: $invoice->claim_number,
+            claimNumber: $invoice->claim?->claim_internal_id,
             policyNumber: $invoice->policy_number,
             insuranceCompany: $invoice->insurance_company,
             dateOfLoss: $invoice->date_of_loss?->toDateString(),

@@ -174,14 +174,10 @@ export default function ReviewStep({
                 title="Claim details"
                 onEdit={onEdit}
                 rows={[
-                    ['Claim number', data.claim_internal_id || 'Assigned on submit'],
-                    ['Insurer claim number', data.claim_number],
                     ['Policy number', data.policy_number],
                     ['Status', labelOf(catalogs.statuses, data.claim_status_uuid)],
                     ['Damage type', labelOf(catalogs.damageTypes, data.type_damage_uuid)],
                     ['Date of loss', day(data.date_of_loss)],
-                    ['Claim date', day(data.claim_date)],
-                    ['Work date', day(data.work_date)],
                     ['Referred by', data.user_ref_by_label || 'You'],
                 ]}
             />

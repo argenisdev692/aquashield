@@ -202,45 +202,63 @@ it('asks for a role before putting a new claimant on an existing property', func
     expect(CustomerProperty::query()->where('property_id', $property->id)->count())->toBe(2);
 });
 
-it('refuses a second claim with the same internal id', function (): void {
+it('numbers every claim itself, whatever number the request carries', function (): void {
     Sanctum::actingAs(claimUser(claimPermissions(manager: false)));
-    Claim::factory()->create(['claim_internal_id' => 'AQ-1'])->delete();
-
-    $this->postJson('/api/claims', claimPayload(['claim_internal_id' => 'AQ-1']))
-        ->assertStatus(422)
-        ->assertJsonValidationErrors(['claim_internal_id']);
-});
-
-it('numbers a claim filed without an internal id, past any number already typed', function (): void {
-    Sanctum::actingAs(claimUser(claimPermissions(manager: false)));
-    $taken = Claim::factory()->create();
-    $taken->update(['claim_internal_id' => sprintf('AQ-%06d', $taken->id + 1)]);
-    $payload = claimPayload();
-    unset($payload['claim_internal_id']);
-
-    $this->postJson('/api/claims', $payload)
-        ->assertCreated()
-        ->assertJsonPath('summary.claim_internal_id', sprintf('AQ-%06d', $taken->id + 2));
-});
-
-it('numbers a claim whose internal id is blank and keeps a typed one', function (): void {
-    Sanctum::actingAs(claimUser(claimPermissions(manager: false)));
-
-    $number = $this->postJson('/api/claims', claimPayload(['claim_internal_id' => '   ']))
-        ->assertCreated()
-        ->json('summary.claim_internal_id');
-
-    expect($number)->toMatch('/^AQ-\d{6}$/');
 
     $this->postJson('/api/claims', claimPayload(['claim_internal_id' => 'JOB-77']))
         ->assertCreated()
-        ->assertJsonPath('summary.claim_internal_id', 'JOB-77');
+        ->assertJsonPath('summary.claim_internal_id', 'AQ-000001');
 });
 
-it('files an unnumbered claim once when the same request arrives twice', function (): void {
+it('continues from the last registered claim, deleted ones included', function (): void {
+    Sanctum::actingAs(claimUser(claimPermissions(manager: false)));
+    Claim::factory()->create(['claim_internal_id' => 'AQ-000900']);
+    Claim::factory()->create(['claim_internal_id' => 'AQ-000122'])->delete();
+    // Typed by hand before numbers were generated: not part of the sequence.
+    Claim::factory()->create(['claim_internal_id' => 'JOB-77']);
+
+    $this->postJson('/api/claims', claimPayload())
+        ->assertCreated()
+        ->assertJsonPath('summary.claim_internal_id', 'AQ-000123');
+});
+
+it('skips a number another claim already holds', function (): void {
+    Sanctum::actingAs(claimUser(claimPermissions(manager: false)));
+    Claim::factory()->create(['claim_internal_id' => 'AQ-000002']);
+    Claim::factory()->create(['claim_internal_id' => 'AQ-000001']);
+
+    $this->postJson('/api/claims', claimPayload())
+        ->assertCreated()
+        ->assertJsonPath('summary.claim_internal_id', 'AQ-000003');
+});
+
+it('dates a new claim today in the business zone and leaves the work date open', function (): void {
+    Sanctum::actingAs(claimUser(claimPermissions(manager: false)));
+    // Already 2027 in UTC, still New Year's Eve in Chicago.
+    $this->travelTo('2027-01-01 03:00:00');
+
+    $this->postJson('/api/claims', claimPayload(['claim_date' => '2020-01-01', 'work_date' => '2020-02-02']))
+        ->assertCreated()
+        ->assertJsonPath('claim_date', '2026-12-31')
+        ->assertJsonPath('work_date', null);
+});
+
+it('lets an edit move both dates and never the claim number', function (): void {
+    Sanctum::actingAs(claimUser(claimPermissions(manager: true)));
+    $created = $this->postJson('/api/claims', claimPayload())->assertCreated();
+
+    $this->patchJson('/api/claims/'.$created->json('summary.uuid'), [
+        'claim_internal_id' => 'JOB-77', 'claim_date' => '2026-12-01', 'work_date' => '2027-01-15',
+    ])
+        ->assertOk()
+        ->assertJsonPath('summary.claim_internal_id', $created->json('summary.claim_internal_id'))
+        ->assertJsonPath('claim_date', '2026-12-01')
+        ->assertJsonPath('work_date', '2027-01-15');
+});
+
+it('files a claim once when the same request arrives twice', function (): void {
     Sanctum::actingAs(claimUser(claimPermissions(manager: false)));
     $payload = claimPayload();
-    unset($payload['claim_internal_id']);
 
     $this->postJson('/api/claims', $payload)->assertCreated();
     $this->postJson('/api/claims', $payload)->assertStatus(422)->assertJsonValidationErrors(['claim_internal_id']);
@@ -250,10 +268,9 @@ it('files an unnumbered claim once when the same request arrives twice', functio
     $this->postJson('/api/claims', $payload)->assertCreated();
 });
 
-it('lets a refused unnumbered claim be sent again', function (): void {
+it('lets a refused claim be sent again', function (): void {
     Sanctum::actingAs(claimUser(claimPermissions(manager: false)));
     $payload = claimPayload(['type_damage_uuid' => (string) Str::uuid7()]);
-    unset($payload['claim_internal_id']);
 
     // Twice the same answer: the refusal is about the record, not about a repeat.
     $this->postJson('/api/claims', $payload)->assertStatus(422)->assertJsonValidationErrors(['type_damage_uuid']);
@@ -272,7 +289,6 @@ it('draws another number when a second filing took the first one', function (): 
         }
     });
     $payload = claimPayload();
-    unset($payload['claim_internal_id']);
 
     $number = $this->postJson('/api/claims', $payload)->assertCreated()->json('summary.claim_internal_id');
 
@@ -383,12 +399,14 @@ it('filters by status and date of loss', function (): void {
 it('exports only the claims the actor reaches', function (): void {
     $actor = claimUser([...claimPermissions(manager: false), PermissionName::ExportClaim]);
     Sanctum::actingAs($actor);
-    Claim::factory()->create(['user_id_ref_by' => $actor->id, 'claim_internal_id' => 'MINE-1', 'policy_number' => '=2+3']);
+    Claim::factory()->create(['user_id_ref_by' => $actor->id, 'claim_internal_id' => 'MINE-1', 'claim_number' => 'INS-77', 'policy_number' => '=2+3']);
     Claim::factory()->create(['claim_internal_id' => 'THEIRS-1']);
 
     $csv = $this->get('/api/claims/export/csv')->assertOk()->streamedContent();
 
-    expect($csv)->toContain('MINE-1')->not->toContain('THEIRS-1')->toContain("'=2+3");
+    expect($csv)->toContain('MINE-1')->not->toContain('THEIRS-1')->toContain("'=2+3")
+        // One number per claim: the office's.
+        ->toContain('Claim number')->not->toContain('INS-77')->not->toContain('Internal id');
 });
 
 it('lists options without contact data for a user who cannot read customers', function (): void {

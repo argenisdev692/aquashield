@@ -145,6 +145,16 @@ it('renders the notification e-mails', function (): void {
     ClaimOfficeNotificationMail::of($claim)->assertSeeInHtml('/claims/'.$claim->uuid);
 });
 
+it('gives the adjuster the office\'s claim number, not the insurer\'s', function (): void {
+    $adjuster = adjusterWithTemplate();
+    [$claim] = claimWithTwoCustomers();
+    $claim->forceFill(['claim_number' => 'INS-77'])->save();
+
+    ClaimAssignedAdjusterMail::of($claim, $adjuster, null)
+        ->assertSeeInOrderInHtml(['Claim number', $claim->claim_internal_id])
+        ->assertDontSeeInHtml('INS-77');
+});
+
 it('announces nothing for a claim deleted before the worker ran', function (): void {
     Mail::fake();
     [$claim] = claimWithTwoCustomers();
@@ -176,6 +186,7 @@ it('assigns an adjuster, stores the PDF and e-mails it', function (): void {
 
 it('fills the template with the claim and leaves signatures blank', function (): void {
     [$claim] = claimWithTwoCustomers();
+    $claim->forceFill(['claim_number' => 'INS-77'])->save();
 
     $values = app(ClaimDocumentVariables::class)->for($claim);
 
@@ -184,6 +195,7 @@ it('fills the template with the claim and leaves signatures blank', function ():
         ->and($values['second_client_name'])->toBe('Juan Perez')
         ->and($values['address'])->toBe('12 Bayou Road')
         ->and($values['policy_number'])->toBe($claim->policy_number)
+        ->and($values['claim_number'])->toBe($claim->claim_internal_id)
         ->and($values)->not->toHaveKeys(['customer_signature_0', 'adjuster_signature', 'primary_client_initials', 'contract_price']);
 });
 

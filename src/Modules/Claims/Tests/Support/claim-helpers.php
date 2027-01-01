@@ -74,7 +74,6 @@ function claimPayload(array $overrides = []): array
     [$property, $owner] = claimedHome();
 
     return [
-        'claim_internal_id' => 'AQ-'.fake()->unique()->numerify('######'),
         'policy_number' => 'POL-100',
         'type_damage_uuid' => TypeDamage::factory()->create()->uuid,
         'claim_status_uuid' => ClaimStatus::factory()->create()->uuid,

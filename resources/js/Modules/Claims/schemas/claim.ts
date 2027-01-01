@@ -70,8 +70,6 @@ export type ClaimFormValues = {
     public_company: CompanyChoice | null;
     mortgage_company: CompanyChoice | null;
     alliances: Alliance[];
-    claim_internal_id: string;
-    claim_number: string;
     policy_number: string;
     claim_status_uuid: string;
     type_damage_uuid: string;
@@ -112,8 +110,6 @@ export const emptyClaim = (): ClaimFormValues => ({
     public_company: null,
     mortgage_company: null,
     alliances: [],
-    claim_internal_id: '',
-    claim_number: '',
     policy_number: '',
     claim_status_uuid: '',
     type_damage_uuid: '',
@@ -153,8 +149,6 @@ export const claimValues = (claim: ClaimDetail): ClaimFormValues => {
             alliance_company_uuid: row.alliance_company.value,
             assignment_date: row.assignment_date,
         })),
-        claim_internal_id: summary.claim_internal_id,
-        claim_number: summary.claim_number ?? '',
         policy_number: summary.policy_number,
         claim_status_uuid: summary.claim_status.value,
         type_damage_uuid: summary.type_damage.value,
@@ -228,11 +222,7 @@ const CHECKS: Record<StepId, (values: ClaimFormValues, mode: Mode, report: Repor
             }
         });
     },
-    details: (values, mode, report) => {
-        if (mode === 'edit' && values.claim_internal_id.trim() === '') {
-            report(['claim_internal_id'], 'Enter the claim number');
-        }
-
+    details: (values, _mode, report) => {
         if (values.policy_number.trim() === '') {
             report(['policy_number'], 'Enter the policy number');
         }
@@ -245,8 +235,6 @@ const CHECKS: Record<StepId, (values: ClaimFormValues, mode: Mode, report: Repor
             report(['type_damage_uuid'], 'Choose the damage type');
         }
 
-        tooLong(report, 'claim_internal_id', values.claim_internal_id, TEXT_MAX);
-        tooLong(report, 'claim_number', values.claim_number, TEXT_MAX);
         tooLong(report, 'policy_number', values.policy_number, TEXT_MAX);
 
         if (values.date_of_loss !== '' && values.date_of_loss > today()) {
@@ -304,14 +292,10 @@ const companyPayload = (values: ClaimFormValues, mode: Mode): Record<string, unk
 };
 
 const claimFields = (values: ClaimFormValues) => ({
-    claim_internal_id: values.claim_internal_id,
-    claim_number: values.claim_number,
     policy_number: values.policy_number,
     claim_status_uuid: values.claim_status_uuid,
     type_damage_uuid: values.type_damage_uuid,
     date_of_loss: values.date_of_loss || null,
-    claim_date: values.claim_date || null,
-    work_date: values.work_date || null,
     number_of_floors: values.number_of_floors || null,
     description_of_loss: values.description_of_loss,
     damage_description: values.damage_description,
@@ -358,6 +342,9 @@ export const toUpdatePayload = (
     updatedAt: string | null,
 ) => ({
     ...claimFields(values),
+    // The server dates a new claim and work is scheduled later, so only an edit sends these.
+    claim_date: values.claim_date || null,
+    work_date: values.work_date || null,
     ...companyPayload(values, 'edit'),
     ...propertyRole(values),
     ...(values.claimant === null || values.claimant.uuid === opened.claimant?.uuid

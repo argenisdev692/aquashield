@@ -19,6 +19,8 @@ use Shared\Support\PhoneFormatter;
  * Only facts on record are filled. What a person signs or initials, and terms
  * the claim does not hold (price, cancellation, affected areas, actions taken,
  * work description), have no entry here and print blank.
+ *
+ * `${claim_number}` is the office's own number (`AQ-000123`), not the insurer's.
  */
 final readonly class ClaimDocumentVariables
 {
@@ -53,7 +55,7 @@ final readonly class ClaimDocumentVariables
             'postal_code' => (string) $property->zip_code,
             'insurance_company' => (string) $claim->insuranceCompany?->insurance_company_name,
             'policy_number' => $claim->policy_number,
-            'claim_number' => (string) $claim->claim_number,
+            'claim_number' => $claim->claim_internal_id,
             'date_of_loss' => (string) $claim->date_of_loss?->format(self::DATE),
             'type_damage' => (string) $claim->typeDamage->type_damage_name,
             'cause_of_loss' => $claim->causesOfLoss

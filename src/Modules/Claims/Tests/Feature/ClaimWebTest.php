@@ -138,11 +138,7 @@ it('accepts the request the create wizard sends, blanks included', function (): 
     ];
     $payload = [
         ...claimPayload(),
-        'claim_internal_id' => '',
-        'claim_number' => '',
         'date_of_loss' => null,
-        'claim_date' => null,
-        'work_date' => null,
         'number_of_floors' => null,
         'description_of_loss' => '',
         'damage_description' => '',

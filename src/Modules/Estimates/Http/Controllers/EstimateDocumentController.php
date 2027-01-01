@@ -66,7 +66,7 @@ final readonly class EstimateDocumentController
                 ],
                 'claimFacts' => [
                     'Insurer' => $claim->insuranceCompany?->insurance_company_name,
-                    'Claim no.' => $claim->claim_number,
+                    'Claim no.' => $claim->claim_internal_id,
                     'Policy no.' => $claim->policy_number,
                     'Date of loss' => $claim->date_of_loss?->format('m/d/Y'),
                 ],

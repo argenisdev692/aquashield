@@ -171,6 +171,11 @@ describe('claim rules', () => {
         expect(payload).not.toHaveProperty('property_uuid');
         expect(payload).not.toHaveProperty('mortgage_company_uuid');
         expect(payload).not.toHaveProperty('customer_role');
+        // The server numbers and dates a new claim; the insurer's number has no field.
+        expect(payload).not.toHaveProperty('claim_internal_id');
+        expect(payload).not.toHaveProperty('claim_number');
+        expect(payload).not.toHaveProperty('claim_date');
+        expect(payload).not.toHaveProperty('work_date');
     });
 
     it('updates only what changed and clears a removed company', () => {
@@ -188,6 +193,9 @@ describe('claim rules', () => {
         expect(payload).not.toHaveProperty('customer_uuid');
         expect(payload).not.toHaveProperty('property_uuid');
         expect(payload).not.toHaveProperty('customer');
+        expect(payload).toMatchObject({ claim_date: null, work_date: null });
+        expect(payload).not.toHaveProperty('claim_internal_id');
+        expect(payload).not.toHaveProperty('claim_number');
     });
 
     it('sends a refused field back to the step that shows it', () => {
@@ -196,7 +204,8 @@ describe('claim rules', () => {
         expect(stepOfField('customer_role')).toBe('property');
         expect(stepOfField('property.address')).toBe('property');
         expect(stepOfField('insurance_company.insurance_company_name')).toBe('companies');
-        expect(stepOfField('claim_internal_id')).toBe('details');
+        expect(stepOfField('claim_internal_id')).toBe('review');
+        expect(stepOfField('claim_date')).toBe('details');
         expect(stepOfField('cause_of_loss_uuids.0')).toBe('damage');
     });
 });

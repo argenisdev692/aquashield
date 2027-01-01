@@ -141,7 +141,7 @@ export default function ClaimEditForm({
                 />
 
                 <StickyFormBar
-                    summary={claim.summary.claim_internal_id}
+                    summary={claim.summary.customer?.label ?? claim.summary.property.label}
                     isDirty={form.isDirty}
                     processing={form.processing}
                     submitLabel="Save changes"

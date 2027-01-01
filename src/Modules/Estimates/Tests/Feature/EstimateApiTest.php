@@ -16,6 +16,7 @@ use Modules\Products\Models\Product;
 use Modules\ScopeSheets\Models\ScopeSheet;
 use Shared\Domain\Enums\Permission as PermissionName;
 use Shared\Domain\Ports\ClaimDirectory;
+use Shared\Domain\Ports\ExportPort;
 use Shared\Domain\ValueObjects\ClaimHeading;
 use Spatie\Activitylog\Models\Activity;
 
@@ -469,6 +470,19 @@ it('prints one estimate as a PDF', function (): void {
 
     expect($response->headers->get('content-disposition'))->toContain('-estimate-clm-100-e1.pdf')
         ->and($response->getContent())->toStartWith('%PDF');
+});
+
+it('prints the office\'s claim number on the estimate, not the insurer\'s', function (): void {
+    $actor = estimator();
+    $claim = estimateClaim($actor);
+    $claim->update(['claim_number' => 'INS-77']);
+    $uuid = filedEstimate($actor, $claim);
+
+    $this->mock(ExportPort::class)->shouldReceive('pdf')->once()
+        ->withArgs(fn (string $filename, string $view, array $data): bool => $data['claimFacts']['Claim no.'] === 'CLM-100')
+        ->andReturn(response('%PDF'));
+
+    $this->get("/api/estimates/{$uuid}/pdf")->assertOk();
 });
 
 it('relates the models from both sides', function (): void {

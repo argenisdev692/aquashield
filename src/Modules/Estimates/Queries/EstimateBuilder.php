@@ -29,7 +29,7 @@ final class EstimateBuilder extends Builder
     use FiltersCreatedBetween;
 
     private const array LIST_RELATIONS = [
-        'claim:id,uuid,claim_internal_id,claim_number,policy_number,date_of_loss,customer_id,property_id,insurance_company_id',
+        'claim:id,uuid,claim_internal_id,policy_number,date_of_loss,customer_id,property_id,insurance_company_id',
         'claim.customer:id,uuid,first_name,last_name,deleted_at',
         'claim.property:id,uuid,address,address_2,city,state,zip_code',
         'parent:id,uuid,sequence',

@@ -116,7 +116,7 @@ it('rejects invalid customer input with 422 and a duplicate e-mail with 422', fu
     Sanctum::actingAs(customersApiUser());
     Customer::factory()->create(['email' => 'taken@example.com']);
 
-    $this->postJson('/api/customers', [])->assertUnprocessable()->assertJsonValidationErrors(['first_name', 'last_name', 'email']);
+    $this->postJson('/api/customers', [])->assertUnprocessable()->assertJsonValidationErrors(['first_name', 'last_name', 'email', 'cell_phone']);
     $this->postJson('/api/customers', ['first_name' => 'X', 'last_name' => 'Y', 'email' => 'TAKEN@example.com'])
         ->assertUnprocessable()
         ->assertJsonValidationErrors('email');
@@ -321,3 +321,11 @@ it('reads the trashed filter as the boolean the API document declares', function
     $this->getJson("{$uri}?filter[trashed]=true")->assertOk()->assertJsonPath('total', 0);
     $this->getJson("{$uri}?trashed=yes")->assertUnprocessable();
 })->with(['/api/customers', '/api/properties']);
+
+it('needs a cell phone to add a customer', function (): void {
+    Sanctum::actingAs(customersApiUser());
+    $person = ['first_name' => 'Ana', 'last_name' => 'Ruiz', 'email' => 'ana@example.com'];
+
+    $this->postJson('/api/customers', $person)->assertUnprocessable()->assertJsonValidationErrors(['cell_phone']);
+    $this->postJson('/api/customers', [...$person, 'cell_phone' => '  '])->assertUnprocessable()->assertJsonValidationErrors(['cell_phone']);
+});

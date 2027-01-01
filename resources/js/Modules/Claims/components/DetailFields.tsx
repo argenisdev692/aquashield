@@ -1,4 +1,4 @@
-/** Step 4: the numbers, status, damage type and dates of the claim. */
+/** Step 4: policy, status, damage type and dates. Claim and work dates show on edit only. */
 import { FileText } from 'lucide-react';
 import { useState } from 'react';
 import {
@@ -50,15 +50,6 @@ export default function DetailFields({
         />
     );
 
-    const text = (field: 'claim_internal_id' | 'claim_number' | 'policy_number') => ({
-        name: field,
-        value: data[field],
-        error: form.errorFor(field),
-        disabled,
-        maxLength: 100,
-        onChange: (value: string) => form.setField(field, value),
-    });
-
     return (
         <ClaimSection
             icon={FileText}
@@ -66,8 +57,16 @@ export default function DetailFields({
             description="Policy, status and dates of the loss."
         >
             <div className="grid gap-4 sm:grid-cols-2">
-                <TextField {...text('policy_number')} label="Policy number" required />
-                <TextField {...text('claim_number')} label="Insurer claim number" />
+                <TextField
+                    name="policy_number"
+                    label="Policy number"
+                    value={data.policy_number}
+                    error={form.errorFor('policy_number')}
+                    disabled={disabled}
+                    maxLength={100}
+                    onChange={(value) => form.setField('policy_number', value)}
+                    required
+                />
                 <SelectField
                     name="claim_status_uuid"
                     label="Status"
@@ -91,14 +90,12 @@ export default function DetailFields({
                     required
                 />
                 {date('date_of_loss', 'Date of loss', today())}
-                {date('claim_date', 'Claim date')}
-                {date('work_date', 'Work date')}
-                <TextField
-                    {...text('claim_internal_id')}
-                    label="Claim number"
-                    hint={editing ? undefined : 'Leave empty to number it on submit (AQ-000123).'}
-                    required={editing}
-                />
+                {editing ? (
+                    <>
+                        {date('claim_date', 'Claim date')}
+                        {date('work_date', 'Work date')}
+                    </>
+                ) : null}
                 {canAssign ? (
                     <FilterSelectField
                         name="user_ref_by_uuid"

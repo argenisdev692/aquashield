@@ -194,13 +194,13 @@ it('keeps one active customer per e-mail, ignoring case, and lets a deleted one 
     $this->actingAs(customerActor());
     $first = Customer::factory()->create(['email' => 'dup@example.com']);
 
-    $this->postJson('/customers', ['first_name' => 'Other', 'last_name' => 'Person', 'email' => 'DUP@example.com'])
+    $this->postJson('/customers', ['first_name' => 'Other', 'last_name' => 'Person', 'email' => 'DUP@example.com', 'cell_phone' => '7135550001'])
         ->assertUnprocessable()
         ->assertJsonValidationErrors('email');
 
     $this->delete("/customers/{$first->uuid}")->assertRedirect();
 
-    $this->post('/customers', ['first_name' => 'Other', 'last_name' => 'Person', 'email' => 'dup@example.com'])->assertRedirect();
+    $this->post('/customers', ['first_name' => 'Other', 'last_name' => 'Person', 'email' => 'dup@example.com', 'cell_phone' => '7135550001'])->assertRedirect();
 
     expect(Customer::query()->count())->toBe(1)->and(Customer::onlyTrashed()->count())->toBe(1);
 });
@@ -454,11 +454,23 @@ it('reads a date range as days in the zone sent with it, in the list and the exp
         ->assertJsonValidationErrors('timezone');
 });
 
+it('needs a cell phone to add a customer from the web, and not to edit one', function (): void {
+    $this->actingAs(customerActor());
+    $person = ['first_name' => 'Ana', 'last_name' => 'Ruiz', 'email' => 'ana@example.com'];
+
+    $this->post('/customers', $person)->assertSessionHasErrors('cell_phone');
+    expect(Customer::query()->count())->toBe(0);
+
+    $customer = Customer::factory()->create($person);
+    $this->put('/customers/'.$customer->uuid, [...$person, 'cell_phone' => ''])->assertSessionHasNoErrors();
+});
+
 it('capitalizes names and the occupation on write, keeping mixed case and acronyms', function (): void {
     $this->actingAs(customerActor())->post('/customers', [
         'first_name' => 'maria josé',
         'last_name' => "MCDONALD o'brien",
         'email' => 'caps@example.com',
+        'cell_phone' => '7135550003',
         'occupation' => 'HVAC technician / roofer',
     ])->assertRedirect();
 
@@ -510,7 +522,7 @@ it('refuses to save over a change made after the form was opened', function (): 
 it('answers the property picker with the new person instead of a redirect', function (): void {
     $this->actingAs(customerActor());
 
-    $response = $this->postJson('/customers', ['first_name' => 'maria', 'last_name' => 'gomez', 'email' => 'maria@example.com'])
+    $response = $this->postJson('/customers', ['first_name' => 'maria', 'last_name' => 'gomez', 'email' => 'maria@example.com', 'cell_phone' => '7135550002'])
         ->assertCreated();
 
     $customer = Customer::query()->where('email', 'maria@example.com')->sole();

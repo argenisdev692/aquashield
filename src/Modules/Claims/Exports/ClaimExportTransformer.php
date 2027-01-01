@@ -16,7 +16,7 @@ final readonly class ClaimExportTransformer
     public function headers(): array
     {
         return [
-            'Internal id', 'Claim number', 'Policy number', 'Claimant', 'Property', 'Status',
+            'Claim number', 'Policy number', 'Claimant', 'Property', 'Status',
             'Damage', 'Date of loss', 'Insurance company', 'Referred by', 'Created at (UTC)',
         ];
     }
@@ -35,7 +35,6 @@ final readonly class ClaimExportTransformer
 
             yield [
                 'claim_internal_id' => SpreadsheetCell::sanitise($claim->claim_internal_id),
-                'claim_number' => SpreadsheetCell::sanitise($claim->claim_number),
                 'policy_number' => SpreadsheetCell::sanitise($claim->policy_number),
                 'claimant' => SpreadsheetCell::sanitise($claim->customer?->fullName()),
                 'property' => SpreadsheetCell::sanitise($claim->property->addressLine()),

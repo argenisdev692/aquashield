@@ -109,7 +109,6 @@ export const FIELD_LABELS: Record<string, string> = {
     mortgage_company_uuid: 'Mortgage company',
     alliances: 'Alliance companies',
     claim_internal_id: 'Claim number',
-    claim_number: 'Insurer claim number',
     policy_number: 'Policy number',
     claim_status_uuid: 'Status',
     type_damage_uuid: 'Damage type',
@@ -219,7 +218,8 @@ const STEP_FIELDS: ReadonlyArray<readonly [StepId, RegExp]> = [
     ['property', /^(property(_uuid)?|customer_role|number_of_floors)(\.|$)/],
     ['companies', /^(insurance_company|public_company|mortgage_company|alliances)/],
     ['damage', /^(cause_of_loss_uuids|description_of_loss|damage_description|scope_of_work)/],
-    ['review', /^customer_reviewed/],
+    // The server's duplicate-filing refusal: no step holds the number, so it stays on the last one.
+    ['review', /^(customer_reviewed|claim_internal_id)/],
 ];
 
 /** Which step shows the field a validation message is about. */

@@ -13,7 +13,7 @@ use Shared\Support\StaleEditRule;
 /**
  * The single write contract of a claim, shared by the web and the API. The
  * inline customer, property and company fields are the contract of the module
- * that owns them; claim intake only adds that the claimant needs a cell phone.
+ * that owns them. The claim number is never an input: `SaveClaimAction` assigns it.
  *
  * This guards the shape. Whether a referenced record exists is decided once,
  * under lock, by `SaveClaimAction`.
@@ -23,7 +23,6 @@ use Shared\Support\StaleEditRule;
  *
  * @phpstan-type ClaimSignerInput array{role: string, customer_uuid?: string|null, customer?: array<string, mixed>|null}
  * @phpstan-type ClaimInput array{
- *     claim_internal_id?: string,
  *     policy_number?: string,
  *     claim_number?: string|null,
  *     type_damage_uuid?: string,
@@ -55,11 +54,10 @@ use Shared\Support\StaleEditRule;
  */
 final readonly class ClaimValidation
 {
-    private const array TEXT_KEYS = ['claim_internal_id', 'claim_number', 'policy_number'];
+    private const array TEXT_KEYS = ['claim_number', 'policy_number'];
 
     /** The names that do not follow from the field itself. */
     private const array NAMES = [
-        'claim_internal_id' => 'claim number',
         'claim_number' => 'insurer claim number',
         'claim_status_uuid' => 'status',
         'type_damage_uuid' => 'damage type',
@@ -124,16 +122,12 @@ final readonly class ClaimValidation
         $required = [...($partial ? ['sometimes'] : []), 'bail', 'required'];
 
         $rules = [
-            // Left out on a new claim, `SaveClaimAction` numbers it.
-            'claim_internal_id' => [...($partial ? $required : ['sometimes', 'nullable']), 'string', 'max:100', Rule::unique('claims', 'claim_internal_id')->ignore($uuid, 'uuid')],
             'policy_number' => [...$required, 'string', 'max:100'],
             'claim_number' => ['sometimes', 'nullable', 'string', 'max:100'],
             'type_damage_uuid' => [...$required, 'uuid'],
             'claim_status_uuid' => [...$required, 'uuid'],
             'user_ref_by_uuid' => ['sometimes', 'required', 'uuid'],
             'date_of_loss' => ['sometimes', 'nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
-            'claim_date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
-            'work_date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'number_of_floors' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:200'],
             'description_of_loss' => ['sometimes', 'nullable', 'string', 'max:5000'],
             'damage_description' => ['sometimes', 'nullable', 'string', 'max:5000'],
@@ -160,12 +154,14 @@ final readonly class ClaimValidation
                 'customer' => ['prohibited'],
                 'property' => ['prohibited'],
                 'signers' => ['prohibited'],
+                // Dated by the server on a new claim, work is scheduled later.
+                'claim_date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
+                'work_date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
                 ...StaleEditRule::rules(),
             ];
         }
 
         $customer = $this->customers->inputRules();
-        $customer['cell_phone'] = ['bail', 'required', ...array_values(array_diff($customer['cell_phone'], ['sometimes', 'nullable']))];
 
         return $rules
             + [

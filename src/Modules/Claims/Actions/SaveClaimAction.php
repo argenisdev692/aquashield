@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Claims\Actions;
 
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
@@ -45,14 +46,15 @@ use Throwable;
  * - a new person joins a property already on file only through someone who
  *   manages properties or who registered that one;
  * - only a claim manager gives a claim to someone else;
- * - every claim has an internal id, numbered here when none was typed;
- * - an identical filing that would be numbered again is refused for a while.
+ * - every claim is numbered here, never by the caller;
+ * - a new claim is dated today, in the business time zone;
+ * - an identical filing is refused for a while.
  *
  * @phpstan-import-type ClaimInput from ClaimValidation
  */
 final readonly class SaveClaimAction
 {
-    /** How long an identical filing without an internal id is refused, in seconds. */
+    /** How long an identical filing is refused, in seconds. */
     private const int RESUBMIT_SECONDS = 60;
 
     public function __construct(
@@ -71,11 +73,11 @@ final readonly class SaveClaimAction
      */
     public function execute(array $input, User $actor, ?string $uuid = null, ?string $seenUpdatedAt = null): Claim
     {
-        $numbered = $uuid === null && blank($input['claim_internal_id'] ?? null);
+        $creating = $uuid === null;
 
-        // A claim numbered here has no unique value of its own, so a double post or a
+        // A new claim has no unique value of its own, so a double post or a
         // retried request is recognised by who sent it and what it says.
-        $filing = $numbered
+        $filing = $creating
             ? 'claims:filing:'.$actor->id.':'.hash('xxh128', json_encode($input, JSON_THROW_ON_ERROR))
             : null;
 
@@ -88,7 +90,7 @@ final readonly class SaveClaimAction
         try {
             // Two claims filed at once can draw the same number; the loser draws again.
             $claim = retry(
-                $numbered ? 5 : 1,
+                $creating ? 5 : 1,
                 fn (): Claim => DB::transaction(fn (): Claim => $this->save($input, $actor, $uuid, $seenUpdatedAt), attempts: 3),
                 when: static fn (Throwable $exception): bool => $exception instanceof UniqueConstraintViolationException
                     && in_array('claim_internal_id', $exception->columns, true),
@@ -102,7 +104,7 @@ final readonly class SaveClaimAction
                 throw $exception;
             }
 
-            throw ValidationException::withMessages(['claim_internal_id' => 'A claim with this internal id already exists.']);
+            throw ValidationException::withMessages(['claim_internal_id' => 'The claim could not be numbered. Submit it again.']);
         } catch (Throwable $exception) {
             // Nothing was saved, so the same request may be sent again.
             if ($filing !== null) {
@@ -132,8 +134,9 @@ final readonly class SaveClaimAction
 
         $claim->fill(Arr::only($input, $claim->getFillable()));
 
-        if (! $claim->exists && blank($claim->claim_internal_id)) {
+        if (! $claim->exists) {
             $claim->claim_internal_id = $this->nextInternalId();
+            $claim->claim_date = CarbonImmutable::today((string) config('claims.timezone'));
         }
 
         $this->assignReferrer($claim, $input, $actor);
@@ -160,11 +163,22 @@ final readonly class SaveClaimAction
         return $claim;
     }
 
-    /** `AQ-000123`, past any number already typed. Deleted claims keep theirs. */
+    /**
+     * `AQ-000123`: one past the last claim registered, skipping any number
+     * already held. Deleted claims keep theirs.
+     */
     private function nextInternalId(): string
     {
         $claims = Claim::query()->withoutGlobalScope(SoftDeletingScope::class);
-        $number = (int) (clone $claims)->max('id');
+
+        // Older claims may carry a number typed by hand; only an `AQ-` one continues the sequence.
+        $last = (clone $claims)
+            ->where('claim_internal_id', 'like', 'AQ-%')
+            ->select(['id', 'claim_internal_id'])
+            ->lazyByIdDesc(100)
+            ->first(static fn (Claim $claim): bool => preg_match('/^AQ-\d+$/D', $claim->claim_internal_id) === 1);
+
+        $number = $last === null ? 0 : (int) substr($last->claim_internal_id, 3);
 
         do {
             $candidate = sprintf('AQ-%06d', ++$number);

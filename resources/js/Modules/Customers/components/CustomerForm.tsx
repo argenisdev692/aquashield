@@ -27,6 +27,7 @@ import {
     CUSTOMER_OCCUPATION_MAX,
     customerForm,
     customerSchema,
+    newCustomerSchema,
 } from '../schemas/customer';
 
 const LABELS: Record<string, string> = {
@@ -48,7 +49,7 @@ export default function CustomerForm({ customer }: CustomerFormProps) {
     const { authPermissions } = usePage().props;
     const { form, errors, submit, submitAttempts, touch, setField } = useZodForm({
         initial: customerForm(customer),
-        schema: customerSchema,
+        schema: editing ? customerSchema : newCustomerSchema,
     });
     const [submitError, setSubmitError] = useState<string | null>(null);
     // Read once: a refused save refreshes the props, and must not adopt the newer version.
@@ -202,6 +203,7 @@ export default function CustomerForm({ customer }: CustomerFormProps) {
                             onBlur={() => touch('cell_phone')}
                             onChange={(value) => setField('cell_phone', value)}
                             country="US"
+                            required={!editing}
                         />
                         <PhoneField
                             name="home_phone"

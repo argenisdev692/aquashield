@@ -48,21 +48,24 @@ calls another module's action or validation class. Model imports are the excepti
 
 ## Rules and where they hold
 
-| Rule                                                                                          | Enforced in                                           | Tested in      |
-| --------------------------------------------------------------------------------------------- | ----------------------------------------------------- | -------------- |
-| A claimant has first name, last name, e-mail and cell phone                                   | `ClaimValidation` (new), `SaveClaimAction` (existing) | `ClaimApiTest` |
-| The claimant is on the property; intake never hands over the owner                            | `PropertyDirectoryAdapter::attach`                    | `ClaimApiTest` |
-| A new person joins a property on file only with `UPDATE_PROPERTY` or by whoever registered it | `SaveClaimAction`, `PropertyDirectoryAdapter::attach` | `ClaimApiTest` |
-| An existing customer joins a property through a claim only with `UPDATE_PROPERTY`             | `SaveClaimAction`, `PropertyDirectoryAdapter::attach` | `ClaimApiTest` |
-| Without `MANAGE_ALL_CLAIM` a person reaches only the claims they referred                     | `ClaimAccess`, `ClaimBuilder::visibleTo`              | `ClaimApiTest` |
-| Other signers come with the claim, one per free place on the property                         | `ClaimValidation`, `SignerPlaces`                     | `ClaimApiTest` |
-| Only a claim manager assigns a claim to someone else                                          | `SaveClaimAction`                                     | `ClaimApiTest` |
-| One claim per internal id, deleted claims included                                            | unique index, `ClaimValidation`                       | `ClaimApiTest` |
-| An identical filing without an internal id is refused for a minute                            | `SaveClaimAction`                                     | `ClaimApiTest` |
-| An unlisted company is reused by name (ignoring case) or created                              | `CatalogCompanyDirectory::findOrCreate`               | `ClaimApiTest` |
-| Claimant, property, companies and claim commit together or not at all                         | `SaveClaimAction` transaction                         | `ClaimApiTest` |
-| A property or customer with claims is not deleted; a claim does not return onto a deleted one | `ClaimsServiceProvider`, `RestoreClaimsAction`        | `ClaimApiTest` |
-| No personal data in the audit log                                                             | `Claim::getActivitylogOptions`                        | `ClaimApiTest` |
+| Rule                                                                                                | Enforced in                                           | Tested in                               |
+| --------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | --------------------------------------- |
+| A claimant has first name, last name, e-mail and cell phone                                         | `ClaimValidation` (new), `SaveClaimAction` (existing) | `ClaimApiTest`                          |
+| The claimant is on the property; intake never hands over the owner                                  | `PropertyDirectoryAdapter::attach`                    | `ClaimApiTest`                          |
+| A new person joins a property on file only with `UPDATE_PROPERTY` or by whoever registered it       | `SaveClaimAction`, `PropertyDirectoryAdapter::attach` | `ClaimApiTest`                          |
+| An existing customer joins a property through a claim only with `UPDATE_PROPERTY`                   | `SaveClaimAction`, `PropertyDirectoryAdapter::attach` | `ClaimApiTest`                          |
+| Without `MANAGE_ALL_CLAIM` a person reaches only the claims they referred                           | `ClaimAccess`, `ClaimBuilder::visibleTo`              | `ClaimApiTest`                          |
+| Other signers come with the claim, one per free place on the property                               | `ClaimValidation`, `SignerPlaces`                     | `ClaimApiTest`                          |
+| Only a claim manager assigns a claim to someone else                                                | `SaveClaimAction`                                     | `ClaimApiTest`                          |
+| One claim per internal id, deleted claims included                                                  | unique index                                          | `ClaimApiTest`                          |
+| The claim number (`AQ-000123`) is generated, one past the last registered claim; no request sets it | `SaveClaimAction`                                     | `ClaimApiTest`                          |
+| Documents, e-mails and exports name a claim by the office's number, never the insurer's             | `ClaimDocumentVariables`, mails, exports              | `ClaimNotificationTest`, `ClaimApiTest` |
+| A new claim is dated today in `claims.timezone`; the work date is set on a later edit               | `SaveClaimAction`, `ClaimValidation`                  | `ClaimApiTest`                          |
+| An identical filing is refused for a minute                                                         | `SaveClaimAction`                                     | `ClaimApiTest`                          |
+| An unlisted company is reused by name (ignoring case) or created                                    | `CatalogCompanyDirectory::findOrCreate`               | `ClaimApiTest`                          |
+| Claimant, property, companies and claim commit together or not at all                               | `SaveClaimAction` transaction                         | `ClaimApiTest`                          |
+| A property or customer with claims is not deleted; a claim does not return onto a deleted one       | `ClaimsServiceProvider`, `RestoreClaimsAction`        | `ClaimApiTest`                          |
+| No personal data in the audit log                                                                   | `Claim::getActivitylogOptions`                        | `ClaimApiTest`                          |
 
 Both claimant checks run when the claimant or the property changes, not on every edit, so an old claim
 stays editable after a property changes hands.
@@ -95,6 +98,8 @@ signature, from `CompanyData`, is applied.
 
 ## Accepted debt
 
+- The insurer's claim number (`claim_number`) has no screen field since 2026-12-31: only the API sets
+  it. No document, e-mail or export prints it.
 - Signatures, DocuSign envelopes and the full and alliance agreement tables have schema and models only.
   Their columns are file paths and identifiers, so the feature that produces each one writes it.
 - The agreement goes out unsigned: nothing captures customer signatures yet.

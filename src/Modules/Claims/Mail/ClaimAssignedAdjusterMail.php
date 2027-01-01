@@ -26,7 +26,6 @@ final class ClaimAssignedAdjusterMail extends Mailable
         public string $damageType,
         public string $insuranceCompany,
         public string $policyNumber,
-        public string $claimNumber,
         public string $dateOfLoss,
         private readonly ?string $pdf = null,
     ) {}
@@ -41,7 +40,6 @@ final class ClaimAssignedAdjusterMail extends Mailable
             (string) $claim->typeDamage->type_damage_name,
             (string) $claim->insuranceCompany?->insurance_company_name,
             $claim->policy_number,
-            (string) $claim->claim_number,
             (string) $claim->date_of_loss?->format('m/d/Y'),
             $pdf,
         );

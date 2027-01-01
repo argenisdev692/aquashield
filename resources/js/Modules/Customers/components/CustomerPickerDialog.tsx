@@ -247,6 +247,7 @@ export default function CustomerPickerDialog({
                         onBlur={() => touch('cell_phone')}
                         onChange={(value) => change('cell_phone', value)}
                         country="US"
+                        required
                     />
                 </>
             ) : (

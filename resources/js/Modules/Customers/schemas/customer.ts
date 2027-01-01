@@ -5,7 +5,8 @@ import type { Customer } from '../definitions';
 
 /**
  * Mirrors `Modules\Customers\Support\CustomerValidation`. A first name, a last
- * name and an e-mail are required. The server normalises (squished names,
+ * name and an e-mail are required, and a new customer also needs a cell phone.
+ * The server normalises (squished names,
  * lower-case e-mail, E.164 phones) and checks the one rule a browser cannot: an
  * e-mail belongs to one active customer.
  */
@@ -29,8 +30,12 @@ export const customerSchema = z.object({
         .max(CUSTOMER_OCCUPATION_MAX, `${CUSTOMER_OCCUPATION_MAX} characters maximum`),
 });
 
+export const newCustomerSchema = customerSchema.extend({
+    cell_phone: phoneField({ country: 'US' }).min(1, 'Enter a cell phone number'),
+});
+
 /** What the property picker asks for; the full file is edited on the customer's own page. */
-export const quickCustomerSchema = customerSchema.pick({
+export const quickCustomerSchema = newCustomerSchema.pick({
     first_name: true,
     last_name: true,
     email: true,

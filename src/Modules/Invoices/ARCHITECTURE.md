@@ -62,8 +62,10 @@ external service and no extraction plan. The money rules are the estimate's own 
   out like every other free text. The draft's own lines are replaced on every save and not kept.
 - **Billing details copy the customer and property as they are**, so the e-mail column is as long as the
   customer's (255) and the address allows what a property can add up to (1,000).
-- **Claim facts** (insurer, claim and policy numbers, loss date and type) are copied on every draft save
-  and stay as they were once the invoice is sent.
+- **Claim facts** (insurer, policy number, loss date and type) are copied on every draft save
+  and stay as they were once the invoice is sent. The claim number printed and shown is the office's
+  (`AQ-000123`), read from the claim, which never changes it. The `claim_number` column still keeps
+  the insurer's number as it was at invoicing; nothing prints it.
 - **From the legacy table** (`invoice_demos`): the `print_pdf` status and the `pdf_url` column are gone.
   Printing is an action in any status, and the PDF is rendered on request, so nothing is stored.
   `date_received`, `date_inspected` and `date_entered` are dates, not date-times.

@@ -148,7 +148,7 @@ import {
     singleLineAddress,
 } from './definitions';
 import { searchCustomers } from './hooks/searchCustomers';
-import { customerForm, customerSchema } from './schemas/customer';
+import { customerForm, customerSchema, newCustomerSchema } from './schemas/customer';
 import {
     addressPayload,
     coordinateText,
@@ -327,6 +327,13 @@ describe('customer schema', () => {
         expect(accepts({ cell_phone: '' })).toBe(true);
         expect(accepts({ cell_phone: '+17135550001' })).toBe(true);
         expect(accepts({ cell_phone: '+1713' })).toBe(false);
+    });
+
+    it('wants a cell phone for a new customer only', () => {
+        expect(newCustomerSchema.safeParse(valid).success).toBe(false);
+        expect(newCustomerSchema.safeParse({ ...valid, cell_phone: '+17135550001' }).success).toBe(
+            true,
+        );
     });
 
     it('starts a form from the customer and leaves a new one empty', () => {
@@ -771,6 +778,11 @@ describe('CustomerForm', () => {
         type(/^Last name/, 'Ruiz');
         type(/^Email/, 'ana@example.com');
         submitForm(container);
+        // A new customer needs a cell phone: nothing is sent without it.
+        expect(formPost).not.toHaveBeenCalled();
+
+        type(/^Cell phone/, '7135550001');
+        submitForm(container);
 
         expect(formPost).toHaveBeenCalledTimes(1);
         expect(formPost.mock.calls[0]?.[0]).toBe('/customers');
@@ -1054,6 +1066,7 @@ describe('PropertiesShow', () => {
         type(/^First name/, 'Dee');
         type(/^Last name/, 'New');
         type(/^Email/, 'dee@example.com');
+        type(/^Cell phone/, '7135550004');
         fireEvent.click(within(dialog).getByRole('button', { name: 'Create and select' }));
 
         await waitFor(() => expect(customerSelect(dialog).textContent).toContain('Dee New'));

@@ -70,7 +70,8 @@ final class CustomerValidation
      * A first name, a last name and an e-mail are required. A partial update may
      * leave them out and keep the stored ones, but never blank them. The
      * `last_name` column stays nullable: a row saved before the rule is read as it
-     * is, and asked for a last name on its next edit.
+     * is, and asked for a last name on its next edit. A new customer also needs a
+     * cell phone; an update may leave it blank.
      *
      * @param string|null $ignoreUuid the customer being updated
      * @return array<string, array<int, mixed>>
@@ -78,6 +79,7 @@ final class CustomerValidation
     public static function rules(bool $partial = false, ?string $ignoreUuid = null): array
     {
         $required = [...($partial ? ['sometimes'] : []), 'bail', 'required'];
+        $phone = CatalogInput::phoneRules();
 
         return [
             'first_name' => [...$required, 'string', 'max:'.PersonName::MAX_LENGTH, new PersonName],
@@ -90,7 +92,7 @@ final class CustomerValidation
                 // A deleted customer no longer holds its e-mail (the partial index agrees).
                 Rule::unique('customers', 'email')->whereNull('deleted_at')->ignore($ignoreUuid, 'uuid'),
             ],
-            'cell_phone' => CatalogInput::phoneRules(),
+            'cell_phone' => $partial ? $phone : ['bail', 'required', ...array_values(array_diff($phone, ['sometimes', 'nullable']))],
             'home_phone' => CatalogInput::phoneRules(),
             'occupation' => ['sometimes', 'nullable', 'string', 'max:120'],
         ];
